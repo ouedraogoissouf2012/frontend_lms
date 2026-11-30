@@ -51,7 +51,7 @@ export const teacherRoutes = [
   {
     path: '/teacher/import',
     name: 'TeacherImport',
-    component: () => import('@/views/teacher/TeacherImport.vue'),
+    component: () => import('@/views/import/ImportApprenants.vue'),
     meta: {
       requiresAuth: true,
       roles: ['enseignant', 'teacher'],
@@ -109,6 +109,19 @@ export const teacherRoutes = [
       title: 'Paramètres'
     }
   },
+  // #688 : « Mes heures », tirées de la visio (lms_backend#1682). Même garde que l'import : sans liste locale, les
+  // heures se tiennent ailleurs.
+  {
+    path: '/teacher/heures',
+    name: 'TeacherHeures',
+    component: () => import('@/views/teacher/TeacherHeures.vue'),
+    meta: {
+      requiresAuth: true,
+      roles: ['enseignant', 'teacher'],
+      capacite: 'peutInscrireLocalement',
+      title: 'Mes heures'
+    }
+  },
   // Corrections Évaluations
   {
     path: '/teacher/evaluations/:id/corrections',
@@ -118,5 +131,13 @@ export const teacherRoutes = [
       requiresAuth: true,
       roles: ['enseignant', 'teacher']
     }
+  },
+  // #673 (lms_backend#1666) : l'enseignant remplit SES disponibilités, sur l'id local de sa session. Aucune capacité :
+  // les disponibilités vivent dans les deux volets.
+  {
+    path: '/teacher/disponibilites',
+    name: 'TeacherDisponibilites',
+    component: () => import('@/views/teacher/MesDisponibilites.vue'),
+    meta: { requiresAuth: true, roles: ['enseignant', 'teacher'] }
   }
 ]
