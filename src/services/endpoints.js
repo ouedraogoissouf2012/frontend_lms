@@ -21,6 +21,7 @@
 import { cheminsAssiduite } from './endpointsAssiduite.js'
 import { endpointsEcoleLocale } from './endpointsEcoleLocale.js'
 import { endpointsCalendrier } from './endpointsCalendrier.js'
+import { endpointsEmploiDuTemps } from './endpointsEmploiDuTemps.js'
 import { endpointsProfilEnseignant } from './endpointsProfilEnseignant.js'
 import { endpointsEleves } from './endpointsEleves.js'
 
@@ -175,6 +176,7 @@ export const endpoints = {
   // L'école locale : catalogue et inscription (endpointsEcoleLocale.js, sortis pour la garde de taille).
   ...endpointsEcoleLocale,
   ...endpointsCalendrier,
+  ...endpointsEmploiDuTemps,
   ...endpointsProfilEnseignant,
   // front#664 : le dossier d'un élève (endpointsEleves.js, même raison).
   ...endpointsEleves,
