@@ -113,7 +113,7 @@ const {
 .widget-icon {
   width: 1.5rem;
   height: 1.5rem;
-  color: var(--color-primary);
+  color: var(--primary-color);
 }
 
 .widget-title {
@@ -146,9 +146,9 @@ const {
 }
 
 .view-btn.active {
-  background: var(--color-primary);
+  background: var(--color-info-strong);
   color: white;
-  border-color: var(--color-primary);
+  border-color: var(--primary-color);
 }
 
 /* Calendar Container */

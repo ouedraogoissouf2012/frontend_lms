@@ -2,7 +2,8 @@
 // supprime ; l'élève de sa classe suit. Chaque étape est relue (e2e/fonctionnels.mjs). Les fonctions, dans
 // l'ordre : la leçon (PR 1), le quiz (PR 2), le devoir (PR 3), la séance et la visio (PR 4), le mot de passe oublié
 // (#613) et le lien d'activation mort (#614), joués par un anonyme, la vidéo interne d'un chapitre (#616), puis, par
-// l'admin, les périodes archivées (#611), la publication d'une session (#606) et la capacité d'une classe (#631).
+// l'admin, les périodes archivées (#611), la publication d'une session (#606), la capacité d'une classe (#631) et
+// la création d'une classe (#632).
 // Chacune a son moteur et son état : un ROUGE n'en traverse aucune autre.
 //
 // Usage : node e2e/parcours-fonctionnels.mjs <jeu.json> <dossier de sortie>
@@ -22,6 +23,11 @@ import { ETAPES_VIDEO_INTERNE, DONNEES_VIDEO_INTERNE } from './parcours-video-in
 import { ETAPES_PERIODES, DONNEES_PERIODES } from './parcours-periodes-archivees.mjs'
 import { ETAPES_PUBLICATION, DONNEES_PUBLICATION } from './parcours-publier-session.mjs'
 import { ETAPES_CAPACITE, DONNEES_CAPACITE } from './parcours-capacite.mjs'
+import { ETAPES_CREATION, DONNEES_CREATION } from './parcours-creation-classe.mjs'
+import { ETAPES_COMPTE, DONNEES_COMPTE } from './parcours-creation-compte.mjs'
+import { ETAPES_INSTITUTIONS, DONNEES_INSTITUTIONS } from './parcours-institutions.mjs'
+import { ETAPES_BOUTONS, DONNEES_BOUTONS } from './parcours-boutons-primaires.mjs'
+import { ETAPES_CATALOGUE, DONNEES_CATALOGUE } from './parcours-catalogue.mjs'
 
 const FONCTIONS = [
   { fonction: 'leçon', etapes: ETAPES_LECON, donnees: DONNEES_LECON },
@@ -35,6 +41,15 @@ const FONCTIONS = [
   { fonction: 'périodes archivées', etapes: ETAPES_PERIODES, donnees: DONNEES_PERIODES },
   { fonction: 'publier une session', etapes: ETAPES_PUBLICATION, donnees: DONNEES_PUBLICATION },
   { fonction: 'capacité d’une classe', etapes: ETAPES_CAPACITE, donnees: DONNEES_CAPACITE },
+  { fonction: 'création d’une classe', etapes: ETAPES_CREATION, donnees: DONNEES_CREATION },
+  // #648 : l'admin d'une école autonome crée un enseignant et un élève à l'écran ; chacun se connecte (anonyme).
+  { fonction: 'création d’un compte', etapes: ETAPES_COMPTE, donnees: DONNEES_COMPTE },
+  // #652 : le tableau des institutions du supradmin, à 1366 et 1920 px : la colonne Actions entière et cliquable.
+  { fonction: 'tableau des institutions', etapes: ETAPES_INSTITUTIONS, donnees: DONNEES_INSTITUTIONS },
+  // #650 : les dix boutons primaires visibles, mesurés (fond opaque, contraste) et capturés en clair et en sombre.
+  { fonction: 'boutons primaires visibles', etapes: ETAPES_BOUTONS, donnees: DONNEES_BOUTONS },
+  // #654 : l'admin d'une école autonome crée une matière et compose le programme d'une classe ; l'enseignant la voit.
+  { fonction: 'catalogue local', etapes: ETAPES_CATALOGUE, donnees: DONNEES_CATALOGUE },
 ]
 
 const [fichierJeu, sortie] = process.argv.slice(2)
@@ -45,7 +60,8 @@ const ecole = jeu.ecole === 'klassci' ? 'klassci' : 'lms'
 const navigateur = await chromium.launch()
 const pages = {}
 const connexions = {}
-// #611, #606 et #631 : l'admin d'école archive une période, publie une session et règle la capacité d'une classe.
+// #611, #606, #631 et #632 : l'admin d'école archive une période, publie une session, règle la capacité d'une classe
+// et crée une classe.
 for (const compte of ['enseignant', 'etudiant', 'admin']) {
   const page = await (await navigateur.newContext()).newPage()
   connexions[compte] = jeu.comptes[compte] ? await connecter(page, BASE, jeu.comptes[compte], process.env.E2E_MOT_DE_PASSE) : { connecte: false, alerte: 'compte absent du jeu' }
@@ -58,7 +74,7 @@ connexions.anonyme = { connecte: true, alerte: '' }
 const cases = []
 for (const { fonction, etapes, donnees } of FONCTIONS) {
   const moteur = moteurFonctionnel({ ecole, fonction })
-  const ctx = { pages, base: BASE, jeu, donnees: typeof donnees === 'function' ? donnees(jeu) : donnees, etat: {} }
+  const ctx = { pages, base: BASE, sortie, jeu, donnees: typeof donnees === 'function' ? donnees(jeu) : donnees, etat: {} }
   for (const e of etapes) {
     const connexion = connexions[e.compte]
     await moteur.etape({
