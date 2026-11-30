@@ -6,8 +6,11 @@
 // (`.content-area` de DashboardLayout, `overflow-y: auto`). La fenêtre est donc AGRANDIE à la hauteur de ce contenu le
 // temps des deux captures, puis rendue à sa taille.
 
-/** Les écrans qui portent un calendrier : l'agenda unifié (enseignant, élève) et le widget du tableau de bord admin. */
-export const CALENDRIERS = Object.freeze(['/teacher/schedule', '/student/schedule', '/admin/dashboard'])
+/**
+ * Les écrans qui portent un calendrier : l'agenda unifié (enseignant, élève, avec ses jours fermés en fond, #678), le
+ * widget du tableau de bord admin, et le calendrier de l'année (#740).
+ */
+export const CALENDRIERS = Object.freeze(['/teacher/schedule', '/student/schedule', '/admin/dashboard', '/calendrier'])
 
 /** La zone qui défile dans l'application (DashboardLayout). */
 export const ZONE_DEFILANTE = '.content-area'

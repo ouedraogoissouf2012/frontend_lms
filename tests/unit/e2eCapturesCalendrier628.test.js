@@ -7,11 +7,11 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { BOUTON_CALENDRIER, CALENDRIERS, HAUTEUR_MAX, hauteurUtile, nomsPleinePage } from '../../e2e/captures.mjs'
 
-const routes = ['admin', 'student', 'teacher'].map((f) => readFileSync(resolve(process.cwd(), `src/router/routes/${f}.routes.js`), 'utf8')).join('\n')
+const routes = ['admin', 'student', 'teacher', 'academic'].map((f) => readFileSync(resolve(process.cwd(), `src/router/routes/${f}.routes.js`), 'utf8')).join('\n')
 
 describe('#628 — captures sombres des calendriers', () => {
-  it('trois écrans : l’agenda enseignant, l’agenda élève, le tableau de bord admin (widget)', () => {
-    expect(CALENDRIERS).toEqual(['/teacher/schedule', '/student/schedule', '/admin/dashboard'])
+  it('quatre écrans : l’agenda enseignant, l’agenda élève, le tableau de bord admin (widget), le calendrier de l’année', () => {
+    expect(CALENDRIERS).toEqual(['/teacher/schedule', '/student/schedule', '/admin/dashboard', '/calendrier'])
   })
 
   it('chaque écran est une vraie route du routeur', () => {
