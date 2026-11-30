@@ -37,12 +37,14 @@ import UniversalCalendar from '@/components/calendar/UniversalCalendar.vue'
 
 function mountCalendar(props = {}) {
   return mount(UniversalCalendar, {
-    props: { userRole: 'teacher', userId: 1, ...props },
+    props: { userRole: 'teacher', connecte: true, ...props },
     global: {
       stubs: {
         CalendarNavigation: true,
         CalendarFilters: true,
-        CalendarView: true,
+        // La doublure expose getApi, comme la vraie carte (defineExpose) : la synchronisation de useCalendarView
+        // l'appelle dès que les événements changent (#678 : les jours fermés arrivent après le montage).
+        CalendarView: { template: '<div />', setup(_, { expose }) { expose({ getApi: () => null }) } },
         CalendarCompactAgenda: true,
         CalendarLegend: true,
         EventDetailModal: true

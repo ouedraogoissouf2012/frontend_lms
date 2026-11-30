@@ -48,20 +48,35 @@ export function useMobileSidebar(props, emit) {
   // #391 : même lecture que le menu (capaciteAccordee), jamais un mode. Ce tiroir a encore
   // sa propre liste d'entrées (dette notée dans la PR) ; la capacité, elle, a une source.
   const peutInscrire = () => capaciteAccordee('peutInscrireLocalement')
-  const CODES_INSCRIPTION = { path: '/admin/enrolment-codes', icon: 'fa-key', label: "Codes d'inscription", badge: null }
+  const CODES_INSCRIPTION = { path: '/admin/enrolment-codes', icon: 'fa-key', label: "Classes et codes d'inscription", badge: null }
+  // #605 : l'écran Sessions, seulement si l'établissement gère son propre catalogue (capacité serveur).
+  const peutGererCatalogue = () => capaciteAccordee('peutGererCatalogueLocal')
+  const SESSIONS = { path: '/admin/training-sessions', icon: 'fa-flag', label: 'Sessions', badge: null }
+  // #688 : les heures des enseignants, pour la gestion, sous la même capacité que le menu de bureau.
+  const HEURES_DES_ENSEIGNANTS = { path: '/admin/heures-enseignants', icon: 'fa-clock-o', label: 'Heures des enseignants', badge: null }
+  // #678 : tout compte d'établissement ; le supradmin n'a pas d'école (sa liste est à part).
+  const CALENDRIER = { path: '/calendrier', icon: 'fa-calendar-o', label: 'Calendrier de l’année', badge: null }
+  // #676 : les emplois du temps, sous la même capacité.
+  const EMPLOIS_DU_TEMPS = { path: '/admin/emplois-du-temps', icon: 'fa-table', label: 'Emplois du temps', badge: null }
+  // #687 : la file des justificatifs d'absence, pour la gestion, sous la même capacité que le menu de bureau.
+  const JUSTIFICATIFS = { path: '/admin/justificatifs', icon: 'fa-file-text-o', label: 'Justificatifs', badge: null }
 
   // Items de navigation selon le rôle
   const secondaryNavItems = computed(() => {
     const u = user.value
 
-    // Routes communes (vides pour l'instant - à implémenter plus tard)
-    const commonItems = []
+    // #678 : le calendrier de l'année, commun à l'élève, à l'enseignant et au coordinateur.
+    const commonItems = [CALENDRIER]
 
     if (isStudent(u)) {
       return [
         ...commonItems,
         // #391 : seulement si l'établissement tient sa propre liste (capacité serveur).
-        ...(peutInscrire() ? [{ path: '/student/rejoindre', icon: 'fa-sign-in', label: 'Rejoindre une classe', badge: null }] : [])
+        ...(peutInscrire() ? [{ path: '/student/rejoindre', icon: 'fa-sign-in', label: 'Rejoindre une classe', badge: null }] : []),
+        // #335 : signer sa présence par le code de la séance, sous la même capacité que le menu de bureau.
+        ...(peutInscrire() ? [{ path: '/student/emargement', icon: 'fa-check-circle', label: 'Signer ma présence', badge: null }] : []),
+        // #687 : justifier ses absences, sous la même capacité que le menu de bureau.
+        ...(peutInscrire() ? [{ path: '/student/absences', icon: 'fa-file-text-o', label: 'Mes absences', badge: null }] : []),
         // À ajouter: Mes Notes, Ma Progression, etc.
       ]
     } else if (isTeacher(u)) {
@@ -69,6 +84,10 @@ export function useMobileSidebar(props, emit) {
       return [
         ...commonItems,
         { path: '/teacher/seances', icon: 'fa-video-camera', label: 'Mes Séances Visio', badge: null },
+        // #688 : ses heures, sous la même capacité que le menu de bureau.
+        ...(peutInscrire() ? [{ path: '/teacher/heures', icon: 'fa-clock-o', label: 'Mes heures', badge: null }] : []),
+        // #673 : « Mes disponibilités », au tiroir comme au menu de bureau.
+        { path: '/teacher/disponibilites', icon: 'fa-calendar-check-o', label: 'Mes disponibilités', badge: null },
         { path: '/forum', icon: 'fa-comments', label: 'Forum', badge: null },
         { path: '/attendance/seances', icon: 'fa-history', label: 'Historique', badge: null },
         { path: '/teacher/settings', icon: 'fa-cog', label: 'Paramètres', badge: null }
@@ -79,13 +98,16 @@ export function useMobileSidebar(props, emit) {
         ...commonItems,
         { path: '/forum', icon: 'fa-comments', label: 'Forum', badge: null },
         { path: '/attendance/seances', icon: 'fa-history', label: 'Historique', badge: null },
-        { path: '/admin/training-sessions', icon: 'fa-flag', label: 'Sessions', badge: null },
+        ...(peutGererCatalogue() ? [SESSIONS, EMPLOIS_DU_TEMPS] : []),
         ...(peutInscrire() ? [CODES_INSCRIPTION] : []),
+        ...(peutInscrire() ? [HEURES_DES_ENSEIGNANTS] : []),
+        ...(peutInscrire() ? [JUSTIFICATIFS] : []),
         { path: '/admin/settings', icon: 'fa-cog', label: 'Paramètres', badge: null }
       ]
     }
 
-    return commonItems
+    // L'admin a ses raccourcis (calendrier compris) dans adminNavItems ; le supradmin n'a pas d'école.
+    return []
   })
 
   const adminNavItems = computed(() => {
@@ -107,8 +129,11 @@ export function useMobileSidebar(props, emit) {
         { path: '/admin/classes', icon: 'fa-building', label: 'Classes', badge: null },
         { path: '/admin/matieres', icon: 'fa-book', label: 'Matières', badge: null },
         { path: '/admin/enseignants', icon: 'fa-user', label: 'Enseignants', badge: null },
-        { path: '/admin/training-sessions', icon: 'fa-flag', label: 'Sessions', badge: null },
+        CALENDRIER,
+        ...(peutGererCatalogue() ? [SESSIONS, EMPLOIS_DU_TEMPS] : []),
         ...(peutInscrire() ? [CODES_INSCRIPTION] : []),
+        ...(peutInscrire() ? [HEURES_DES_ENSEIGNANTS] : []),
+        ...(peutInscrire() ? [JUSTIFICATIFS] : []),
       ]
     }
 

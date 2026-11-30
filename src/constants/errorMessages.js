@@ -18,7 +18,10 @@ export const ERROR_MESSAGES = Object.freeze({
   conflict: "Cette action n'est plus possible dans l'état actuel.",
   // Complément que seul un appelant qui A RECHARGÉ avec succès peut ajouter.
   listeActualisee: 'La liste a été actualisée.',
-  gone: 'Ce lien n\'est plus valable. Demandez-en un nouveau à votre administrateur.',
+  // 410 : seul ActivationController le rend (jeton inconnu, consommé ou périmé). `/activation/{jeton}` sert le lien
+  // de l'administrateur ET celui de « Mot de passe oublié » (#614) : le texte offre les deux sorties. Il sert aussi
+  // au lien incomplet (ActivateAccount.vue).
+  gone: 'Ce lien n\'est pas valide ou a expiré. Demandez-en un nouveau à votre administrateur, ou depuis « Mot de passe oublié ».',
   validation: 'Certaines informations sont invalides. Veuillez vérifier votre saisie.',
   rateLimit: 'Trop de requêtes en peu de temps. Veuillez patienter quelques instants.',
   server: 'Une erreur est survenue côté serveur. Veuillez réessayer plus tard.',
@@ -58,6 +61,14 @@ export const ERROR_MESSAGES = Object.freeze({
   // l'établissement (StudentEnrolmentService), pas un code périmé. Régénérer le code
   // ne la lèverait pas et casserait celui de tous les autres élèves.
   enrolmentNotActive: "Votre inscription dans cette classe n'est pas active. Adressez-vous à votre établissement.",
+  // lms_backend#1115 (#620) : 409 `class_full`, le code est valide mais la classe est pleine.
+  classeComplete: 'Cette classe est complète. Adressez-vous à votre établissement.',
+  // lms_backend#1668 (#675) : les refus du créneau d'une séance.
+  seanceConflitHoraire: 'Ce créneau chevauche une autre séance du même enseignant ou de la même classe.',
+  seanceForcageInterdit: 'Seule la gestion de l’établissement peut créer une séance malgré un conflit d’horaire.',
+  seanceFinAvantDebut: 'La fin de la séance doit suivre son début.',
+  // lms_backend#1709 : GET /lms/classes/etablissement a échoué ; le rapport reste possible sur toute l'école.
+  classesIndisponibles: 'Les classes n’ont pas pu être chargées : le rapport portera sur toutes les classes.',
   noInstitution: "Votre compte n'est rattaché à aucun établissement. Contactez votre administrateur.",
   accountQuotaExceeded: "Trop d'essais en peu de temps. Réessayez dans une minute.",
   accountDailyCapReached: "Vous avez atteint la limite d'essais pour aujourd'hui. Réessayez demain.",
@@ -103,6 +114,8 @@ export const ERROR_MESSAGES = Object.freeze({
   // lms_backend#1121 : refus de PUT /lms/seances/{id}, la modification d'une séance locale.
   seanceGereeParKlassci: 'Cette séance vient de KLASSCI : elle se modifie dans KLASSCI.',
   seanceVisioEnCours: 'La visioconférence de cette séance est en cours : elle ne peut pas être modifiée maintenant.',
+  // #623 : une ligne d'historique sans identifiant entier ; rien n'est envoyé, aucun id n'est deviné.
+  seanceIdentifiantIllisible: "Cette séance n'a pas pu être désignée. Rechargez l'historique, puis réessayez.",
   // B7 (D442) : des options d'avant lms_backend #1059 sans texte fidèle (objet, liste) ; texte du front.
   optionsIllisibles: "Les options de cette question n'ont pas pu être relues. Saisissez-les de nouveau avant d'enregistrer.",
   // B5 (D461) : les bornes des options d'une question (lms_backend #1069) ; textes du front.
@@ -120,11 +133,36 @@ export const ERROR_MESSAGES = Object.freeze({
   // D477 : la connexion (Login.vue, utils/messageConnexion). Textes du front ; le back n'a pas de `reason`.
   identifiantsIncorrects: 'Identifiants incorrects.',
   connexionEchouee: 'Échec de la connexion.',
+  // lms_backend#1649 (#719) : les refus de l'appel d'une séance.
+  // Neutre : reçu par l'appel (#719) ET par le dépôt d'un justificatif (#687), le motif est global.
+  seanceAppelNonOuvert: 'La séance n’a pas encore commencé.',
+  appelGereParKlassci: 'L’appel de votre établissement se fait dans KLASSCI.',
+  // Neutre : reçu par le personnel (appel) ET par l'élève (émargement, #335), le motif est global.
+  eleveHorsDeLaSeance: 'Inscription absente ou inactive dans la classe de cette séance.',
+  // lms_backend#1680 (#335) : les refus de l'émargement par code.
+  codeEmargementInconnu: 'Ce code ne correspond à aucune séance de votre établissement. Vérifiez-le.',
+  codeEmargementPerime: 'Ce code n’est plus valable. Demandez le nouveau code à votre formateur.',
+  presenceDejaMarquee: 'Votre formateur a déjà marqué votre présence à cette séance.',
+  emargementEssaisEpuises: 'Trop de codes erronés. Réessayez dans un instant.',
+  // lms_backend#1681 (#687) : les justificatifs d'absence.
+  justificatifSansSeance: 'Cochez au moins une absence à justifier.',
+  justificatifSansMotif: 'Expliquez le motif de votre absence.',
+  seanceNonJustifiable: 'Une des séances choisies n’est plus une absence à justifier : rechargez la page.',
+  aucuneAbsenceSurLaPlage: 'Aucune absence à justifier sur ces dates.',
+  justificatifDejaTranche: 'Ce justificatif a déjà été traité : rechargez la liste.',
+  motifDeRejetObligatoire: 'Indiquez le motif du refus : l’élève le lira.',
+  // lms_backend#1739 (#711) : KLASSCI refuse le COMPTE (non réinscrit, inactif) sans dire pourquoi.
+  compteRefuseParKlassci: 'Votre établissement refuse cette connexion. Contactez son secrétariat.',
   compteEnConflit: "Votre adresse e-mail est déjà utilisée par un autre compte de votre établissement. Contactez l'administrateur de votre école.",
   // lms_backend#922 (ADR-906-01) : les sens d'un même statut, chacun son motif (refusalReasons.js).
   demandeEcoleQuotaAdresse: 'Trop de demandes envoyées depuis cette connexion. Réessayez dans un instant.',
   demandeEcolePlafondDuJour: "Le nombre maximal de demandes d'inscription d'école est atteint pour aujourd'hui. Réessayez demain.",
   periodeTransitionInterdite: "Cette action n'est pas possible dans l'état actuel de la période.",
+  // #658 (lms_backend#1651).
+  periodeNonModifiable: 'Une période close, annulée ou archivée ne se modifie plus.',
+  periodePublieeSansDebut: 'Une période publiée garde sa date de début.',
+  periodeNonSupprimable: 'Seul un brouillon sans classe rattachée se supprime ; une période publiée s’annule.',
+  periodeNonPubliee: 'Seule une période publiée peut devenir la période en cours.',
   evaluationTentativeNonDemarree: "Aucune tentative n'est en cours pour cette évaluation : démarrez-la avant de la rendre.",
   evaluationCopieNonNotable: "Cette copie ne peut pas encore être notée : elle n'a pas été rendue.",
   quizIndisponible: "Ce quiz n'est pas disponible actuellement.",
@@ -139,5 +177,124 @@ export const ERROR_MESSAGES = Object.freeze({
   evaluationCopieDejaRemise: "Votre copie vient d'être remise depuis une autre fenêtre ou un autre appareil. Rechargez l'évaluation.",
   syncEvaluationNonLiee: "Cette évaluation n'est liée à aucune évaluation KLASSCI : ses notes restent dans le LMS.",
   classeSansFicheKlassci: "Cette classe a été créée dans le LMS : elle n'a pas de fiche KLASSCI à afficher.",
+  // #605 (lms_backend#1184) : le catalogue de cette école est tenu par KLASSCI.
+  catalogueGereParKlassci: 'Ce catalogue est géré par KLASSCI : il se modifie dans KLASSCI, pas ici.',
+  // #613 (lms_backend#808) : les réponses de « Mot de passe oublié ». Aucune ne promet un courriel déjà parti.
+  motDePasseKlassci: 'Votre mot de passe est celui de KLASSCI : réinitialisez-le depuis KLASSCI.',
+  reinitialisationIndisponible: 'La réinitialisation du mot de passe en ligne n’est pas encore disponible. Adressez-vous à votre établissement.',
+  lienDeReinitialisationEnvoye: 'Si un compte correspond à cette adresse, un lien pour choisir un nouveau mot de passe va lui être envoyé.',
+  // Réponse sans motif connu : la demande est reçue, rien de plus n'est su.
+  demandeDeReinitialisationRecue: 'Votre demande a été reçue.',
+  // #611 : les périodes archivées sont masquées par défaut (lms_backend#1290) ; la case de l'écran les montre.
+  periodeArchiveeMasquee: 'Période archivée. Cochez « Voir les périodes archivées » pour la revoir.',
+  periodesArchiveesMasquees: 'Aucune période à afficher. Les périodes archivées sont masquées : cochez « Voir les périodes archivées » pour les revoir.',
+  // #631 : la capacité d'une classe locale, réglée à l'écran (contrôle local, puis relecture du serveur).
+  capaciteIllisible: "Indiquez un nombre entier d'élèves, de 0 à 10 000, ou laissez vide pour ne pas limiter.",
+  capaciteIncertaine: 'Capacité incertaine : actualisez la liste avant de la modifier.',
+  // #657 : rattacher une classe à sa période.
+  periodeIncertaine: 'Période incertaine : actualisez la liste avant de la modifier.',
+  periodesIndisponibles: 'Les périodes n’ont pas pu être chargées : actualisez la page pour en choisir une.',
+  // #632 : la création d'une classe locale à l'écran.
+  classeLibelleRequis: 'Indiquez le libellé de la classe.',
+  classeCodeDejaEmploye: 'Ce code est déjà employé par une autre classe de votre établissement : choisissez-en un autre, ou laissez-le vide.',
+  classeCreationIncertaine: 'La création n’a pas pu être confirmée. La classe existe peut-être déjà : vérifiez la liste avant de recommencer.',
+  // #648 : la création d'un compte par l'admin d'une école autonome (contrôle local, avant POST /users).
+  compteNomRequis: 'Indiquez le nom complet de la personne.',
+  compteCourrielRequis: 'Indiquez une adresse de courriel valide.',
+  compteRoleRequis: 'Choisissez le rôle du compte.',
+  compteMotDePasseCourt: 'Le mot de passe initial doit compter au moins 8 caractères.',
+  compteConfirmationDifferente: 'La confirmation ne reprend pas le mot de passe initial.',
+  // #690 : l'annonce du personnel à toute une classe (contrôle local, avant POST /annonces).
+  annonceTitreRequis: 'Donnez un titre à l’annonce.',
+  annonceTitreLong: 'Le titre compte au plus 150 caractères.',
+  annonceMessageRequis: 'Écrivez le message de l’annonce.',
+  annonceMessageLong: 'Le message compte au plus 2 000 caractères.',
+  annonceIncertaine: 'L’envoi n’a pas pu être confirmé : l’annonce est peut-être partie. Vérifiez auprès de la classe avant de la renvoyer.',
+  // #656 (b) : modifier, désactiver, définir le mot de passe d'un compte.
+  compteRienAModifier: 'Aucun changement à enregistrer.',
+  compteActeIncertain: 'L’opération n’a pas pu être confirmée : la liste est relue, vérifiez-la avant de recommencer.',
+  motDePasseTropCourt: 'Le mot de passe doit compter au moins 8 caractères.',
+  motDePasseConfirmationDifferente: 'La confirmation ne reprend pas le mot de passe.',
+  // Un seul motif serveur pour deux écrans (#656 b : le compte d'un autre ; #674 : le sien) : une phrase qui vaut pour les deux.
+  motDePasseGereParKlassci: 'Ce mot de passe se gère dans KLASSCI, le système de gestion de l’école, pas ici.',
+  compteCreationIncertaine: 'La création n’a pas pu être confirmée. Le compte existe peut-être déjà : vérifiez la liste avant de recommencer.',
+  // #674 : changer son mot de passe et son profil (lms_backend#1667).
+  profilGereParKlassci: 'Votre profil vient de KLASSCI, le système de gestion de votre école : modifiez-le dans KLASSCI.',
+  monMotDePasseActuelRequis: 'Indiquez votre mot de passe actuel.',
+  monMotDePasseCourt: 'Le nouveau mot de passe doit compter au moins 8 caractères.',
+  monMotDePasseConfirmation: 'La confirmation ne reprend pas le nouveau mot de passe.',
+  monMotDePasseIdentique: 'Le nouveau mot de passe doit différer de l’actuel.',
+  monMotDePasseIncertain: 'Le changement n’a pas pu être confirmé : votre mot de passe est peut-être déjà changé. À la prochaine connexion, essayez le nouveau.',
+  monMotDePasseChange: 'Mot de passe changé. Vos autres sessions ont été fermées ; celle-ci reste ouverte.',
+  monProfilNomRequis: 'Indiquez votre nom.',
+  monProfilIncertain: 'La modification n’a pas pu être confirmée : actualisez la page pour voir votre profil.',
+  monProfilModifie: 'Profil mis à jour.',
+  // #683 : le classement d'une classe (lms_backend#1676).
+  resultatsClasseNonEnseignee: 'Vous n’enseignez pas dans cette classe : son classement ne vous est pas ouvert.',
+  resultatsHorsDeLaClasse: 'Vous n’êtes pas inscrit dans cette classe : son classement ne vous est pas ouvert.',
+  // #654 : le catalogue d'une école autonome (matière, programme d'une classe).
+  matiereLibelleRequis: 'Indiquez le libellé de la matière.',
+  matiereCoefficientIllisible: 'Indiquez un coefficient entier, de 1 à 20.',
+  matiereCreditIllisible: 'Indiquez un crédit entier, de 1 à 60.',
+  matiereCreationIncertaine: 'La création n’a pas pu être confirmée. La matière existe peut-être déjà : vérifiez la liste avant de recommencer.',
+  programmeMatiereRequise: 'Choisissez la matière à rattacher.',
+  programmeIntrouvable: 'Classe, matière ou enseignant introuvable : actualisez la page avant de recommencer.',
+  programmeRattachementIncertain: 'Le rattachement n’a pas pu être confirmé : actualisez la fiche pour voir le programme.',
+  // #660 : modifier une matière, modifier ou retirer une matière du programme d'une classe.
+  matiereCodeDejaPris: 'Ce code est déjà employé par une autre matière de l’école.',
+  matiereModificationIncertaine: 'La modification n’a pas pu être confirmée : la liste est relue, vérifiez la matière.',
+  programmeLigneRequise: 'Choisissez la matière du programme à modifier.',
+  programmeCoefficientIllisible: 'Indiquez un coefficient entier, de 1 à 20, ou laissez vide pour celui de la matière.',
+  programmeMatiereEmployee: 'Des leçons, séances, évaluations, quiz ou discussions de cette classe emploient cette matière : elle ne peut pas en être retirée.',
+  programmeModificationIncertaine: 'La modification n’a pas pu être confirmée : la fiche est relue, vérifiez le programme.',
+  // #678 : le calendrier de l'année (lms_backend#1671).
+  calendrierAucunEvenement: 'Aucun événement ce mois-ci.',
+  calendrierTitreRequis: 'Indiquez le titre de l’événement.',
+  calendrierDatesRequises: 'Indiquez le jour de début et le jour de fin.',
+  calendrierFinAvantDebut: 'Le jour de fin ne peut pas précéder le jour de début.',
+  calendrierClassesRequises: 'Choisissez au moins une classe, ou publiez pour toute l’école.',
+  calendrierClasseHorsEcole: 'Une classe choisie n’appartient pas à l’établissement : actualisez la page, puis choisissez de nouveau.',
+  calendrierJoursFermesIndisponibles: 'Les jours de vacances et de fermeture n’ont pas pu être lus : l’agenda les omet pour l’instant.',
+  // #676 : les emplois du temps d'une école autonome (lms_backend#1669).
+  emploisDuTempsAucun: 'Aucun emploi du temps pour l’instant : créez celui d’une classe ci-dessous.',
+  emploiDuTempsClasseRequise: 'Choisissez la classe.',
+  emploiDuTempsTitreRequis: 'Indiquez le titre de l’emploi du temps.',
+  emploiDuTempsPlageRequise: 'Indiquez la date de début et la date de fin.',
+  emploiDuTempsPlageInversee: 'La date de fin ne peut pas précéder la date de début.',
+  emploiDuTempsHorsPeriode: 'Ces dates sortent de la période de la classe : choisissez-les dans sa période.',
+  emploiDuTempsMatiereHorsProgramme: 'Une matière de la grille n’est pas au programme de la classe : rattachez-la d’abord, ou retirez ce créneau.',
+  emploiDuTempsGrilleEnConflit: 'Deux créneaux se chevauchent le même jour : décalez l’un d’eux.',
+  emploiDuTempsEnseignantHorsEcole: 'Un enseignant choisi n’appartient pas à l’établissement : choisissez-en un autre.',
+  emploiDuTempsMatiereRequise: 'Choisissez la matière, ou faites de ce créneau une pause nommée.',
+  emploiDuTempsLibelleRequis: 'Donnez un nom à la pause.',
+  emploiDuTempsHoraireRequis: 'Indiquez l’heure de début et l’heure de fin.',
+  emploiDuTempsFinAvantDebut: 'L’heure de fin doit suivre l’heure de début.',
+  emploiDuTempsIncertain: 'L’enregistrement n’a pas pu être confirmé : la grille est relue, vérifiez-la avant de recommencer.',
+  emploiDuTempsIgnoreeConflit: 'en conflit avec une autre séance (même enseignant ou même classe)',
+  emploiDuTempsIgnoreeDejaGeneree: 'déjà générée',
+  emploiDuTempsIgnoreeSansEnseignant: 'aucun enseignant sur ce créneau',
+  // #659 (lms_backend#1652) : modifier, archiver une classe, transférer un élève.
+  // #676 et #659 : le même motif `class_archived` sert l'inscription et l'emploi du temps (une seule clé).
+  classeArchivee: 'Cette classe est archivée : elle ne reçoit plus d’inscription ni d’emploi du temps. Désarchivez-la d’abord.',
+  classePeriodeClose: 'La période de cette classe est close : elle ne reçoit plus d’inscription.',
+  eleveDejaDansLaClasse: 'Cet élève est déjà inscrit dans la classe choisie.',
+  enseignantHorsEtablissement: "Cet enseignant n'est plus disponible dans votre établissement. Choisissez-en un autre.",
+  transfertClasseComplete: 'La classe choisie est complète : augmentez sa capacité, ou choisissez-en une autre.',
+  transfertInscriptionNonActive: "L'inscription de cet élève dans cette classe n'est plus active : actualisez la fiche.",
+  transfertChoixRequis: 'Choisissez l’élève et sa nouvelle classe.',
+  transfertIncertain: 'Le transfert n’a pas pu être confirmé : la fiche est relue.',
+  transfertClassesIndisponibles: 'Les classes de l’école n’ont pas pu être lues : actualisez la page.',
+  classeModificationIncertaine: 'La modification n’a pas pu être confirmée : la liste est relue.',
+  classeArchiveIncertaine: 'L’archivage n’a pas pu être confirmé : la liste est relue.',
+  // #673 : le profil et les disponibilités d'un enseignant (lms_backend#1666).
+  matriculeDejaPris: 'Ce matricule est déjà porté par un autre enseignant de l’école.',
+  // Distinct de profilGereParKlassci (#674, son propre profil) : un autre motif serveur, une autre phrase.
+  profilEnseignantGereParKlassci: 'Le profil de cet enseignant se tient dans KLASSCI, pas ici.',
+  profilChargeIllisible: 'Indiquez une charge hebdomadaire entière, de 1 à 60 heures, ou laissez vide.',
+  disponibilitesEnConflit: 'Deux créneaux du même jour se chevauchent : décalez l’un d’eux.',
+  disponibiliteFinAvantDebut: 'L’heure de fin doit suivre l’heure de début.',
+  disponibiliteHoraireRequis: 'Indiquez l’heure de début et l’heure de fin.',
+  exceptionDateRequise: 'Indiquez la date de l’exception.',
+  exceptionCreneauIncomplet: 'Indiquez le début ET la fin, ou aucun des deux pour la journée entière.',
   unknown: 'Une erreur inattendue est survenue. Veuillez réessayer.',
 })

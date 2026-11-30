@@ -68,6 +68,8 @@ export const useAuthStore = defineStore('auth', () => {
   const institutionSlug = computed(() => meta.value?.institution ?? institution.value ?? null)
   const institutionDisplayName = computed(() => meta.value?.institution_name ?? null)
   const peutInscrireLocalement = computed(() => meta.value?.peut_inscrire_localement === true)
+  // #605 (lms_backend#1184) : l'établissement gère son propre catalogue (programmes, sessions). Fermé par défaut.
+  const peutGererCatalogueLocal = computed(() => meta.value?.peut_gerer_catalogue_local === true)
 
   // --- Actions ---
 
@@ -150,6 +152,16 @@ export const useAuthStore = defineStore('auth', () => {
     return await api.get(endpoints.auth.me)
   }
 
+  /**
+   * #674 : le compte connecté vient de modifier SON profil (PATCH /auth/me, relu du serveur). Seuls le nom et le
+   * téléphone changent ; la session (jeton, méta) reste la même, persistée comme à la connexion.
+   */
+  function mettreAJourProfil({ name, phone }) {
+    if (!user.value) return
+    user.value = { ...user.value, name, phone }
+    sessionStorage.setItem(KEYS.user, JSON.stringify(user.value))
+  }
+
   /** Liste des institutions actives (route publique) — ne mute pas l'état. */
   async function fetchActiveInstitutions() {
     return await api.get(endpoints.auth.institutionsActive)
@@ -161,8 +173,8 @@ export const useAuthStore = defineStore('auth', () => {
     // getters
     isAuthenticated, currentUser, userRole, normalizedRole,
     isAdmin, isSupradmin, isTeacher, isStudent,
-    institutionSlug, institutionDisplayName, peutInscrireLocalement,
+    institutionSlug, institutionDisplayName, peutInscrireLocalement, peutGererCatalogueLocal,
     // actions
-    login, setSession, setInstitution, logout, me, fetchActiveInstitutions,
+    login, setSession, setInstitution, logout, me, fetchActiveInstitutions, mettreAJourProfil,
   }
 })

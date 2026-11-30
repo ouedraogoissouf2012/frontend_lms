@@ -22,8 +22,19 @@ function compact(payload) {
 }
 
 export const trainingSessionsService = {
-  list(page = 1) {
-    return api.get(endpoints.trainingSessions, { params: { page, per_page: 25 } })
+  /**
+   * #611 (lms_backend#1290) : la liste écarte les périodes ARCHIVÉES par défaut. `archivees: 1` les inclut, envoyé
+   * SEULEMENT sur demande ; sinon le paramètre est absent et le défaut du back s'applique.
+   */
+  list(page = 1, { archivees = false } = {}) {
+    const params = { page, per_page: 25 }
+    if (archivees) params.archivees = 1
+    return api.get(endpoints.trainingSessions, { params })
+  },
+
+  /** #606 (lms_backend#1206) : une page de programmes de l'établissement, par 100 (la borne du back). */
+  listPrograms(page = 1) {
+    return api.get(endpoints.programs, { params: { page, per_page: 100 } })
   },
 
   createProgram({ titre, description }) {
@@ -39,6 +50,26 @@ export const trainingSessionsService = {
    * corps : le serveur décide, et refuse hors graphe (409) ou sans date de début (422).
    * Une action inconnue est rejetée AVANT tout appel réseau.
    */
+  /** #658 : le libellé et les CINQ dates, d'un bloc (chaque date présente, nulle comprise). */
+  modifier(id, { libelle, enrollment_opens_at, enrollment_closes_at, starts_on, ends_on, certificate_available_at }) {
+    const date = (v) => (v === '' || v == null ? null : v)
+    return api.put(endpoints.trainingSessionEdition.periode(id), {
+      libelle,
+      enrollment_opens_at: date(enrollment_opens_at),
+      enrollment_closes_at: date(enrollment_closes_at),
+      starts_on: date(starts_on),
+      ends_on: date(ends_on),
+      certificate_available_at: date(certificate_available_at),
+    })
+  },
+  /** #658 : supprimer un BROUILLON sans classe rattachée (409 `training_session_not_deletable` sinon). */
+  supprimer(id) {
+    return api.delete(endpoints.trainingSessionEdition.periode(id))
+  },
+  /** #658 : désigner la période EN COURS de l'école (une seule, publiée). */
+  designerEnCours(id) {
+    return api.post(endpoints.trainingSessionEdition.enCours(id))
+  },
   async transition(id, action) {
     const appel = Object.hasOwn(TRANSITIONS, action) ? TRANSITIONS[action] : null
     if (!appel) throw new Error(`Transition inconnue : ${action}`)

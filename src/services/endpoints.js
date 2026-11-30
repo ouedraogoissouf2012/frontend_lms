@@ -18,9 +18,21 @@
  * (?with_details, ?page…) restent à la charge des appelants (orthogonaux).
  */
 
+import { cheminsAssiduite } from './endpointsAssiduite.js'
+import { endpointsEcoleLocale } from './endpointsEcoleLocale.js'
+import { endpointsCalendrier } from './endpointsCalendrier.js'
+import { endpointsEmploiDuTemps } from './endpointsEmploiDuTemps.js'
+import { endpointsProfilEnseignant } from './endpointsProfilEnseignant.js'
+import { endpointsEleves } from './endpointsEleves.js'
+
 // Préfixes de frontière (#26) — source unique, évite la dérive proxy/lms.
 const KLASSCI = '/proxy'
 const LMS = '/lms'
+
+// Blocs de `lms.*` sortis par domaine (#741), mêmes clés, mêmes chemins, à leur place dans la carte.
+import { cheminsImports } from './endpointsImports.js'
+import { cheminsMatieres } from './endpointsMatieres.js'
+import { cheminsVisio } from './endpointsVisio.js'
 
 export const endpoints = {
   // ── KLASSCI — BRUT (/proxy/*) ───────────────────────────────────────────
@@ -39,6 +51,9 @@ export const endpoints = {
   // ── LMS — ENRICHI (/lms/*) ──────────────────────────────────────────────
   lms: {
     enseignants: `${LMS}/enseignants`,
+    // lms_backend#1682 (#688) : les heures de l'enseignant (son mois) et le rapport de la gestion (JSON ou CSV).
+    mesHeures: `${LMS}/mes-heures`,
+    heuresEnseignants: `${LMS}/heures-enseignants`,
 
     classes: {
       details: (id) => `${LMS}/classes/${id}`,
@@ -46,18 +61,16 @@ export const endpoints = {
       // transmet son identifiant brut au systeme central.
       detailsLocal: (id) => `${LMS}/classes/local/${id}`,
       etudiants: (id) => `${LMS}/classes/${id}/etudiants`,
+      // lms_backend#1676 : moyennes, rangs et réussite, par l'id de l'ESPACE SOURCE (comme `etudiants`).
+      resultats: (id) => `${LMS}/classes/${id}/resultats`,
       mine: `${LMS}/teacher/classes`,
+      // Les classes de l'établissement par leur id LOCAL, dans les deux volets
+      // (lms_backend#1709) : le filtre de classe du rapport de présences.
+      etablissement: `${LMS}/classes/etablissement`,
     },
-    imports: {
-      preview: `${LMS}/imports/preview`,
-      confirm: (id) => `${LMS}/imports/${id}/confirm`,
-      show: (id) => `${LMS}/imports/${id}`,
-    },
+    ...cheminsImports(LMS),
 
-    matieres: {
-      details: (id) => `${LMS}/matieres/${id}`,
-      myTeacher: `${LMS}/teacher/my-matieres`,
-    },
+    ...cheminsMatieres(LMS),
 
     seances: {
       // Création locale (école créée depuis le LMS) : POST, 201.
@@ -68,49 +81,41 @@ export const endpoints = {
       myClasses: `${LMS}/seances/my-classes`,
       details: (id) => `${LMS}/seances/${id}/details`,
       attendances: (id) => `${LMS}/seances/${id}/attendances`,
+      // lms_backend#1649 (#719) : l'appel d'une séance, lu (GET) et saisi (PUT).
+      appel: (id) => `${LMS}/seances/${id}/appel`,
       validateParticipant: (id) => `${LMS}/seances/${id}/validate-participant`,
       hide: (id) => `${LMS}/seances/${id}/hide`,
       unhide: (id) => `${LMS}/seances/${id}/unhide`,
       // lms_backend#1121 : modification d'une séance locale (PUT, 200, la séance relue).
       update: (id) => `${LMS}/seances/${id}`,
       delete: (id) => `${LMS}/seances/${id}`,
+      // #623 (lms_backend#1154) : la porte de l'espace LOCAL, pour l'historique (ids locaux).
+      deleteLocal: (id) => `${LMS}/seances/local/${id}`,
     },
 
-    // Cycle de vie visio d'une séance (sous /lms/seances/{id}/*).
-    visio: {
-      // Consentement du porteur — reglage de COMPTE, pas de seance (#716).
-      // Le backend refuse tout enregistrement tant qu'il n'a pas cette ligne.
-      consent: () => `${LMS}/visio/consent`,
-      toggle: (id) => `${LMS}/seances/${id}/toggle-visio`,
-      activate: (id) => `${LMS}/seances/${id}/activate-visio`,
-      deactivate: (id) => `${LMS}/seances/${id}/deactivate-visio`,
-      start: (id) => `${LMS}/seances/${id}/start-visio`,
-      end: (id) => `${LMS}/seances/${id}/end-visio`,
-      join: (id) => `${LMS}/seances/${id}/join`,
-      leave: (id) => `${LMS}/seances/${id}/leave`,
-      heartbeat: (id) => `${LMS}/seances/${id}/heartbeat`,
-      participants: (id) => `${LMS}/seances/${id}/visio-participants`,
-      // Participation en cours de l'appelant (#673). Sans identifiant de
-      // séance : le serveur la résout par l'utilisateur authentifié, et par lui
-      // seul. Sert à remonter la salle embarquée après un rechargement de page.
-      activeParticipation: () => `${LMS}/visio/active`,
-      recordingStatus: (id) => `${LMS}/seances/${id}/recording`,
-      recordingStart: (id) => `${LMS}/seances/${id}/recording/start`,
-      recordingStop: (id) => `${LMS}/seances/${id}/recording/stop`,
-    },
+    // Cycle de vie visio d'une séance (sous /lms/seances/{id}/*), endpointsVisio.js.
+    ...cheminsVisio(LMS),
 
-    attendance: {
-      history: `${LMS}/attendance/history`,
-      fromVideoSession: `${LMS}/attendances/from-video-session`,
-    },
+    // L'assiduité (présences, codes d'émargement #335) : sortie dans son module, mêmes clés (endpointsAssiduite.js).
+    ...cheminsAssiduite(LMS),
   },
 
   // ── ADMIN (/admin/*) ────────────────────────────────────────────────────
+  // #690 (lms#1650) : annoncer à toute une classe, par l'id de l'espace source de l'école.
+  annonces: {
+    publier: '/annonces',
+  },
   admin: {
     matieres: '/admin/matieres',
     // Comptes LMS du tenant : seule source des coordinateurs et admins,
     // que le proxy KLASSCI ne renvoie pas.
     users: '/admin/users',
+    // #648 : créer un compte dans l'établissement de l'acteur (AdminController::createUser). Hors du préfixe /admin.
+    creerCompte: '/users',
+    // #656 (b) : modifier (PUT) ou désactiver (DELETE) un compte, par son id LOCAL (lms#1728).
+    compte: (id) => `/users/${id}`,
+    // #656 (b) : définir le mot de passe d'un compte (lms#1275), admin d'une école autonome.
+    motDePasse: (id) => `/users/${id}/password`,
     statistics: '/admin/statistics',
     institutions: {
       list: '/admin/institutions',
@@ -158,22 +163,23 @@ export const endpoints = {
     login: '/auth/login',
     logout: '/auth/logout',
     me: '/auth/me',
+    // #674 (lms_backend#1667) : le compte connecté change SON mot de passe. Son profil : PATCH sur `me`.
+    monMotDePasse: '/auth/me/password',
     institutionsActive: '/institutions/active',
     forgotPassword: '/auth/forgot-password',
-    resetPassword: '/auth/reset-password',
   },
 
   schoolRequests: '/school-requests',
   activation: '/activation',
   programs: '/programs',
   trainingSessions: '/training-sessions',
-  // Code d'inscription d'une classe LOCALE (#391, ADR-803-03). Chemins RÉELS de la
-  // spec : SANS préfixe /lms. `/classes` est la collection des classes locales (#905).
-  enrolment: {
-    classes: '/classes',
-    code: (classeId) => `/classes/${classeId}/code-inscription`,
-    rejoindre: '/me/inscriptions',
-  },
+  // L'école locale : catalogue et inscription (endpointsEcoleLocale.js, sortis pour la garde de taille).
+  ...endpointsEcoleLocale,
+  ...endpointsCalendrier,
+  ...endpointsEmploiDuTemps,
+  ...endpointsProfilEnseignant,
+  // front#664 : le dossier d'un élève (endpointsEleves.js, même raison).
+  ...endpointsEleves,
   // Quatre opérations NOMMÉES d'une période (#391, ADR-845-01), chemins fixes pour
   // que la garde de contrat vérifie chacun. Aucune route n'existe pour `purgee`.
   trainingSessionTransitions: {
@@ -181,6 +187,11 @@ export const endpoints = {
     annuler: (id) => `/training-sessions/${id}/annuler`,
     cloturer: (id) => `/training-sessions/${id}/cloturer`,
     archiver: (id) => `/training-sessions/${id}/archiver`,
+  },
+  // #658 (lms_backend#1651) : modifier ou supprimer une période, et la désigner EN COURS (geste nommé).
+  trainingSessionEdition: {
+    periode: (id) => `/training-sessions/${id}`,
+    enCours: (id) => `/training-sessions/${id}/en-cours`,
   },
 
   lessons: {
@@ -235,6 +246,8 @@ export const endpoints = {
     grade: (id, submissionId) => `/evaluations/${id}/submissions/${submissionId}/grade`,
     preview: (id) => `/evaluations/${id}/preview`,
     mySubmission: (id) => `/evaluations/${id}/my-submission`,
+    // front#693 (back #1773) : publier les notes, régler l'ouverture du corrigé (propriétaire).
+    release: (id) => `/evaluations/${id}/release`,
   },
 
   chapters: {

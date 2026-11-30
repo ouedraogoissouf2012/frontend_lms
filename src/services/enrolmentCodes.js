@@ -1,5 +1,6 @@
 import api from './api'
 import { endpoints } from './endpoints'
+import { invalidResponseError } from './errorHandler'
 
 /**
  * Code d'inscription d'une classe locale (#391, ADR-803-03).
@@ -22,8 +23,12 @@ function avecStatut(data, headers, status) {
 }
 
 export const enrolmentCodesService = {
-  listClasses(page = 1) {
-    return api.get(endpoints.enrolment.classes, { params: { page, per_page: 25 } })
+  /** #659 : `statut` (active, archivee) et `places` (disponibles, pleine), envoyés seulement s'ils sont choisis. */
+  listClasses(page = 1, { statut = '', places = '' } = {}) {
+    const params = { page, per_page: 25 }
+    if (statut) params.statut = statut
+    if (places) params.places = places
+    return api.get(endpoints.enrolment.classes, { params })
   },
 
   emettre(classeId) {
@@ -32,6 +37,27 @@ export const enrolmentCodesService = {
 
   retirer(classeId) {
     return api.delete(endpoints.enrolment.code(classeId))
+  },
+
+  /**
+   * #631 : règle la capacité d'une classe locale. `effectif` est TOUJOURS envoyé, nul compris
+   * (le back l'exige) : `null` ou 0 retire la limite. Un succès non déclaré n'est pas cru.
+   */
+  async reglerCapacite(classeId, effectif) {
+    const response = await api.put(endpoints.enrolment.capacite(classeId), { effectif })
+    if (response?.success !== true) throw invalidResponseError('PUT capacité sans success', response)
+    return response
+  },
+
+  /**
+   * #657 : rattache la classe à une période (`training_session_id`), ou l'en détache (`null`).
+   * La clé est EXIGÉE par le serveur, nulle comprise ; il relit la période et refuse en 422 celle qui ne
+   * reçoit plus d'inscriptions.
+   */
+  async rattacherPeriode(classeId, trainingSessionId) {
+    const response = await api.put(endpoints.enrolment.periode(classeId), { training_session_id: trainingSessionId })
+    if (response?.success !== true) throw invalidResponseError('PUT période sans success', response)
+    return response
   },
 
   /** Rend le corps et `dejaInscrit` (clé du FRONT, jamais émise ni renvoyée au serveur). */
