@@ -68,7 +68,7 @@ import EvenementFormulaire from '@/components/calendrier/EvenementFormulaire.vue
 import { useCalendrierDeLAnnee } from '@/composables/useCalendrierDeLAnnee'
 import { useEvenementDuCalendrier } from '@/composables/useEvenementDuCalendrier'
 import { TYPES_FERMANT_LES_JOURS, enJourneesEntieres } from '@/utils/calendrierDeLAnnee'
-import { JOUR_FERME } from '@/utils/fullcalendarClasses'
+import { APPARENCE_DE_LA_GRILLE, JOUR_FERME } from '@/utils/fullcalendarClasses'
 import '@/components/calendrier/calendrier.css'
 import '@/components/calendar/joursFermes.css'
 
@@ -84,6 +84,8 @@ const optionsDuMois = computed(() => ({
   locale: frLocale,
   headerToolbar: false,
   height: 'auto',
+  // #628 : l'apparence de l'agenda (en-tête bleu, jour courant, hors du mois), peinte par CalendarView.
+  ...APPARENCE_DE_LA_GRILLE,
   events: evenements.value.map((e) => enJourneesEntieres(e, {
     // #628 : une CHAÎNE (`className`) ; FullCalendar 7 ignore `classNames` en silence.
     className: [`evenement-${e.type}`, ...(TYPES_FERMANT_LES_JOURS.includes(e.type) ? [JOUR_FERME] : [])].join(' '),

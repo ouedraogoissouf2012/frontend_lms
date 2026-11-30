@@ -11,6 +11,18 @@
 export const LIGNE_MAINTENANT = 'lms-ligne-maintenant'
 
 /**
+ * L'apparence commune des grilles de l'agenda et du calendrier de l'année (#740) : en-tête des jours, jour courant,
+ * jour hors du mois, que CalendarView.vue peint. En v6, ses sélecteurs `.fc-*` visaient TOUTE grille rendue en son
+ * sein ; en v7, chaque calendrier doit recevoir ces crochets par ses options.
+ */
+export const APPARENCE_DE_LA_GRILLE = Object.freeze({
+  dayHeaderClass: 'lms-entete-agenda',
+  dayHeaderInnerClass: 'lms-entete-agenda-texte',
+  dayCellClass: classeDeCellule,
+  dayCellTopInnerClass: classeDuNumero,
+})
+
+/**
  * #678 : la marque d'un jour fermé (vacances, fermeture), posée par l'événement lui-même. v7 ne lit plus
  * `classNames` : la marque passe par `className`, une CHAÎNE.
  */
