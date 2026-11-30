@@ -54,6 +54,8 @@ export function useMobileSidebar(props, emit) {
   const SESSIONS = { path: '/admin/training-sessions', icon: 'fa-flag', label: 'Sessions', badge: null }
   // #688 : les heures des enseignants, pour la gestion, sous la même capacité que le menu de bureau.
   const HEURES_DES_ENSEIGNANTS = { path: '/admin/heures-enseignants', icon: 'fa-clock-o', label: 'Heures des enseignants', badge: null }
+  // #678 : tout compte d'établissement ; le supradmin n'a pas d'école (sa liste est à part).
+  const CALENDRIER = { path: '/calendrier', icon: 'fa-calendar-o', label: 'Calendrier de l’année', badge: null }
   // #676 : les emplois du temps, sous la même capacité.
   const EMPLOIS_DU_TEMPS = { path: '/admin/emplois-du-temps', icon: 'fa-table', label: 'Emplois du temps', badge: null }
   // #687 : la file des justificatifs d'absence, pour la gestion, sous la même capacité que le menu de bureau.
@@ -63,8 +65,8 @@ export function useMobileSidebar(props, emit) {
   const secondaryNavItems = computed(() => {
     const u = user.value
 
-    // Routes communes (vides pour l'instant - à implémenter plus tard)
-    const commonItems = []
+    // #678 : le calendrier de l'année, commun à l'élève, à l'enseignant et au coordinateur.
+    const commonItems = [CALENDRIER]
 
     if (isStudent(u)) {
       return [
@@ -102,7 +104,8 @@ export function useMobileSidebar(props, emit) {
       ]
     }
 
-    return commonItems
+    // L'admin a ses raccourcis (calendrier compris) dans adminNavItems ; le supradmin n'a pas d'école.
+    return []
   })
 
   const adminNavItems = computed(() => {
@@ -124,6 +127,7 @@ export function useMobileSidebar(props, emit) {
         { path: '/admin/classes', icon: 'fa-building', label: 'Classes', badge: null },
         { path: '/admin/matieres', icon: 'fa-book', label: 'Matières', badge: null },
         { path: '/admin/enseignants', icon: 'fa-user', label: 'Enseignants', badge: null },
+        CALENDRIER,
         ...(peutGererCatalogue() ? [SESSIONS, EMPLOIS_DU_TEMPS] : []),
         ...(peutInscrire() ? [CODES_INSCRIPTION] : []),
         ...(peutInscrire() ? [HEURES_DES_ENSEIGNANTS] : []),
