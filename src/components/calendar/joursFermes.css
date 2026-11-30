@@ -1,14 +1,25 @@
 /*
  * #678 — la teinte « jour fermé » des vacances et des fermetures, en fond des emplois du temps (FullCalendar,
  * `display: 'background'`). Non scopée : FullCalendar rend ses cellules hors du composant. Jetons des deux thèmes.
+ *
+ * #628 — FullCalendar 7 : son DOM est haché, aucune de ses classes n'est un crochet stable. Nos classes viennent de
+ * ses options (`backgroundEventClass`, `backgroundEventTitleClass` : fullcalendarClasses.js), JOINTES à celles du
+ * thème. Le thème « classic » peint le fond et le titre par des classes de même poids que les nôtres : `!important`
+ * tranche sans dépendre de l'ordre des feuilles, comme la spécificité le faisait en v6.
  */
-.fc .fc-bg-event.jour-ferme {
-  background: var(--warning-bg);
-  border: 1px dashed var(--warning-border);
-  opacity: 1;
+.jour-ferme-fond {
+  background: var(--warning-bg) !important;
+  border: 1px dashed var(--warning-border) !important;
+  opacity: 1 !important;
 }
 
-.fc .fc-bg-event.jour-ferme .fc-event-title {
+/* Sans `color-mix`, le thème teinte le fond par un pseudo-élément posé au-dessus : il n'a pas lieu ici. */
+.jour-ferme-fond::before {
+  content: none !important;
+}
+
+.jour-ferme-titre {
   color: var(--warning-text);
-  font-style: normal;
+  font-style: normal !important;
+  opacity: 1 !important;
 }

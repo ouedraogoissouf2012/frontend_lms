@@ -11,6 +11,34 @@
 export const LIGNE_MAINTENANT = 'lms-ligne-maintenant'
 
 /**
+ * #678 : la marque d'un jour fermé (vacances, fermeture), posée par l'événement lui-même. v7 ne lit plus
+ * `classNames` : la marque passe par `className`, une CHAÎNE.
+ */
+export const JOUR_FERME = 'jour-ferme'
+
+const estJourFerme = (event) => (event?.className ?? '').split(' ').includes(JOUR_FERME)
+
+/**
+ * La classe d'un événement de FOND (option `backgroundEventClass`) : celle d'un jour fermé, que `joursFermes.css`
+ * teinte. Seul le fond est visé, comme en v6 (`.fc-bg-event.jour-ferme`) : un événement ordinaire marqué
+ * `jour-ferme` (le calendrier de l'année) ne change pas d'aspect.
+ * @param {{ event?: { className?: string } }} info - les `EventDisplayInfo` de v7
+ * @returns {string}
+ */
+export function classeDuFond({ event } = {}) {
+  return estJourFerme(event) ? 'jour-ferme-fond' : ''
+}
+
+/**
+ * La classe du TITRE d'un événement de fond (option `backgroundEventTitleClass`) : celui d'un jour fermé.
+ * @param {{ event?: { className?: string } }} info - les `EventDisplayInfo` de v7
+ * @returns {string}
+ */
+export function classeDuTitreDeFond({ event } = {}) {
+  return estJourFerme(event) ? 'jour-ferme-titre' : ''
+}
+
+/**
  * La classe d'une cellule de jour : le jour courant, ou un jour hors du mois affiché.
  * @param {{ isToday?: boolean, isOther?: boolean }} cellule - les `DayCellInfo` de v7
  * @returns {string}

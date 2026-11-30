@@ -54,8 +54,12 @@
  * gestion voit l'écriture ; le serveur fait foi. La logique vit dans useCalendrierDeLAnnee et useEvenementDuCalendrier.
  */
 import { computed, ref } from 'vue'
-import dayGridPlugin from '@fullcalendar/daygrid'
-import frLocale from '@fullcalendar/core/locales/fr'
+// #628 : FullCalendar 7, un seul paquet (sous-chemins), le thème « classic » peint par nos jetons, sans sa palette.
+import dayGridPlugin from '@fullcalendar/vue3/daygrid'
+import classicThemePlugin from '@fullcalendar/vue3/themes/classic'
+import frLocale from '@fullcalendar/vue3/locales/fr'
+import '@fullcalendar/vue3/skeleton.css'
+import '@fullcalendar/vue3/themes/classic/theme.css'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import ContentLoader from '@/components/common/ContentLoader.vue'
 import CalendarView from '@/components/calendar/CalendarView.vue'
@@ -64,6 +68,7 @@ import EvenementFormulaire from '@/components/calendrier/EvenementFormulaire.vue
 import { useCalendrierDeLAnnee } from '@/composables/useCalendrierDeLAnnee'
 import { useEvenementDuCalendrier } from '@/composables/useEvenementDuCalendrier'
 import { TYPES_FERMANT_LES_JOURS, enJourneesEntieres } from '@/utils/calendrierDeLAnnee'
+import { JOUR_FERME } from '@/utils/fullcalendarClasses'
 import '@/components/calendrier/calendrier.css'
 import '@/components/calendar/joursFermes.css'
 
@@ -73,14 +78,15 @@ const { saisie, erreurs, erreurEcriture, occupe, ouvrir, fermer, enregistrer, su
 const vueDuMois = ref(null)
 
 const optionsDuMois = computed(() => ({
-  plugins: [dayGridPlugin],
+  plugins: [classicThemePlugin, dayGridPlugin],
   initialView: 'dayGridMonth',
   initialDate: plage.value.du,
   locale: frLocale,
   headerToolbar: false,
   height: 'auto',
   events: evenements.value.map((e) => enJourneesEntieres(e, {
-    classNames: [`evenement-${e.type}`, ...(TYPES_FERMANT_LES_JOURS.includes(e.type) ? ['jour-ferme'] : [])],
+    // #628 : une CHAÎNE (`className`) ; FullCalendar 7 ignore `classNames` en silence.
+    className: [`evenement-${e.type}`, ...(TYPES_FERMANT_LES_JOURS.includes(e.type) ? [JOUR_FERME] : [])].join(' '),
   })),
   eventClick: (info) => {
     const e = evenements.value.find((x) => x.id === info.event.extendedProps.evenementId)

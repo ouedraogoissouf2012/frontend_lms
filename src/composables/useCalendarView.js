@@ -9,7 +9,7 @@ import frLocale from '@fullcalendar/vue3/locales/fr'
 // La PALETTE du thème n'est pas importée : ses couleurs viennent de nos jetons (_calendar-fc-tokens.scss).
 import '@fullcalendar/vue3/skeleton.css'
 import '@fullcalendar/vue3/themes/classic/theme.css'
-import { LIGNE_MAINTENANT, classeDeCellule, classeDuNumero } from '@/utils/fullcalendarClasses'
+import { LIGNE_MAINTENANT, classeDeCellule, classeDuFond, classeDuNumero, classeDuTitreDeFond } from '@/utils/fullcalendarClasses'
 
 /**
  * Couche « vue » du calendrier unifié (H8 — décomposition UniversalCalendar.vue
@@ -113,7 +113,10 @@ export function useCalendarView({ calendarRef, filteredEvents, onEventClick }) {
     dayHeaderInnerClass: 'lms-entete-agenda-texte',
     dayCellClass: classeDeCellule,
     dayCellTopInnerClass: classeDuNumero,
-    nowIndicatorLineClass: LIGNE_MAINTENANT
+    nowIndicatorLineClass: LIGNE_MAINTENANT,
+    // #678 : les jours fermés, en fond (useJoursFermes), teintés par joursFermes.css.
+    backgroundEventClass: classeDuFond,
+    backgroundEventTitleClass: classeDuTitreDeFond
   }))
 
   function changeView(view) {
