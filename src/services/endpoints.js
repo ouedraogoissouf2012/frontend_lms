@@ -22,6 +22,7 @@ import { cheminsAssiduite } from './endpointsAssiduite.js'
 import { endpointsEcoleLocale } from './endpointsEcoleLocale.js'
 import { endpointsCalendrier } from './endpointsCalendrier.js'
 import { endpointsEmploiDuTemps } from './endpointsEmploiDuTemps.js'
+import { endpointsProfilEnseignant } from './endpointsProfilEnseignant.js'
 import { endpointsEleves } from './endpointsEleves.js'
 
 // Préfixes de frontière (#26) — source unique, évite la dérive proxy/lms.
@@ -176,6 +177,7 @@ export const endpoints = {
   ...endpointsEcoleLocale,
   ...endpointsCalendrier,
   ...endpointsEmploiDuTemps,
+  ...endpointsProfilEnseignant,
   // front#664 : le dossier d'un élève (endpointsEleves.js, même raison).
   ...endpointsEleves,
   // Quatre opérations NOMMÉES d'une période (#391, ADR-845-01), chemins fixes pour

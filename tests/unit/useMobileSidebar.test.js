@@ -48,7 +48,8 @@ describe('useMobileSidebar (#H12)', () => {
     getUser.mockReturnValue({ role: 'enseignant' })
     const paths = run().api.secondaryNavItems.value.map(i => i.path)
     // #678 : le calendrier de l'année, commun à l'élève, à l'enseignant et au coordinateur.
-    expect(paths).toEqual(['/calendrier', '/teacher/seances', '/forum', '/attendance/seances', '/teacher/settings'])
+    // #673 : « Mes disponibilités », au tiroir comme au menu de bureau.
+    expect(paths).toEqual(['/calendrier', '/teacher/seances', '/teacher/disponibilites', '/forum', '/attendance/seances', '/teacher/settings'])
   })
 
   it('items coordinateur : forum, historique, paramètres admin', () => {

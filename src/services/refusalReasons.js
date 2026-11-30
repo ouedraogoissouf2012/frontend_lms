@@ -139,6 +139,10 @@ export const REASONS = Object.freeze({
   matiere_hors_programme: motif('emploiDuTempsMatiereHorsProgramme'),
   grille_en_conflit: motif('emploiDuTempsGrilleEnConflit'),
   enseignant_hors_ecole: motif('emploiDuTempsEnseignantHorsEcole'),
+  // #673 (lms_backend#1666) : le profil et les disponibilités d'un enseignant. Définitifs.
+  matricule_deja_pris: motif('matriculeDejaPris'),
+  disponibilites_en_conflit: motif('disponibilitesEnConflit'),
+  teacher_profile_managed_by_klassci: motif('profilEnseignantGereParKlassci'),
   evaluation_attempt_not_started: motif('evaluationTentativeNonDemarree'),
   evaluation_submission_not_gradable: motif('evaluationCopieNonNotable'),
   // POST /knowledge-checks/{id}/start et /submit. Les `webhook_*` du même lot ne s'adressent qu'au serveur
