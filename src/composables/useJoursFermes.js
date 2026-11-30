@@ -2,6 +2,7 @@ import { ref, watch } from 'vue'
 import { calendrierService } from '@/services/calendrier'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
 import { TYPES_FERMANT_LES_JOURS, decaler, enJourneesEntieres, plageDuMois } from '@/utils/calendrierDeLAnnee'
+import { JOUR_FERME } from '@/utils/fullcalendarClasses'
 
 /** La marge lue autour du mois : la grille d'un mois montre jusqu'à six jours des mois voisins. */
 export const MARGE_JOURS = 7
@@ -29,7 +30,8 @@ export function useJoursFermes(mois) {
       if (appel !== derniere) return
       joursFermes.value = evenements
         .filter((e) => TYPES_FERMANT_LES_JOURS.includes(e.type))
-        .map((e) => enJourneesEntieres(e, { display: 'background', classNames: ['jour-ferme'] }))
+        // #628 : `className`, une CHAÎNE ; FullCalendar 7 ignore `classNames` en silence.
+        .map((e) => enJourneesEntieres(e, { display: 'background', className: JOUR_FERME }))
       erreurJoursFermes.value = ''
     } catch {
       if (appel !== derniere) return

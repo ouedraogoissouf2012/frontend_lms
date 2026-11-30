@@ -29,6 +29,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useConfirm } from '@/composables/useConfirm'
 import CalendrierDeLAnnee from '@/views/shared/CalendrierDeLAnnee.vue'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
+import { classeDeCellule, classeDuNumero } from '@/utils/fullcalendarClasses'
 import { serveurFictif } from '../helpers/serveurFictif'
 
 const VACANCES = { id: 4, type: 'vacances', titre: 'Vacances de Noël', debut: '2026-12-19', fin: '2027-01-04', portee: 'ecole', classe_ids: [] }
@@ -82,10 +83,19 @@ describe('#678 — la lecture', () => {
   it('vue mois : les événements vont à FullCalendar, en journées entières (fin exclusive)', async () => {
     const w = await monter('etudiant')
     const evenements = vueDuMois.options().events
-    expect(evenements.map((e) => [e.title, e.start, e.end, e.allDay])).toEqual([
-      ['Bac blanc', '2026-12-14', '2026-12-17', true],
-      ['Vacances de Noël', '2026-12-19', '2027-01-05', true],
+    // #628 : FullCalendar 7 ne lit plus `classNames` ; la classe d'un événement est `className`, une CHAÎNE.
+    expect(evenements.map((e) => [e.title, e.start, e.end, e.allDay, e.className, e.classNames])).toEqual([
+      ['Bac blanc', '2026-12-14', '2026-12-17', true, 'evenement-examens', undefined],
+      ['Vacances de Noël', '2026-12-19', '2027-01-05', true, 'evenement-vacances jour-ferme', undefined],
     ])
+    // #628 : le thème « classic » en tête, comme l'agenda et le widget (ses variables viennent de nos jetons).
+    expect(vueDuMois.options().plugins.map((p) => p.name)).toEqual(['theme-classic', 'daygrid'])
+    // #628 : la grille de l'année a l'apparence de l'agenda (en-tête bleu, jour courant, jours hors du mois). En v6,
+    // les sélecteurs `.fc-*` de CalendarView la peignaient ; en v7, elle reçoit les mêmes crochets par ses options
+    // (captures avant/après : sans eux, l'en-tête perdait son bandeau et le jour courant sa bordure).
+    const o = vueDuMois.options()
+    expect([o.dayHeaderClass, o.dayHeaderInnerClass, o.dayCellClass, o.dayCellTopInnerClass])
+      .toEqual(['lms-entete-agenda', 'lms-entete-agenda-texte', classeDeCellule, classeDuNumero])
     w.unmount()
   })
 

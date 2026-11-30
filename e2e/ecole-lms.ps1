@@ -170,6 +170,11 @@ try {
     # carte, par id (S-matière) et par nom.
     $seance = Essayer '9 seance' 'POST' '/lms/seances' @{ titre = 'Fractions, seance E2E'; date_seance = (Get-Date).AddDays(1).ToString('yyyy-MM-ddTHH:mm:sszzz'); classe_id = $c1.id; classe_nom = '6e A E2E'; matiere_id = $m['E2E-MATH']; matiere_nom = 'Mathematiques E2E' } -Jeton $e1
     if (-not $seance.ok) { $manques['seance'] = $seance.manque }
+    # #628 : des vacances (toute l'école) À PARTIR D'AUJOURD'HUI, donc dans le mois affiché (le calendrier de l'année ne
+    # lit que ce mois), par la gestion : la teinte « jour fermé » (#678) de
+    # l'agenda et le calendrier de l'année ont alors de quoi être capturés AVANT (FullCalendar 6) et APRÈS (7).
+    $vacances = Essayer '9 jours fermes' 'POST' '/lms/calendrier' @{ type = 'vacances'; titre = 'Vacances E2E'; debut = (Get-Date).ToString('yyyy-MM-dd'); fin = (Get-Date).AddDays(2).ToString('yyyy-MM-dd') } -Jeton $admin
+    if (-not $vacances.ok) { $manques['jours_fermes'] = $vacances.manque }
     $chapitre = Essayer '9 chapitre' 'POST' "/lessons/$($l1.id)/chapters" @{ titre = 'Chapitre 1, les demis'; description = 'Chapitre fictif cree par le job E2E.'; ordre = 0 } -Jeton $e1
     if (-not $chapitre.ok) { $manques['chapitre'] = $chapitre.manque }
     # #616 : un chapitre à vidéo INTERNE. Aucun type vidéo n'est téléversable par HTTP (UploadFileRequest) : la vidéo

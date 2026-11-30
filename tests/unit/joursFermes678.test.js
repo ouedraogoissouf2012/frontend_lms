@@ -36,9 +36,10 @@ describe('#678 — les jours fermés', () => {
     ] }] })
     const { joursFermes } = utiliser(ref(new Date('2026-12-15T12:00:00')))
     await flushPromises()
-    expect(joursFermes.value.map((e) => [e.title, e.start, e.end, e.display, e.allDay, e.classNames])).toEqual([
-      ['vacances 1', '2026-12-19', '2027-01-05', 'background', true, ['jour-ferme']],
-      ['fermeture 3', '2026-12-25', '2026-12-26', 'background', true, ['jour-ferme']],
+    // #628 : FullCalendar 7 ne lit plus `classNames` ; la classe d'un événement est `className`, une CHAÎNE.
+    expect(joursFermes.value.map((e) => [e.title, e.start, e.end, e.display, e.allDay, e.className, e.classNames])).toEqual([
+      ['vacances 1', '2026-12-19', '2027-01-05', 'background', true, 'jour-ferme', undefined],
+      ['fermeture 3', '2026-12-25', '2026-12-26', 'background', true, 'jour-ferme', undefined],
     ])
   })
 

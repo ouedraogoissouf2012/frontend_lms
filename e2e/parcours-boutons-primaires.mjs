@@ -113,7 +113,8 @@ async function ouvrir(ctx, b) {
   }
   if (b.evenement) {
     await page.locator('.view-btn', { hasText: 'Semaine' }).click({ timeout: ATTENTE }).catch(() => {})
-    await page.locator('.fc-event').first().click({ timeout: ATTENTE }).catch(() => {})
+    // #628 : FullCalendar 7 hache ses classes ; `event-item` est la nôtre, posée par l'option `eventClass`.
+    await page.locator('.event-item').first().click({ timeout: ATTENTE }).catch(() => {})
   }
   return { page, fermer: async () => { if (b.visio) await page.unroute('**/api/lms/seances/upcoming**') } }
 }
