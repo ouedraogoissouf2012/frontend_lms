@@ -82,10 +82,13 @@ describe('#678 — la lecture', () => {
   it('vue mois : les événements vont à FullCalendar, en journées entières (fin exclusive)', async () => {
     const w = await monter('etudiant')
     const evenements = vueDuMois.options().events
-    expect(evenements.map((e) => [e.title, e.start, e.end, e.allDay])).toEqual([
-      ['Bac blanc', '2026-12-14', '2026-12-17', true],
-      ['Vacances de Noël', '2026-12-19', '2027-01-05', true],
+    // #628 : FullCalendar 7 ne lit plus `classNames` ; la classe d'un événement est `className`, une CHAÎNE.
+    expect(evenements.map((e) => [e.title, e.start, e.end, e.allDay, e.className, e.classNames])).toEqual([
+      ['Bac blanc', '2026-12-14', '2026-12-17', true, 'evenement-examens', undefined],
+      ['Vacances de Noël', '2026-12-19', '2027-01-05', true, 'evenement-vacances jour-ferme', undefined],
     ])
+    // #628 : le thème « classic » en tête, comme l'agenda et le widget (ses variables viennent de nos jetons).
+    expect(vueDuMois.options().plugins.map((p) => p.name)).toEqual(['theme-classic', 'daygrid'])
     w.unmount()
   })
 
