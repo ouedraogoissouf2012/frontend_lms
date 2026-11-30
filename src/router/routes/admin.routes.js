@@ -184,6 +184,20 @@ export const adminRoutes = [
       title: 'Sessions de formation'
     }
   },
+  // #676 (lms_backend#1669) : la grille hebdomadaire d'une classe. Même porte que le catalogue local : le serveur
+  // répond 403 `catalogue_managed_by_klassci` sans la capacité ; la garde évite l'écran mort.
+  {
+    path: '/admin/emplois-du-temps',
+    name: 'AdminEmploisDuTemps',
+    component: () => import('@/views/admin/AdminEmploisDuTemps.vue'),
+    meta: { requiresAuth: true, roles: ['superAdmin', 'admin', 'coordinateur'], capacite: 'peutGererCatalogueLocal', title: 'Emplois du temps' }
+  },
+  {
+    path: '/admin/emplois-du-temps/:id',
+    name: 'AdminEmploiDuTemps',
+    component: () => import('@/views/admin/AdminEmploiDuTemps.vue'),
+    meta: { requiresAuth: true, roles: ['superAdmin', 'admin', 'coordinateur'], capacite: 'peutGererCatalogueLocal', title: 'Emploi du temps' }
+  },
   {
     path: '/admin/enrolment-codes',
     name: 'AdminEnrolmentCodes',
@@ -194,7 +208,48 @@ export const adminRoutes = [
       // #391 : le rôle dit QUI ; la capacité dit SI l'établissement tient sa propre
       // liste. Le serveur répond 403 sinon ; la garde évite l'écran mort.
       capacite: 'peutInscrireLocalement',
-      title: "Codes d'inscription"
+      title: "Classes et codes d'inscription"
+    }
+  },
+  {
+    // #655 : le serveur ouvre l'import au coordinateur et au superAdmin (lms
+    // `routes/api/imports.php`) ; l'écran n'était routé que pour l'enseignant. C'est
+    // le MÊME écran que `/teacher/import`, réutilisé et non recopié.
+    path: '/admin/import',
+    name: 'AdminImport',
+    component: () => import('@/views/import/ImportApprenants.vue'),
+    meta: {
+      requiresAuth: true,
+      roles: ['superAdmin', 'admin', 'coordinateur'],
+      // Le rôle dit QUI ; la capacité dit SI l'établissement tient sa propre liste.
+      capacite: 'peutInscrireLocalement',
+      title: 'Import apprenants'
+    }
+  },
+  {
+    // #687 : la file des justificatifs d'absence (lms_backend#1681). Le serveur réserve la décision à la gestion
+    // (coordinateur, admin d'école) ; la capacité dit si l'établissement tient sa propre liste.
+    path: '/admin/justificatifs',
+    name: 'AdminJustificatifs',
+    component: () => import('@/views/admin/AdminJustificatifs.vue'),
+    meta: {
+      requiresAuth: true,
+      roles: ['superAdmin', 'admin', 'coordinateur'],
+      capacite: 'peutInscrireLocalement',
+      title: 'Justificatifs'
+    }
+  },
+  {
+    // #688 : les heures des enseignants (lms_backend#1682), réservées à la gestion par le serveur ; la capacité dit si
+    // l'établissement tient sa propre liste.
+    path: '/admin/heures-enseignants',
+    name: 'AdminHeuresEnseignants',
+    component: () => import('@/views/admin/AdminHeuresEnseignants.vue'),
+    meta: {
+      requiresAuth: true,
+      roles: ['superAdmin', 'admin', 'coordinateur'],
+      capacite: 'peutInscrireLocalement',
+      title: 'Heures des enseignants'
     }
   }
 ]
