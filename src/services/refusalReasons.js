@@ -132,10 +132,12 @@ export const REASONS = Object.freeze({
   // #660 (lms_backend#1653) : le code d'une matière, une matière employée dans une classe.
   subject_code_already_used: motif('matiereCodeDejaPris'),
   subject_in_use_in_class: motif('programmeMatiereEmployee'),
+  // #678 (lms_backend#1671) : 422, une classe de la portée n'appartient pas à l'établissement. Définitif.
+  classe_hors_ecole: motif('calendrierClasseHorsEcole'),
   // #673 (lms_backend#1666) : le profil et les disponibilités d'un enseignant. Définitifs.
   matricule_deja_pris: motif('matriculeDejaPris'),
   disponibilites_en_conflit: motif('disponibilitesEnConflit'),
-  teacher_profile_managed_by_klassci: motif('profilGereParKlassci'),
+  teacher_profile_managed_by_klassci: motif('profilEnseignantGereParKlassci'),
   evaluation_attempt_not_started: motif('evaluationTentativeNonDemarree'),
   evaluation_submission_not_gradable: motif('evaluationCopieNonNotable'),
   // POST /knowledge-checks/{id}/start et /submit. Les `webhook_*` du même lot ne s'adressent qu'au serveur
@@ -158,6 +160,9 @@ export const REASONS = Object.freeze({
   // #605 (lms_backend#1184, PorteDuCatalogueLocal) : 403 sur le catalogue d'une école dont KLASSCI tient le
   // catalogue (programmes, sessions et leurs transitions, classes, matières, programme d'une classe, codes).
   catalogue_managed_by_klassci: motif('catalogueGereParKlassci'),
+  // #674 (lms_backend#1667) : 403 de PATCH /auth/me, école reliée à KLASSCI. Son pendant pour le mot de passe,
+  // `password_managed_by_klassci`, est plus haut (#656 b) : un seul motif pour les deux écrans.
+  profile_managed_by_klassci: motif('profilGereParKlassci'),
   // #632 (lms_backend#1521) : le code d'une classe est déjà employé dans l'établissement ; dit sous le champ du code.
   class_code_already_used: motif('classeCodeDejaEmploye'),
   // #659 (lms_backend#1652) : une classe archivée ne reçoit plus personne ; une Période close non plus ; l'élève y est

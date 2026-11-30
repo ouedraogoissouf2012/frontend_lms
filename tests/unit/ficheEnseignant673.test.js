@@ -101,7 +101,7 @@ describe('#673 — le profil (gestion)', () => {
 
   it.each([
     [422, 'matricule_deja_pris', 'matriculeDejaPris'],
-    [403, 'teacher_profile_managed_by_klassci', 'profilGereParKlassci'],
+    [403, 'teacher_profile_managed_by_klassci', 'profilEnseignantGereParKlassci'],
   ])('un refus %i (%s) est dit par le catalogue', async (statut, reason, cle) => {
     serveur.servir({ 'put /lms/enseignants/7/profil': [statut, { success: false, message: 'Texte du serveur', reason }] })
     const w = await monter()

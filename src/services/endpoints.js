@@ -20,6 +20,7 @@
 
 import { cheminsAssiduite } from './endpointsAssiduite.js'
 import { endpointsEcoleLocale } from './endpointsEcoleLocale.js'
+import { endpointsCalendrier } from './endpointsCalendrier.js'
 import { endpointsProfilEnseignant } from './endpointsProfilEnseignant.js'
 import { endpointsEleves } from './endpointsEleves.js'
 
@@ -161,6 +162,8 @@ export const endpoints = {
     login: '/auth/login',
     logout: '/auth/logout',
     me: '/auth/me',
+    // #674 (lms_backend#1667) : le compte connecté change SON mot de passe. Son profil : PATCH sur `me`.
+    monMotDePasse: '/auth/me/password',
     institutionsActive: '/institutions/active',
     forgotPassword: '/auth/forgot-password',
   },
@@ -171,6 +174,7 @@ export const endpoints = {
   trainingSessions: '/training-sessions',
   // L'école locale : catalogue et inscription (endpointsEcoleLocale.js, sortis pour la garde de taille).
   ...endpointsEcoleLocale,
+  ...endpointsCalendrier,
   ...endpointsProfilEnseignant,
   // front#664 : le dossier d'un élève (endpointsEleves.js, même raison).
   ...endpointsEleves,

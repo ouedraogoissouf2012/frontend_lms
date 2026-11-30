@@ -215,8 +215,20 @@ export const ERROR_MESSAGES = Object.freeze({
   compteActeIncertain: 'L’opération n’a pas pu être confirmée : la liste est relue, vérifiez-la avant de recommencer.',
   motDePasseTropCourt: 'Le mot de passe doit compter au moins 8 caractères.',
   motDePasseConfirmationDifferente: 'La confirmation ne reprend pas le mot de passe.',
-  motDePasseGereParKlassci: 'Le mot de passe de ce compte se gère dans KLASSCI, pas ici.',
+  // Un seul motif serveur pour deux écrans (#656 b : le compte d'un autre ; #674 : le sien) : une phrase qui vaut pour les deux.
+  motDePasseGereParKlassci: 'Ce mot de passe se gère dans KLASSCI, le système de gestion de l’école, pas ici.',
   compteCreationIncertaine: 'La création n’a pas pu être confirmée. Le compte existe peut-être déjà : vérifiez la liste avant de recommencer.',
+  // #674 : changer son mot de passe et son profil (lms_backend#1667).
+  profilGereParKlassci: 'Votre profil vient de KLASSCI, le système de gestion de votre école : modifiez-le dans KLASSCI.',
+  monMotDePasseActuelRequis: 'Indiquez votre mot de passe actuel.',
+  monMotDePasseCourt: 'Le nouveau mot de passe doit compter au moins 8 caractères.',
+  monMotDePasseConfirmation: 'La confirmation ne reprend pas le nouveau mot de passe.',
+  monMotDePasseIdentique: 'Le nouveau mot de passe doit différer de l’actuel.',
+  monMotDePasseIncertain: 'Le changement n’a pas pu être confirmé : votre mot de passe est peut-être déjà changé. À la prochaine connexion, essayez le nouveau.',
+  monMotDePasseChange: 'Mot de passe changé. Vos autres sessions ont été fermées ; celle-ci reste ouverte.',
+  monProfilNomRequis: 'Indiquez votre nom.',
+  monProfilIncertain: 'La modification n’a pas pu être confirmée : actualisez la page pour voir votre profil.',
+  monProfilModifie: 'Profil mis à jour.',
   // #683 : le classement d'une classe (lms_backend#1676).
   resultatsClasseNonEnseignee: 'Vous n’enseignez pas dans cette classe : son classement ne vous est pas ouvert.',
   resultatsHorsDeLaClasse: 'Vous n’êtes pas inscrit dans cette classe : son classement ne vous est pas ouvert.',
@@ -235,6 +247,14 @@ export const ERROR_MESSAGES = Object.freeze({
   programmeCoefficientIllisible: 'Indiquez un coefficient entier, de 1 à 20, ou laissez vide pour celui de la matière.',
   programmeMatiereEmployee: 'Des leçons, séances, évaluations, quiz ou discussions de cette classe emploient cette matière : elle ne peut pas en être retirée.',
   programmeModificationIncertaine: 'La modification n’a pas pu être confirmée : la fiche est relue, vérifiez le programme.',
+  // #678 : le calendrier de l'année (lms_backend#1671).
+  calendrierAucunEvenement: 'Aucun événement ce mois-ci.',
+  calendrierTitreRequis: 'Indiquez le titre de l’événement.',
+  calendrierDatesRequises: 'Indiquez le jour de début et le jour de fin.',
+  calendrierFinAvantDebut: 'Le jour de fin ne peut pas précéder le jour de début.',
+  calendrierClassesRequises: 'Choisissez au moins une classe, ou publiez pour toute l’école.',
+  calendrierClasseHorsEcole: 'Une classe choisie n’appartient pas à l’établissement : actualisez la page, puis choisissez de nouveau.',
+  calendrierJoursFermesIndisponibles: 'Les jours de vacances et de fermeture n’ont pas pu être lus : l’agenda les omet pour l’instant.',
   // #659 (lms_backend#1652) : modifier, archiver une classe, transférer un élève.
   classeArchivee: 'Cette classe est archivée : elle ne reçoit plus d’inscription. Désarchivez-la d’abord.',
   classePeriodeClose: 'La période de cette classe est close : elle ne reçoit plus d’inscription.',
@@ -249,7 +269,8 @@ export const ERROR_MESSAGES = Object.freeze({
   classeArchiveIncertaine: 'L’archivage n’a pas pu être confirmé : la liste est relue.',
   // #673 : le profil et les disponibilités d'un enseignant (lms_backend#1666).
   matriculeDejaPris: 'Ce matricule est déjà porté par un autre enseignant de l’école.',
-  profilGereParKlassci: 'Le profil de cet enseignant se tient dans KLASSCI, pas ici.',
+  // Distinct de profilGereParKlassci (#674, son propre profil) : un autre motif serveur, une autre phrase.
+  profilEnseignantGereParKlassci: 'Le profil de cet enseignant se tient dans KLASSCI, pas ici.',
   profilChargeIllisible: 'Indiquez une charge hebdomadaire entière, de 1 à 60 heures, ou laissez vide.',
   disponibilitesEnConflit: 'Deux créneaux du même jour se chevauchent : décalez l’un d’eux.',
   disponibiliteFinAvantDebut: 'L’heure de fin doit suivre l’heure de début.',
