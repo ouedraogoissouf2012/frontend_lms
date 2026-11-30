@@ -115,6 +115,7 @@ export function useCalendarView({ calendarRef, filteredEvents, onEventClick }) {
     dayCellTopInnerClass: classeDuNumero,
     nowIndicatorLineClass: LIGNE_MAINTENANT,
     // #678 : les jours fermés, en fond (useJoursFermes), teintés par joursFermes.css.
+    backgroundEventClass: classeDuFond,
     backgroundEventTitleClass: classeDuTitreDeFond
   }))
 
