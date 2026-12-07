@@ -64,7 +64,7 @@ jobs:
           T0_EPOCH_S: ${{ needs.plan.outputs.t0 }}
         # exec : node EST le processus de l'étape, le signal d'annulation lui parvient (essai 2 : bash le gardait).
         run: exec node outils/participant.mjs "outils/${{ needs.plan.outputs.plan }}" sortie
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: charge-runner-${{ matrix.runner }}
@@ -86,7 +86,7 @@ jobs:
           FIN_EPOCH_S: ${{ needs.plan.outputs.fin }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node e2e/charge-visio/veille.mjs | tee veille.log
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: charge-veille
@@ -109,7 +109,7 @@ jobs:
       - run: |
           node e2e/charge-visio/rapport.mjs "e2e/charge-visio/${{ needs.plan.outputs.plan }}" sorties rapport.md
           cat rapport.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: charge-rapport
           path: rapport.md
