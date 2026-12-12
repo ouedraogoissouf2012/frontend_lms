@@ -1,8 +1,7 @@
 /* #676 — les styles partagés des écrans d'emploi du temps (préfixe `edt-`), sur les jetons du thème : clair et sombre. */
+/* #778 : aucune largeur maximale — un formulaire occupe toute la largeur de la page. */
 .edt-page {
   padding: var(--spacing-xl);
-  max-width: 72rem;
-  margin: 0 auto;
 }
 
 .edt-carte {

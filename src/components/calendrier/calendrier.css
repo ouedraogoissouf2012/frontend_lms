@@ -1,8 +1,7 @@
 /* #678 — les styles partagés de l'écran « Calendrier de l'année » (préfixe `cal-`), sur les jetons des deux thèmes. */
+/* #778 : aucune largeur maximale — un formulaire occupe toute la largeur de la page. */
 .cal-page {
   padding: var(--spacing-xl);
-  max-width: 72rem;
-  margin: 0 auto;
 }
 
 .cal-carte {

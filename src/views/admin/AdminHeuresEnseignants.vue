@@ -85,9 +85,8 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* #778 : aucune largeur maximale — un formulaire occupe toute la largeur de la page. */
 .heures-container {
-  max-width: 64rem;
-  margin: 0 auto;
 }
 
 .page-title {

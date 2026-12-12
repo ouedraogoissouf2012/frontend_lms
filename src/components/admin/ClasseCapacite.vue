@@ -6,20 +6,25 @@
     <p class="capacite-erreur" role="alert">{{ erreur }}</p>
 
     <form v-if="ouvert" class="capacite-form" novalidate @submit.prevent="enregistrer">
-      <label :for="idChamp" class="capacite-label">Capacité (nombre d’élèves)</label>
-      <!-- text + inputmode : un champ vide reste vide (sans limite), jamais converti en 0. -->
-      <input
-        :id="idChamp"
-        ref="champ"
-        v-model="saisie"
-        class="capacite-saisie"
-        type="text"
-        inputmode="numeric"
-        autocomplete="off"
-        :aria-invalid="invalide ? 'true' : 'false'"
-        :aria-describedby="idAide"
-      >
-      <p :id="idAide" class="capacite-aide">{{ AIDE }}</p>
+      <!-- #778 : le formulaire occupe toute la largeur ; le champ court prend une cellule de la grille. -->
+      <FormGrid>
+        <div class="capacite-champ">
+          <label :for="idChamp" class="capacite-label">Capacité (nombre d’élèves)</label>
+          <!-- text + inputmode : un champ vide reste vide (sans limite), jamais converti en 0. -->
+          <input
+            :id="idChamp"
+            ref="champ"
+            v-model="saisie"
+            class="capacite-saisie"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            :aria-invalid="invalide ? 'true' : 'false'"
+            :aria-describedby="idAide"
+          >
+          <p :id="idAide" class="capacite-aide">{{ AIDE }}</p>
+        </div>
+      </FormGrid>
       <div class="capacite-actions">
         <!-- aria-disabled, pas disabled : le bouton cliqué garde le focus clavier. -->
         <button type="submit" class="capacite-btn" :aria-disabled="occupe ? 'true' : 'false'">Enregistrer</button>
@@ -40,6 +45,7 @@
  */
 import { computed, nextTick, ref, useId } from 'vue'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
+import FormGrid from '@/components/ui/FormGrid.vue'
 import { libelleCapacite, useClasseCapacite } from '@/composables/useClasseCapacite'
 
 const props = defineProps({
@@ -97,10 +103,10 @@ async function enregistrer() {
   color: var(--color-danger, var(--text-primary));
 }
 
-.capacite-form {
+.capacite-form,
+.capacite-champ {
   display: grid;
   gap: var(--spacing-sm);
-  max-width: 28rem;
 }
 
 .capacite-label {
@@ -114,7 +120,6 @@ async function enregistrer() {
   border-radius: var(--radius-md);
   background: var(--card-bg);
   color: var(--text-primary);
-  max-width: 10rem;
 }
 
 .capacite-aide {

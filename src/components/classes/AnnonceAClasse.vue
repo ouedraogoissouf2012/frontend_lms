@@ -9,36 +9,39 @@
     <p class="annonce-erreur" role="alert">{{ erreur }}</p>
     <p class="annonce-statut" role="status" aria-live="polite">{{ annonce }}</p>
 
-    <div class="annonce-champ">
-      <label :for="id('titre')">Titre</label>
-      <input
-        :id="id('titre')"
-        v-model="saisie.titre"
-        data-champ="titre"
-        type="text"
-        maxlength="150"
-        aria-required="true"
-        :aria-invalid="erreurs.titre ? 'true' : 'false'"
-        :aria-describedby="`${id('titre')}-erreur`"
-      >
-      <p :id="`${id('titre')}-erreur`" class="annonce-champ-erreur">{{ erreurs.titre }}</p>
-    </div>
+    <!-- #778 : le formulaire occupe toute la largeur ; le titre prend une cellule, le message toute la ligne. -->
+    <FormGrid>
+      <div class="annonce-champ">
+        <label :for="id('titre')">Titre</label>
+        <input
+          :id="id('titre')"
+          v-model="saisie.titre"
+          data-champ="titre"
+          type="text"
+          maxlength="150"
+          aria-required="true"
+          :aria-invalid="erreurs.titre ? 'true' : 'false'"
+          :aria-describedby="`${id('titre')}-erreur`"
+        >
+        <p :id="`${id('titre')}-erreur`" class="annonce-champ-erreur">{{ erreurs.titre }}</p>
+      </div>
 
-    <div class="annonce-champ">
-      <label :for="id('message')">Message</label>
-      <textarea
-        :id="id('message')"
-        v-model="saisie.message"
-        data-champ="message"
-        rows="5"
-        maxlength="2000"
-        aria-required="true"
-        :aria-invalid="erreurs.message ? 'true' : 'false'"
-        :aria-describedby="`${id('message')}-aide ${id('message')}-erreur`"
-      ></textarea>
-      <p :id="`${id('message')}-aide`" class="annonce-aide">2 000 caractères au plus.</p>
-      <p :id="`${id('message')}-erreur`" class="annonce-champ-erreur">{{ erreurs.message }}</p>
-    </div>
+      <div class="annonce-champ form-grid__pleine">
+        <label :for="id('message')">Message</label>
+        <textarea
+          :id="id('message')"
+          v-model="saisie.message"
+          data-champ="message"
+          rows="5"
+          maxlength="2000"
+          aria-required="true"
+          :aria-invalid="erreurs.message ? 'true' : 'false'"
+          :aria-describedby="`${id('message')}-aide ${id('message')}-erreur`"
+        ></textarea>
+        <p :id="`${id('message')}-aide`" class="annonce-aide">2 000 caractères au plus.</p>
+        <p :id="`${id('message')}-erreur`" class="annonce-champ-erreur">{{ erreurs.message }}</p>
+      </div>
+    </FormGrid>
 
     <!-- aria-disabled, pas disabled : le bouton cliqué garde le focus clavier. -->
     <button type="submit" class="annonce-btn" :aria-disabled="occupe ? 'true' : 'false'">Envoyer l’annonce</button>
@@ -53,6 +56,7 @@
  * `useAnnonce`. Émet `envoyee` (l'annonce relue du serveur).
  */
 import { toRef, useId } from 'vue'
+import FormGrid from '@/components/ui/FormGrid.vue'
 import { useAnnonce } from '@/composables/useAnnonce'
 
 const props = defineProps({ classeId: { type: Number, required: true } })
@@ -72,7 +76,6 @@ const id = (nom) => `${base}-${nom}`
 .annonce-form {
   display: grid;
   gap: var(--spacing-sm);
-  max-width: 48rem;
   background: var(--card-bg);
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg);

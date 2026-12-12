@@ -24,7 +24,8 @@ const monId = computed(() => (Number.isInteger(user.value?.id) ? user.value.id :
 </script>
 
 <style scoped>
-.mes-dispos { display: grid; gap: var(--spacing-md); padding: var(--spacing-xl); max-width: 64rem; margin: 0 auto; color: var(--text-primary); }
+/* #778 : aucune largeur maximale — un formulaire occupe toute la largeur de la page. */
+.mes-dispos { display: grid; gap: var(--spacing-md); padding: var(--spacing-xl); color: var(--text-primary); }
 .mes-dispos h1 { margin: 0; }
 .mes-dispos-aide { margin: 0; color: var(--text-secondary); }
 </style>

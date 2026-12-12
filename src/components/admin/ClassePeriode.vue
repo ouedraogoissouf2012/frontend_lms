@@ -6,14 +6,19 @@
     <p class="periode-erreur" role="alert">{{ erreur }}</p>
 
     <form v-if="ouvert" class="periode-form" novalidate @submit.prevent="enregistrer">
-      <label :for="idChamp" class="periode-label">Période de la classe</label>
-      <select :id="idChamp" ref="champ" v-model="choix" class="periode-choix" :aria-describedby="idAide">
-        <option value="">Aucune période</option>
-        <option v-for="p in periodes" :key="p.id" :value="String(p.id)">
-          {{ p.status === 'brouillon' ? `${p.libelle} (brouillon)` : p.libelle }}
-        </option>
-      </select>
-      <p :id="idAide" class="periode-aide">{{ AIDE }}</p>
+      <!-- #778 : le formulaire occupe toute la largeur ; le choix prend une cellule de la grille. -->
+      <FormGrid>
+        <div class="periode-champ">
+          <label :for="idChamp" class="periode-label">Période de la classe</label>
+          <select :id="idChamp" ref="champ" v-model="choix" class="periode-choix" :aria-describedby="idAide">
+            <option value="">Aucune période</option>
+            <option v-for="p in periodes" :key="p.id" :value="String(p.id)">
+              {{ p.status === 'brouillon' ? `${p.libelle} (brouillon)` : p.libelle }}
+            </option>
+          </select>
+          <p :id="idAide" class="periode-aide">{{ AIDE }}</p>
+        </div>
+      </FormGrid>
       <div class="periode-actions">
         <!-- aria-disabled, pas disabled : le bouton cliqué garde le focus clavier. -->
         <button type="submit" class="periode-btn" :aria-disabled="occupe ? 'true' : 'false'">Enregistrer</button>
@@ -35,6 +40,7 @@
  */
 import { computed, nextTick, ref, useId } from 'vue'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
+import FormGrid from '@/components/ui/FormGrid.vue'
 import { useClassePeriode } from '@/composables/useClassePeriode'
 import { libellePeriode } from '@/composables/usePeriodesRecevables'
 
@@ -93,10 +99,10 @@ async function enregistrer() {
   color: var(--color-danger, var(--text-primary));
 }
 
-.periode-form {
+.periode-form,
+.periode-champ {
   display: grid;
   gap: var(--spacing-sm);
-  max-width: 28rem;
 }
 
 .periode-label {
@@ -110,7 +116,6 @@ async function enregistrer() {
   border-radius: var(--radius-md);
   background: var(--card-bg);
   color: var(--text-primary);
-  max-width: 24rem;
 }
 
 .periode-aide {

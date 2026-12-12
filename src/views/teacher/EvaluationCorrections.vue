@@ -81,9 +81,8 @@ const utilisateur = auth.getUser()
 </script>
 
 <style scoped>
+/* #778 : aucune largeur maximale — un formulaire occupe toute la largeur de la page. */
 .corrections-container {
-  max-width: 1280px;
-  margin: 0 auto;
   padding: 0;
 }
 

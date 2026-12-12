@@ -5,32 +5,37 @@
     <p class="modif-erreur" role="alert">{{ erreur }}</p>
 
     <form v-if="ouvert" class="modif-form" novalidate @submit.prevent="enregistrer">
-      <label :for="`${base}-libelle`" class="modif-label">Libellé</label>
-      <input
-        :id="`${base}-libelle`"
-        ref="premier"
-        v-model="champs.libelle"
-        class="modif-champ"
-        type="text"
-        maxlength="191"
-        autocomplete="off"
-        :aria-invalid="erreursChamps.libelle ? 'true' : 'false'"
-        :aria-describedby="erreursChamps.libelle ? `${base}-libelle-err` : undefined"
-      >
-      <p v-if="erreursChamps.libelle" :id="`${base}-libelle-err`" class="modif-champ-erreur">{{ erreursChamps.libelle.join(' ') }}</p>
+      <!-- #778 : le formulaire occupe toute la largeur ; ses champs se rangent en grille. -->
+      <FormGrid>
+        <div class="modif-groupe">
+          <label :for="`${base}-libelle`" class="modif-label">Libellé</label>
+          <input
+            :id="`${base}-libelle`"
+            ref="premier"
+            v-model="champs.libelle"
+            class="modif-champ"
+            type="text"
+            maxlength="191"
+            autocomplete="off"
+            :aria-invalid="erreursChamps.libelle ? 'true' : 'false'"
+            :aria-describedby="erreursChamps.libelle ? `${base}-libelle-err` : undefined"
+          >
+          <p v-if="erreursChamps.libelle" :id="`${base}-libelle-err`" class="modif-champ-erreur">{{ erreursChamps.libelle.join(' ') }}</p>
+        </div>
 
-      <template v-for="[cle, libelle] in DATES_DE_PERIODE" :key="cle">
-        <label :for="`${base}-${cle}`" class="modif-label">{{ libelle }}</label>
-        <input
-          :id="`${base}-${cle}`"
-          v-model="champs[cle]"
-          class="modif-champ"
-          type="date"
-          :aria-invalid="erreursChamps[cle] ? 'true' : 'false'"
-          :aria-describedby="erreursChamps[cle] ? `${base}-${cle}-err` : undefined"
-        >
-        <p v-if="erreursChamps[cle]" :id="`${base}-${cle}-err`" class="modif-champ-erreur">{{ erreursChamps[cle].join(' ') }}</p>
-      </template>
+        <div v-for="[cle, libelle] in DATES_DE_PERIODE" :key="cle" class="modif-groupe">
+          <label :for="`${base}-${cle}`" class="modif-label">{{ libelle }}</label>
+          <input
+            :id="`${base}-${cle}`"
+            v-model="champs[cle]"
+            class="modif-champ"
+            type="date"
+            :aria-invalid="erreursChamps[cle] ? 'true' : 'false'"
+            :aria-describedby="erreursChamps[cle] ? `${base}-${cle}-err` : undefined"
+          >
+          <p v-if="erreursChamps[cle]" :id="`${base}-${cle}-err`" class="modif-champ-erreur">{{ erreursChamps[cle].join(' ') }}</p>
+        </div>
+      </FormGrid>
 
       <div class="modif-actions">
         <!-- aria-disabled, pas disabled : le bouton cliqué garde le focus clavier. -->
@@ -52,6 +57,7 @@
  */
 import { nextTick, ref, useId } from 'vue'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
+import FormGrid from '@/components/ui/FormGrid.vue'
 import { DATES_DE_PERIODE, useModificationDePeriode } from '@/composables/useModificationDePeriode'
 
 const props = defineProps({
@@ -104,10 +110,10 @@ async function enregistrer() {
   color: var(--text-secondary);
 }
 
-.modif-form {
+.modif-form,
+.modif-groupe {
   display: grid;
   gap: var(--spacing-sm);
-  max-width: 28rem;
 }
 
 .modif-label {
