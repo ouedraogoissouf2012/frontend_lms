@@ -1,0 +1,171 @@
+// @vitest-environment node
+/**
+ * #778 : un formulaire occupe toute la largeur de la page (remarque n° 1 du test de bout en bout du 12/12).
+ *
+ * La garde ROUGIT dès qu'une borne de largeur s'applique à un formulaire, à un élément qui le contient dans la page, ou
+ * à l'un de ses champs ; et dès qu'une modale qui contient un formulaire n'a pas la taille `formulaire`. Mesuré sur
+ * origin/dev df22f703 : 38 bornes, dont plus de la moitié hors du fichier du <form> (conteneur de la page parente,
+ * feuille partagée .cal-page / .edt-page, taille de la modale, modale qui reçoit le formulaire par sa fente) — d'où
+ * une lecture des gabarits comme du code.
+ */
+import { describe, expect, it } from 'vitest'
+import { existsSync, readFileSync } from 'node:fs'
+import { execSync } from 'node:child_process'
+import { resolve } from 'node:path'
+import { controlerLesFormulaires } from '../../scripts/lib/formulairesPleineLargeur.mjs'
+import { borneQuiBride, composeFinal, largeurImposee } from '../../scripts/lib/formulairesStyles.mjs'
+
+const RACINE = resolve(__dirname, '../..')
+
+/** Un dépôt en mémoire : `chemin => source`. Les feuilles globales sont vides par défaut. */
+function depot(fichiers) {
+  const tout = { 'src/style.css': '', 'src/assets/styles/themes.css': '', 'src/assets/styles/mobile-responsive.css': '', ...fichiers }
+  const lire = (f) => { if (!(f in tout)) throw new Error(`absent : ${f}`); return tout[f] }
+  const vues = Object.keys(tout).filter((f) => f.endsWith('.vue'))
+  return () => controlerLesFormulaires(vues, lire, (f) => f in tout).violations
+}
+
+const FORMULAIRE = `<template>\n  <form class="f"><input class="champ" /></form>\n</template>\n`
+const MODALE = '<template><div class="modal-container"><slot /></div></template>\n<style scoped>\n.modal-container { max-width: 500px; }\n</style>\n'
+
+describe('#778 — la garde attrape une borne', () => {
+  it('Tailwind max-w-md sur le conteneur d’un formulaire', () => {
+    const v = depot({ 'src/views/A.vue': '<template>\n  <div class="w-full max-w-md">\n    <form><input /></form>\n  </div>\n</template>\n' })()
+    expect(v).toEqual([expect.objectContaining({ fichier: 'src/views/A.vue', ligne: 2, regle: 'classe' })])
+    expect(v[0].detail).toContain('max-w-md')
+  })
+
+  it('une max-width du bloc <style> sur le <form>, avec la ligne de la règle', () => {
+    const v = depot({ 'src/views/A.vue': `${FORMULAIRE}<style scoped>\n.f {\n  max-width: 28rem;\n}\n</style>\n` })()
+    expect(v).toHaveLength(1)
+    expect(v[0].detail).toContain('max-width: 28rem (src/views/A.vue:6)')
+  })
+
+  it('une borne sur un CHAMP court (nombre, date) et une largeur imposée', () => {
+    const v = depot({ 'src/views/A.vue': `${FORMULAIRE}<style scoped>\n.champ { max-width: 10rem; }\n.f { width: 24rem; }\n</style>\n` })()
+    // Dans l'ordre du gabarit : le <form>, puis son champ.
+    expect(v.map((x) => x.detail)).toEqual([expect.stringContaining('width: 24rem'), expect.stringContaining('max-width: 10rem')])
+  })
+
+  it('la borne de la PAGE PARENTE qui accueille un composant porteur de formulaire', () => {
+    const v = depot({
+      'src/components/F.vue': FORMULAIRE,
+      'src/views/Page.vue': "<template>\n  <div class=\"page\"><Fiche /></div>\n</template>\n<script setup>\nimport Fiche from '@/components/F.vue'\n</script>\n<style scoped>\n.page { max-width: 52rem; margin: 0 auto; }\n</style>\n",
+    })()
+    expect(v).toEqual([expect.objectContaining({ fichier: 'src/views/Page.vue', ligne: 2, regle: 'feuille' })])
+  })
+
+  it('une borne d’une feuille importée par le script, ou par @use dans le style', () => {
+    const v = depot({
+      'src/components/x/partage.css': '.cal-page { max-width: 72rem; }\n',
+      'src/assets/styles/_page.scss': '.edt { .corps { max-width: 64rem; } }\n',
+      'src/views/A.vue': "<template>\n  <div class=\"cal-page\"><div class=\"edt\"><div class=\"corps\"><form /></div></div></div>\n</template>\n<script setup>\nimport '@/components/x/partage.css'\n</script>\n<style scoped lang=\"scss\">\n@use '../assets/styles/page';\n</style>\n",
+    })()
+    // Dans l'ordre du gabarit : la page (.cal-page), puis le corps (.edt .corps).
+    expect(v.map((x) => x.detail)).toEqual([
+      expect.stringContaining('max-width: 72rem (src/components/x/partage.css:1)'),
+      expect.stringContaining('max-width: 64rem (src/assets/styles/_page.scss:1)'),
+    ])
+  })
+
+  it('la borne d’une ENVELOPPE qui reçoit le formulaire par sa fente (gabarit, mise en page, modale à fente)', () => {
+    const v = depot({
+      'src/components/ui/Modal.vue': MODALE,
+      'src/components/Cadre.vue': '<template>\n  <div class="cadre"><slot /></div>\n</template>\n<style scoped>\n.cadre { max-width: 40rem; }\n</style>\n',
+      'src/components/Fenetre.vue': "<template>\n  <Modal size=\"lg\"><slot /></Modal>\n</template>\n<script setup>\nimport Modal from '@/components/ui/Modal.vue'\n</script>\n",
+      'src/views/Page.vue': "<template>\n  <Cadre><form /></Cadre>\n  <Fenetre><form /></Fenetre>\n</template>\n<script setup>\nimport Cadre from '@/components/Cadre.vue'\nimport Fenetre from '@/components/Fenetre.vue'\n</script>\n",
+    })()
+    expect(v).toEqual([
+      expect.objectContaining({ fichier: 'src/components/Cadre.vue', ligne: 2, regle: 'feuille' }),
+      expect.objectContaining({ fichier: 'src/components/Fenetre.vue', ligne: 2, regle: 'modale' }),
+    ])
+  })
+
+  it('une règle :deep() posée par un autre composant', () => {
+    const v = depot({
+      'src/views/A.vue': FORMULAIRE,
+      'src/views/Parent.vue': '<template><div /></template>\n<style scoped>\n.p :deep(.champ) { max-width: 12rem; }\n</style>\n',
+    })()
+    expect(v).toEqual([expect.objectContaining({ fichier: 'src/views/A.vue', ligne: 2 })])
+  })
+
+  it('une <Modal> qui contient un formulaire sans la taille « formulaire » (défaut md, ou taille liée)', () => {
+    const page = (attrs) => `<template>\n  <Modal ${attrs}><form /></Modal>\n</template>\n<script setup>\nimport Modal from '@/components/ui/Modal.vue'\n</script>\n`
+    expect(depot({ 'src/components/ui/Modal.vue': MODALE, 'src/views/A.vue': page('') })()).toEqual([expect.objectContaining({ regle: 'modale', ligne: 2 })])
+    expect(depot({ 'src/components/ui/Modal.vue': MODALE, 'src/views/A.vue': page(':size="t"') })()).toHaveLength(1)
+    expect(depot({ 'src/components/ui/Modal.vue': MODALE, 'src/views/A.vue': page('size="lg"') })()).toHaveLength(1)
+  })
+})
+
+describe('#778 — la garde ne crie pas', () => {
+  it('sur une modale de taille « formulaire », ni sur la page qui l’ouvre (une modale est en surimpression)', () => {
+    const v = depot({
+      'src/components/ui/Modal.vue': MODALE,
+      'src/components/M.vue': "<template>\n  <Modal size=\"formulaire\"><form /></Modal>\n</template>\n<script setup>\nimport Modal from '@/components/ui/Modal.vue'\n</script>\n",
+      'src/views/Page.vue': "<template>\n  <div class=\"page\"><M /></div>\n</template>\n<script setup>\nimport M from '@/components/M.vue'\n</script>\n<style scoped>\n.page { max-width: 52rem; }\n</style>\n",
+    })()
+    expect(v).toEqual([])
+  })
+
+  it('sur 100 %, none, une remise à 100 % au téléphone, un mixin, une case à cocher, un texte d’aide hors largeur', () => {
+    const v = depot({
+      'src/views/A.vue': '<template>\n  <div class="page"><form class="f"><input class="champ" /><input type="checkbox" class="case" /><p class="aide">x</p></form></div>\n</template>\n<style scoped lang="scss">\n@mixin borne { max-width: 10rem; }\n.page { max-width: 100%; }\n.f { max-width: none; }\n@media (max-width: 768px) { .f { max-width: 100% !important; } }\n.case { width: 1.25rem; }\n.aide { width: 3rem; }\n.sr { width: 1px; }\n.p :deep(input[type="checkbox"]) { width: 18px; }\n</style>\n',
+    })()
+    expect(v).toEqual([])
+  })
+
+  it('sur une page sans formulaire, même bornée', () => {
+    expect(depot({ 'src/views/A.vue': '<template><div class="max-w-md"><p>texte</p></div></template>\n', 'src/views/F.vue': FORMULAIRE })()).toEqual([])
+  })
+
+  it('sur une enveloppe bornée qui ne reçoit jamais de formulaire (une fente seule ne porte rien)', () => {
+    const v = depot({
+      'src/components/Cadre.vue': '<template>\n  <div class="cadre"><slot /></div>\n</template>\n<style scoped>\n.cadre { max-width: 40rem; }\n</style>\n',
+      'src/views/Page.vue': "<template>\n  <Cadre><p>texte</p></Cadre>\n</template>\n<script setup>\nimport Cadre from '@/components/Cadre.vue'\n</script>\n",
+      'src/views/F.vue': FORMULAIRE,
+    })()
+    expect(v).toEqual([])
+  })
+})
+
+describe('#778 — la garde refuse ce qu’elle ne sait pas lire (fail-closed)', () => {
+  it('un import de feuille introuvable', () => {
+    expect(depot({ 'src/views/A.vue': `${FORMULAIRE}<style scoped lang="scss">\n@use './absent';\n</style>\n` })).toThrow(/introuvable/)
+  })
+
+  it('un bloc de style d’une langue inconnue', () => {
+    expect(depot({ 'src/views/A.vue': `${FORMULAIRE}<style lang="stylus">\n.f\n  max-width 10rem\n</style>\n` })).toThrow(/stylus/)
+  })
+
+  it('aucun composant, ou aucun formulaire : rien à prouver', () => {
+    expect(() => controlerLesFormulaires([], () => '', () => true)).toThrow(/aucun composant/)
+    expect(depot({ 'src/views/A.vue': '<template><p /></template>\n' })).toThrow(/aucun formulaire/)
+  })
+})
+
+describe('#778 — lecture des valeurs et des sélecteurs', () => {
+  it('borne, largeur imposée', () => {
+    expect(['28rem', '500px', 'min(100%, 40rem)', '60ch !important'].every(borneQuiBride)).toBe(true)
+    expect(['none', '100%', 'auto', 'unset', '100% !important'].some(borneQuiBride)).toBe(false)
+    expect(['24rem', '400px', '50vw'].every(largeurImposee)).toBe(true)
+    expect(['100%', '1px', '0', 'auto', '100vw', 'calc(100% - 1rem)'].some(largeurImposee)).toBe(false)
+  })
+
+  it('le dernier composé : balise, classes, type ; null pour un pseudo-élément', () => {
+    expect(composeFinal('.a > .b:hover .c.d')).toEqual({ balise: null, classes: ['c', 'd'], type: null })
+    expect(composeFinal('.p :deep(input[type="date"])')).toEqual({ balise: 'input', classes: [], type: 'date' })
+    expect(composeFinal('.f::before')).toBeNull()
+  })
+})
+
+describe('#778 — le dépôt', () => {
+  it('aucun formulaire bridé', () => {
+    const fichiers = execSync('git ls-files -- "src/*.vue"', { cwd: RACINE, encoding: 'utf8' }).split('\n').filter(Boolean)
+    const lire = (f) => readFileSync(resolve(RACINE, f), 'utf8')
+    const { violations, porteurs, inspectes } = controlerLesFormulaires(fichiers, lire, (f) => existsSync(resolve(RACINE, f)))
+    // Anti faux vert : la garde a bien lu le dépôt (384 composants et 50 porteurs mesurés le 12/12).
+    expect(inspectes).toBeGreaterThan(300)
+    expect(porteurs).toBeGreaterThan(40)
+    expect(violations.map((v) => `${v.fichier}:${v.ligne} [${v.regle}] ${v.detail}`)).toEqual([])
+  })
+})

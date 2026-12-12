@@ -221,6 +221,15 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-fonctionnels.mjs" "$PWD/sortie/jeu-klassci.json" "$PWD/sortie/klassci"
 
+      # #778 : chaque formulaire occupe toute la largeur de la page, MESURÉ au rendu (grand écran et téléphone), avec
+      # une capture par écran et par taille (mêmes noms avant/après). Joué même si un parcours précédent a rougi : il
+      # ne dépend que de l'école LMS montée.
+      - name: Largeur des formulaires (#778, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-formulaires.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
       - name: Résumé, sorties réseau et appels à KLASSCI
         if: always()
         run: |
@@ -243,6 +252,7 @@ jobs:
             cat sortie/klassci/resume.md 2>/dev/null || echo "(pas de résumé du parcours de l'école KLASSCI)"
             cat sortie/fonctionnels.md 2>/dev/null || echo "(pas de parcours fonctionnels de l'école LMS)"
             cat sortie/klassci/fonctionnels.md 2>/dev/null || echo "(pas de parcours fonctionnels de l'école KLASSCI)"
+            cat sortie/formulaires.md 2>/dev/null || echo "(pas de mesure de la largeur des formulaires)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Artefacts (données fictives seulement)
@@ -256,6 +266,8 @@ jobs:
             sortie/resume.md
             sortie/fonctionnels.json
             sortie/fonctionnels.md
+            sortie/formulaires.json
+            sortie/formulaires.md
             sortie/captures/
             sortie/ecole-lms.log
             sortie/faux-klassci.jsonl
