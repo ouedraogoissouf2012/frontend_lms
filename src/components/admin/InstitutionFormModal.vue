@@ -1,7 +1,7 @@
 <template>
   <Modal
     :model-value="showForm"
-    size="lg"
+    size="formulaire"
     class="institution-form-modal"
     @close="$emit('close')"
   >
@@ -14,58 +14,58 @@
 
     <form @submit.prevent="$emit('save')">
       <!-- Slug -->
-      <div class="form-group">
-        <label class="form-label">Slug (identifiant unique)</label>
-        <input
-          v-model="form.slug"
-          type="text"
-          class="form-input"
-          placeholder="ex: esbtp-abidjan"
-          :readonly="!!editing"
-          :class="{ 'input-readonly': !!editing }"
-          pattern="[a-z0-9\-]+"
-          required
-        />
-        <span class="form-hint">Minuscules, chiffres et tirets uniquement</span>
-      </div>
+      <!-- #778 : la modale occupe toute la largeur ; ses champs se rangent en grille. -->
+      <FormGrid>
+        <div class="form-group">
+          <label class="form-label">Slug (identifiant unique)</label>
+          <input
+            v-model="form.slug"
+            type="text"
+            class="form-input"
+            placeholder="ex: esbtp-abidjan"
+            :readonly="!!editing"
+            :class="{ 'input-readonly': !!editing }"
+            pattern="[a-z0-9\-]+"
+            required
+          />
+          <span class="form-hint">Minuscules, chiffres et tirets uniquement</span>
+        </div>
 
-      <!-- Name -->
-      <div class="form-group">
-        <label class="form-label">Nom de l'institution</label>
-        <input
-          v-model="form.name"
-          type="text"
-          class="form-input"
-          placeholder="ex: ESBTP Abidjan"
-          required
-        />
-      </div>
+        <!-- Name -->
+        <div class="form-group">
+          <label class="form-label">Nom de l'institution</label>
+          <input
+            v-model="form.name"
+            type="text"
+            class="form-input"
+            placeholder="ex: ESBTP Abidjan"
+            required
+          />
+        </div>
 
-      <!-- KLASSCI API URL -->
-      <div class="form-group">
-        <label class="form-label">URL API KLASSCI</label>
-        <input
-          id="klassci_api_url"
-          v-model="form.klassci_api_url"
-          type="url"
-          class="form-input"
-          placeholder="https://esbtp-abidjan.klassci.com/api/lms"
-        />
-      </div>
+        <!-- KLASSCI API URL -->
+        <div class="form-group">
+          <label class="form-label">URL API KLASSCI</label>
+          <input
+            id="klassci_api_url"
+            v-model="form.klassci_api_url"
+            type="url"
+            class="form-input"
+            placeholder="https://esbtp-abidjan.klassci.com/api/lms"
+          />
+        </div>
 
-      <!-- KLASSCI API Token -->
-      <div class="form-group">
-        <label class="form-label">Token API KLASSCI</label>
-        <input
-          v-model="form.klassci_api_token"
-          type="password"
-          class="form-input"
-          :placeholder="editing ? 'Laisser vide pour conserver l\'existant' : 'Token d\'authentification'"
-        />
-      </div>
+        <!-- KLASSCI API Token -->
+        <div class="form-group">
+          <label class="form-label">Token API KLASSCI</label>
+          <input
+            v-model="form.klassci_api_token"
+            type="password"
+            class="form-input"
+            :placeholder="editing ? 'Laisser vide pour conserver l\'existant' : 'Token d\'authentification'"
+          />
+        </div>
 
-      <!-- Two columns -->
-      <div class="form-row">
         <!-- Logo URL -->
         <div class="form-group">
           <label class="form-label">URL du Logo</label>
@@ -95,17 +95,17 @@
             />
           </div>
         </div>
-      </div>
 
-      <!-- Active Toggle -->
-      <div class="form-group">
-        <label class="form-label">Statut</label>
-        <label class="toggle-label">
-          <input v-model="form.is_active" type="checkbox" class="toggle-input" />
-          <span class="toggle-switch"></span>
-          <span class="toggle-text">{{ form.is_active ? 'Active' : 'Inactive' }}</span>
-        </label>
-      </div>
+        <!-- Active Toggle -->
+        <div class="form-group">
+          <label class="form-label">Statut</label>
+          <label class="toggle-label">
+            <input v-model="form.is_active" type="checkbox" class="toggle-input" />
+            <span class="toggle-switch"></span>
+            <span class="toggle-text">{{ form.is_active ? 'Active' : 'Inactive' }}</span>
+          </label>
+        </div>
+      </FormGrid>
     </form>
 
     <!-- Validation errors -->
@@ -133,6 +133,7 @@
  * référence, identique à l'original). Actions remontées par events close/save.
  */
 import Modal from '@/components/ui/Modal.vue'
+import FormGrid from '@/components/ui/FormGrid.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 
 defineProps({
@@ -185,11 +186,6 @@ defineEmits(['close', 'save'])
   font-size: var(--font-size-xs);
   color: var(--text-tertiary);
   margin-top: 4px;
-}
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--spacing-lg);
 }
 .color-input-wrapper {
   display: flex;
@@ -267,10 +263,6 @@ defineEmits(['close', 'save'])
 }
 
 @media (max-width: 768px) {
-  .form-row {
-    grid-template-columns: 1fr;
-  }
-
   :deep(.institution-form-modal) {
     margin: var(--spacing-md);
   }

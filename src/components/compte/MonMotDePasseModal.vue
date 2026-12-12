@@ -1,25 +1,28 @@
 <template>
-  <Modal v-model="ouverte" title="Changer mon mot de passe">
+  <Modal v-model="ouverte" title="Changer mon mot de passe" size="formulaire">
     <form class="mon-mot-de-passe" novalidate @submit.prevent="changer">
       <!-- Régions présentes dès le montage : une région ajoutée plus tard n'est pas annoncée. -->
       <p class="compte-erreur" role="alert">{{ erreur }}</p>
       <p class="compte-annonce" role="status" aria-live="polite">{{ annonce }}</p>
 
-      <div v-for="c in CHAMPS" :key="c.nom" class="compte-champ">
-        <label :for="id(c.nom)">{{ c.etiquette }}</label>
-        <input
-          :id="id(c.nom)"
-          v-model="saisie[c.nom]"
-          :data-champ="c.nom"
-          type="password"
-          :autocomplete="c.autocomplete"
-          aria-required="true"
-          :aria-invalid="erreurs[c.nom] ? 'true' : 'false'"
-          :aria-describedby="decrit(c)"
-        >
-        <p v-if="c.aide" :id="`${id(c.nom)}-aide`" class="compte-aide">{{ c.aide }}</p>
-        <p :id="`${id(c.nom)}-erreur`" class="compte-champ-erreur">{{ erreurs[c.nom] }}</p>
-      </div>
+      <!-- #778 : la modale occupe toute la largeur ; ses champs se rangent en grille. -->
+      <FormGrid>
+        <div v-for="c in CHAMPS" :key="c.nom" class="compte-champ">
+          <label :for="id(c.nom)">{{ c.etiquette }}</label>
+          <input
+            :id="id(c.nom)"
+            v-model="saisie[c.nom]"
+            :data-champ="c.nom"
+            type="password"
+            :autocomplete="c.autocomplete"
+            aria-required="true"
+            :aria-invalid="erreurs[c.nom] ? 'true' : 'false'"
+            :aria-describedby="decrit(c)"
+          >
+          <p v-if="c.aide" :id="`${id(c.nom)}-aide`" class="compte-aide">{{ c.aide }}</p>
+          <p :id="`${id(c.nom)}-erreur`" class="compte-champ-erreur">{{ erreurs[c.nom] }}</p>
+        </div>
+      </FormGrid>
 
       <!-- aria-disabled, pas disabled : le bouton cliqué garde le focus clavier. -->
       <button type="submit" class="compte-btn" :aria-disabled="occupe ? 'true' : 'false'">{{ BOUTON }}</button>
@@ -39,6 +42,7 @@
  */
 import { computed, useId } from 'vue'
 import Modal from '@/components/ui/Modal.vue'
+import FormGrid from '@/components/ui/FormGrid.vue'
 import { useMonMotDePasse } from '@/composables/useMonMotDePasse'
 
 const props = defineProps({ show: { type: Boolean, default: false } })

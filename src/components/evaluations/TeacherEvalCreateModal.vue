@@ -2,7 +2,7 @@
   <Modal
     :model-value="show"
     title="Créer version en ligne"
-    size="lg"
+    size="formulaire"
     @close="$emit('close')"
   >
     <div class="modal-info">
@@ -18,38 +18,41 @@
     </div>
 
     <form @submit.prevent="$emit('submit')" class="modal-form">
-      <div class="form-group">
-        <label class="form-label required">Type d'évaluation</label>
-        <select v-model="onlineForm.type" required class="form-select">
-          <option value="qcm">QCM uniquement</option>
-          <option value="reponse_courte">Réponses courtes</option>
-          <option value="dissertation">Dissertation</option>
-          <option value="mixte">Mixte (QCM + réponses courtes)</option>
-        </select>
-      </div>
+      <!-- #778 : la modale occupe toute la largeur ; ses champs se rangent en grille. -->
+      <FormGrid>
+        <div class="form-group">
+          <label class="form-label required">Type d'évaluation</label>
+          <select v-model="onlineForm.type" required class="form-select">
+            <option value="qcm">QCM uniquement</option>
+            <option value="reponse_courte">Réponses courtes</option>
+            <option value="dissertation">Dissertation</option>
+            <option value="mixte">Mixte (QCM + réponses courtes)</option>
+          </select>
+        </div>
 
-      <div class="form-group">
-        <label class="form-label required">Durée (en minutes)</label>
-        <input
-          v-model.number="onlineForm.duree_minutes"
-          type="number"
-          min="5"
-          max="240"
-          required
-          class="form-input"
-          placeholder="60"
-        />
-      </div>
+        <div class="form-group">
+          <label class="form-label required">Durée (en minutes)</label>
+          <input
+            v-model.number="onlineForm.duree_minutes"
+            type="number"
+            min="5"
+            max="240"
+            required
+            class="form-input"
+            placeholder="60"
+          />
+        </div>
 
-      <div class="form-group">
-        <label class="form-label">Description / Consignes</label>
-        <textarea
-          v-model="onlineForm.description"
-          rows="3"
-          class="form-textarea"
-          placeholder="Instructions pour les étudiants..."
-        ></textarea>
-      </div>
+        <div class="form-grid__pleine form-group">
+          <label class="form-label">Description / Consignes</label>
+          <textarea
+            v-model="onlineForm.description"
+            rows="3"
+            class="form-textarea"
+            placeholder="Instructions pour les étudiants..."
+          ></textarea>
+        </div>
+      </FormGrid>
 
       <div class="modal-actions">
         <BaseButton type="button" variant="secondary" class="btn-cancel" @click="$emit('close')">
@@ -73,6 +76,7 @@
  * émet `close` et `submit`. Les actions utilisent le bouton de base réutilisable.
  */
 import Modal from '@/components/ui/Modal.vue'
+import FormGrid from '@/components/ui/FormGrid.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { PlusIcon } from '@heroicons/vue/24/outline'
 

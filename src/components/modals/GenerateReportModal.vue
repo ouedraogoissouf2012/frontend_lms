@@ -1,64 +1,67 @@
 <template>
-  <Modal v-model="isOpen" title="Générer un Rapport PDF" size="md">
+  <Modal v-model="isOpen" title="Générer un Rapport PDF" size="formulaire">
     <form @submit.prevent="handleGenerate" class="report-form">
       <!-- Type de rapport -->
-      <div class="form-group">
-        <label for="report-type" class="form-label">
-          Type de rapport <span class="required">*</span>
-        </label>
-        <select id="report-type" v-model="form.type" name="type" class="form-select" required :disabled="enCours">
-          <option value="">-- Sélectionner --</option>
-          <option value="attendance">Rapport de Présences</option>
-          <option value="grades">Rapport de Notes</option>
-          <option value="activity">Rapport d'Activité Système</option>
-        </select>
-      </div>
+      <!-- #778 : la modale occupe toute la largeur ; ses champs se rangent en grille. -->
+      <FormGrid>
+        <div class="form-group">
+          <label for="report-type" class="form-label">
+            Type de rapport <span class="required">*</span>
+          </label>
+          <select id="report-type" v-model="form.type" name="type" class="form-select" required :disabled="enCours">
+            <option value="">-- Sélectionner --</option>
+            <option value="attendance">Rapport de Présences</option>
+            <option value="grades">Rapport de Notes</option>
+            <option value="activity">Rapport d'Activité Système</option>
+          </select>
+        </div>
 
-      <!-- Période -->
-      <div class="form-group">
-        <label for="report-date-start" class="form-label">Date de début</label>
-        <input
-          id="report-date-start"
-          v-model="form.date_start"
-          name="date_start"
-          type="date"
-          class="form-input"
-          :max="form.date_end || today"
-          :disabled="enCours"
-        />
-      </div>
+        <!-- Période -->
+        <div class="form-group">
+          <label for="report-date-start" class="form-label">Date de début</label>
+          <input
+            id="report-date-start"
+            v-model="form.date_start"
+            name="date_start"
+            type="date"
+            class="form-input"
+            :max="form.date_end || today"
+            :disabled="enCours"
+          />
+        </div>
 
-      <div class="form-group">
-        <label for="report-date-end" class="form-label">Date de fin</label>
-        <input
-          id="report-date-end"
-          v-model="form.date_end"
-          name="date_end"
-          type="date"
-          class="form-input"
-          :min="form.date_start"
-          :max="today"
-          :disabled="enCours"
-        />
-      </div>
+        <div class="form-group">
+          <label for="report-date-end" class="form-label">Date de fin</label>
+          <input
+            id="report-date-end"
+            v-model="form.date_end"
+            name="date_end"
+            type="date"
+            class="form-input"
+            :min="form.date_start"
+            :max="today"
+            :disabled="enCours"
+          />
+        </div>
 
-      <!-- Classe : le rapport de présences seulement, par l'id LOCAL (lms_backend#1709). -->
-      <div v-if="form.type === 'attendance'" class="form-group">
-        <label for="report-classe" class="form-label">Classe</label>
-        <select
-          id="report-classe"
-          v-model="form.classe_id"
-          name="classe_id"
-          class="form-select"
-          :disabled="enCours || etatClasses !== 'pret'"
-        >
-          <option value="">Toutes les classes</option>
-          <option v-for="classe in classes" :key="classe.id" :value="classe.id">
-            {{ classe.libelle }}
-          </option>
-        </select>
-        <p v-if="etatClasses === 'echec'" class="field-hint">{{ ERROR_MESSAGES.classesIndisponibles }}</p>
-      </div>
+        <!-- Classe : le rapport de présences seulement, par l'id LOCAL (lms_backend#1709). -->
+        <div v-if="form.type === 'attendance'" class="form-group">
+          <label for="report-classe" class="form-label">Classe</label>
+          <select
+            id="report-classe"
+            v-model="form.classe_id"
+            name="classe_id"
+            class="form-select"
+            :disabled="enCours || etatClasses !== 'pret'"
+          >
+            <option value="">Toutes les classes</option>
+            <option v-for="classe in classes" :key="classe.id" :value="classe.id">
+              {{ classe.libelle }}
+            </option>
+          </select>
+          <p v-if="etatClasses === 'echec'" class="field-hint">{{ ERROR_MESSAGES.classesIndisponibles }}</p>
+        </div>
+      </FormGrid>
 
       <!-- Régions présentes dès l'ouverture : seul leur texte change. -->
       <div role="alert" :class="{ 'error-message': error }">{{ error ?? '' }}</div>
@@ -93,6 +96,7 @@
  */
 import { ref, watch, computed } from 'vue'
 import Modal from '@/components/ui/Modal.vue'
+import FormGrid from '@/components/ui/FormGrid.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { toast } from '@/composables/useToast'
 import { useReportGeneration } from '@/composables/useReportGeneration'

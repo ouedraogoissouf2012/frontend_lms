@@ -2,97 +2,100 @@
   <Modal
     :model-value="visible"
     :title="editing ? 'Modifier la leçon' : 'Créer une nouvelle leçon'"
-    size="lg"
+    size="formulaire"
     @close="$emit('close')"
   >
     <form id="create-lesson-modal-form" @submit.prevent="$emit('submit')" class="lesson-form">
       <!-- Titre -->
-      <div class="form-group">
-        <label for="lecon-titre" class="form-label required">Titre de la leçon</label>
-        <input
-          id="lecon-titre"
-          v-model="lesson.title"
-          type="text"
-          class="form-input"
-          placeholder="Ex: Introduction aux boucles"
-          required
-        />
-      </div>
+      <!-- #778 : la modale occupe toute la largeur ; ses champs se rangent en grille. -->
+      <FormGrid>
+        <div class="form-group">
+          <label for="lecon-titre" class="form-label required">Titre de la leçon</label>
+          <input
+            id="lecon-titre"
+            v-model="lesson.title"
+            type="text"
+            class="form-input"
+            placeholder="Ex: Introduction aux boucles"
+            required
+          />
+        </div>
 
-      <!-- Classe (back #1103) : choisie parmi les classes de la matière ; jamais supposée quand il y en a plusieurs -->
-      <div class="form-group">
-        <label for="lecon-classe" class="form-label required">Classe</label>
-        <p v-if="!classes.length" class="form-help">Cette matière n’a aucune classe : la leçon ne peut pas être créée.</p>
-        <select v-else id="lecon-classe" v-model.number="lesson.classe_id" class="form-select" required>
-          <!-- Aucune classe choisie : `classe_id` reste null, aucune option ne correspond, la liste est vide. -->
-          <option value="" disabled>Choisissez la classe</option>
-          <option v-for="classe in classes" :key="classe.id" :value="classe.id">{{ classe.nom }}</option>
-        </select>
-        <p v-if="erreurClasse" class="form-help" role="alert">{{ erreurClasse }}</p>
-      </div>
+        <!-- Classe (back #1103) : choisie parmi les classes de la matière ; jamais supposée quand il y en a plusieurs -->
+        <div class="form-group">
+          <label for="lecon-classe" class="form-label required">Classe</label>
+          <p v-if="!classes.length" class="form-help">Cette matière n’a aucune classe : la leçon ne peut pas être créée.</p>
+          <select v-else id="lecon-classe" v-model.number="lesson.classe_id" class="form-select" required>
+            <!-- Aucune classe choisie : `classe_id` reste null, aucune option ne correspond, la liste est vide. -->
+            <option value="" disabled>Choisissez la classe</option>
+            <option v-for="classe in classes" :key="classe.id" :value="classe.id">{{ classe.nom }}</option>
+          </select>
+          <p v-if="erreurClasse" class="form-help" role="alert">{{ erreurClasse }}</p>
+        </div>
 
-      <!-- Description -->
-      <div class="form-group">
-        <label for="lecon-description" class="form-label">Description</label>
-        <textarea
-          id="lecon-description"
-          v-model="lesson.description"
-          class="form-textarea"
-          rows="3"
-          placeholder="Décrivez brièvement le contenu de cette leçon..."
-        ></textarea>
-      </div>
+        <!-- Description -->
+        <div class="form-grid__pleine form-group">
+          <label for="lecon-description" class="form-label">Description</label>
+          <textarea
+            id="lecon-description"
+            v-model="lesson.description"
+            class="form-textarea"
+            rows="3"
+            placeholder="Décrivez brièvement le contenu de cette leçon..."
+          ></textarea>
+        </div>
 
-      <!-- Prérequis -->
-      <div class="form-group">
-        <label for="lecon-prerequis" class="form-label">Prérequis</label>
-        <textarea
-          id="lecon-prerequis"
-          v-model="lesson.prerequis"
-          class="form-textarea"
-          rows="2"
-          placeholder="Connaissances nécessaires avant de suivre cette leçon..."
-        ></textarea>
-        <p class="form-help">Ex: Comprendre les variables, les types de données</p>
-      </div>
+        <!-- Prérequis -->
+        <div class="form-grid__pleine form-group">
+          <label for="lecon-prerequis" class="form-label">Prérequis</label>
+          <textarea
+            id="lecon-prerequis"
+            v-model="lesson.prerequis"
+            class="form-textarea"
+            rows="2"
+            placeholder="Connaissances nécessaires avant de suivre cette leçon..."
+          ></textarea>
+          <p class="form-help">Ex: Comprendre les variables, les types de données</p>
+        </div>
 
-      <!-- Niveau -->
-      <div class="form-group">
-        <label for="lecon-niveau" class="form-label required">Niveau de difficulté</label>
-        <select id="lecon-niveau" v-model="lesson.niveau_difficulte" class="form-select">
-          <option value="debutant">Débutant</option>
-          <option value="intermediaire">Intermédiaire</option>
-          <option value="avance">Avancé</option>
-        </select>
-      </div>
+        <!-- Niveau -->
+        <div class="form-group">
+          <label for="lecon-niveau" class="form-label required">Niveau de difficulté</label>
+          <select id="lecon-niveau" v-model="lesson.niveau_difficulte" class="form-select">
+            <option value="debutant">Débutant</option>
+            <option value="intermediaire">Intermédiaire</option>
+            <option value="avance">Avancé</option>
+          </select>
+        </div>
 
-      <!-- Objectifs pédagogiques -->
-      <div class="form-group">
-        <label for="lecon-objectifs" class="form-label">Objectifs pédagogiques</label>
-        <textarea
-          id="lecon-objectifs"
-          v-model="lesson.objectifs_pedagogiques"
-          class="form-textarea"
-          rows="3"
-          placeholder="Que devront savoir faire les étudiants après cette leçon ?"
-        ></textarea>
-        <p class="form-help">Ex: Maîtriser les boucles while et for, Résoudre des problèmes d'itération</p>
-      </div>
+        <!-- Objectifs pédagogiques -->
+        <div class="form-grid__pleine form-group">
+          <label for="lecon-objectifs" class="form-label">Objectifs pédagogiques</label>
+          <textarea
+            id="lecon-objectifs"
+            v-model="lesson.objectifs_pedagogiques"
+            class="form-textarea"
+            rows="3"
+            placeholder="Que devront savoir faire les étudiants après cette leçon ?"
+          ></textarea>
+          <p class="form-help">Ex: Maîtriser les boucles while et for, Résoudre des problèmes d'itération</p>
+        </div>
 
-      <!-- Durée estimée -->
-      <div class="form-group">
-        <label for="lecon-duree" class="form-label">Durée estimée (minutes)</label>
-        <input
-          id="lecon-duree"
-          v-model.number="lesson.duree_estimee_minutes"
-          type="number"
-          class="form-input"
-          placeholder="60"
-          min="5"
-          max="600"
-        />
-        <p class="form-help">Temps nécessaire pour compléter toute la leçon</p>
-      </div>
+        <!-- Durée estimée -->
+        <div class="form-group">
+          <label for="lecon-duree" class="form-label">Durée estimée (minutes)</label>
+          <input
+            id="lecon-duree"
+            v-model.number="lesson.duree_estimee_minutes"
+            type="number"
+            class="form-input"
+            placeholder="60"
+            min="5"
+            max="600"
+          />
+          <p class="form-help">Temps nécessaire pour compléter toute la leçon</p>
+        </div>
+      </FormGrid>
     </form>
 
     <template #footer>
@@ -126,6 +129,7 @@
  * Émet `close` et `submit`. CSS déplacé VERBATIM.
  */
 import Modal from '@/components/ui/Modal.vue'
+import FormGrid from '@/components/ui/FormGrid.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { computed } from 'vue'
 

@@ -4,44 +4,54 @@
       <i class="fa fa-plus" aria-hidden="true"></i> Nouvelle séance
     </button>
 
-    <Modal v-model="ouvert" title="Nouvelle séance" size="md" @close="fermer">
+    <Modal v-model="ouvert" title="Nouvelle séance" size="formulaire" @close="fermer">
       <form class="seance-create-form" novalidate @submit.prevent="soumettre">
         <!-- #580 : le back active la visio d'une séance locale (LocalVisioActivation) ; on dit où elle se pilote. -->
         <p class="form-hint">La visioconférence s’active ensuite depuis la carte de la séance.</p>
 
-        <label class="form-label" for="seance-matiere">Matière</label>
-        <select id="seance-matiere" v-model="form.matiereId" name="matiere" class="form-input">
-          <option :value="null" disabled>Choisir une matière</option>
-          <option v-for="m in matieresLocales" :key="m.id" :value="m.id">{{ m.nom }}</option>
-        </select>
-        <p v-if="erreurs.matiere" class="field-error">{{ erreurs.matiere }}</p>
-
-        <label class="form-label" for="seance-classe">Classe</label>
-        <select id="seance-classe" v-model="form.classeId" name="classe" class="form-input" :disabled="!form.matiereId">
-          <option :value="null">Sans classe (aucun élève ne la verra)</option>
-          <option v-for="c in classesDisponibles" :key="c.id" :value="c.id">{{ c.nom }}</option>
-        </select>
-        <p v-if="erreurs.classe" class="field-error">{{ erreurs.classe }}</p>
-
-        <label class="form-label" for="seance-titre">Titre</label>
-        <input id="seance-titre" v-model="form.titre" name="titre" type="text" class="form-input" maxlength="255" />
-        <p v-if="erreurs.titre" class="field-error">{{ erreurs.titre }}</p>
-
-        <label class="form-label" for="seance-type">Type</label>
-        <select id="seance-type" v-model="form.type" name="type" class="form-input">
-          <option value="">Sans type</option>
-          <option v-for="t in TYPES_DE_SEANCE" :key="t.valeur" :value="t.valeur">{{ t.libelle }}</option>
-        </select>
-        <p v-if="erreurs.type" class="field-error">{{ erreurs.type }}</p>
-
-        <label class="form-label" for="seance-debut">Début</label>
-        <input id="seance-debut" v-model="form.debut" name="debut" type="datetime-local" class="form-input" />
-        <p v-if="erreurs.date_seance" class="field-error">{{ erreurs.date_seance }}</p>
-
-        <label class="form-label" for="seance-fin">Fin (facultative)</label>
-        <input id="seance-fin" v-model="form.fin" name="fin" type="datetime-local" class="form-input" />
-        <p class="form-hint">Sans fin, elle est estimée (début + 2 h) et dite comme telle.</p>
-        <p v-if="erreurs.fin" class="field-error">{{ erreurs.fin }}</p>
+        <!-- #778 : la modale occupe toute la largeur ; ses champs se rangent en grille. -->
+        <FormGrid>
+          <div class="form-champ">
+            <label class="form-label" for="seance-matiere">Matière</label>
+            <select id="seance-matiere" v-model="form.matiereId" name="matiere" class="form-input">
+              <option :value="null" disabled>Choisir une matière</option>
+              <option v-for="m in matieresLocales" :key="m.id" :value="m.id">{{ m.nom }}</option>
+            </select>
+            <p v-if="erreurs.matiere" class="field-error">{{ erreurs.matiere }}</p>
+          </div>
+          <div class="form-champ">
+            <label class="form-label" for="seance-classe">Classe</label>
+            <select id="seance-classe" v-model="form.classeId" name="classe" class="form-input" :disabled="!form.matiereId">
+              <option :value="null">Sans classe (aucun élève ne la verra)</option>
+              <option v-for="c in classesDisponibles" :key="c.id" :value="c.id">{{ c.nom }}</option>
+            </select>
+            <p v-if="erreurs.classe" class="field-error">{{ erreurs.classe }}</p>
+          </div>
+          <div class="form-champ">
+            <label class="form-label" for="seance-titre">Titre</label>
+            <input id="seance-titre" v-model="form.titre" name="titre" type="text" class="form-input" maxlength="255" />
+            <p v-if="erreurs.titre" class="field-error">{{ erreurs.titre }}</p>
+          </div>
+          <div class="form-champ">
+            <label class="form-label" for="seance-type">Type</label>
+            <select id="seance-type" v-model="form.type" name="type" class="form-input">
+              <option value="">Sans type</option>
+              <option v-for="t in TYPES_DE_SEANCE" :key="t.valeur" :value="t.valeur">{{ t.libelle }}</option>
+            </select>
+            <p v-if="erreurs.type" class="field-error">{{ erreurs.type }}</p>
+          </div>
+          <div class="form-champ">
+            <label class="form-label" for="seance-debut">Début</label>
+            <input id="seance-debut" v-model="form.debut" name="debut" type="datetime-local" class="form-input" />
+            <p v-if="erreurs.date_seance" class="field-error">{{ erreurs.date_seance }}</p>
+          </div>
+          <div class="form-champ">
+            <label class="form-label" for="seance-fin">Fin (facultative)</label>
+            <input id="seance-fin" v-model="form.fin" name="fin" type="datetime-local" class="form-input" />
+            <p class="form-hint">Sans fin, elle est estimée (début + 2 h) et dite comme telle.</p>
+            <p v-if="erreurs.fin" class="field-error">{{ erreurs.fin }}</p>
+          </div>
+        </FormGrid>
 
         <div v-if="erreur" class="form-error" role="alert">
           <span>{{ erreur }}</span>
@@ -67,6 +77,7 @@
  */
 import { ref, toRef, onMounted } from 'vue'
 import Modal from '@/components/ui/Modal.vue'
+import FormGrid from '@/components/ui/FormGrid.vue'
 import SeanceConflits from '@/components/seances/SeanceConflits.vue'
 import { useSeanceCreate } from '@/composables/useSeanceCreate'
 import { TYPES_DE_SEANCE } from '@/constants/typesDeSeance'
@@ -184,5 +195,12 @@ async function soumettreQuandMeme() {
   justify-content: flex-end;
   gap: 0.75rem;
   margin-top: 1rem;
+}
+
+/* #778 : une cellule de la grille empile son libellé, son champ et ses messages. */
+.form-champ {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
 }
 </style>

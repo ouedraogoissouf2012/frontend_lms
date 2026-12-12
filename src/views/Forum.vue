@@ -82,29 +82,32 @@
       <Modal
         v-model="showNewTopicModal"
         title="Nouvelle discussion"
-        size="lg"
+        size="formulaire"
         class="forum-topic-modal"
       >
         <form id="forum-new-topic-form" @submit.prevent="createTopic">
-          <div class="mb-4">
-            <label class="block text-gray-700 mb-2">Titre</label>
-            <input
-              v-model="newTopic.title"
-              type="text"
-              class="w-full border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-primary-500"
-              placeholder="Titre de la discussion"
-            />
-          </div>
+          <!-- #778 : la modale occupe toute la largeur ; ses champs se rangent en grille. -->
+          <FormGrid>
+            <div>
+              <label class="block text-gray-700 mb-2">Titre</label>
+              <input
+                v-model="newTopic.title"
+                type="text"
+                class="w-full border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                placeholder="Titre de la discussion"
+              />
+            </div>
 
-          <div class="mb-6">
-            <label class="block text-gray-700 mb-2">Message</label>
-            <textarea
-              v-model="newTopic.content"
-              rows="5"
-              class="w-full border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-primary-500"
-              placeholder="Votre message..."
-            ></textarea>
-          </div>
+            <div class="form-grid__pleine mb-6">
+              <label class="block text-gray-700 mb-2">Message</label>
+              <textarea
+                v-model="newTopic.content"
+                rows="5"
+                class="w-full border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-primary-500"
+                placeholder="Votre message..."
+              ></textarea>
+            </div>
+          </FormGrid>
         </form>
 
         <template #footer>
@@ -126,6 +129,7 @@ import { useRouter } from 'vue-router'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import Modal from '@/components/ui/Modal.vue'
+import FormGrid from '@/components/ui/FormGrid.vue'
 import { forum } from '@/services/api'
 import { toast } from '@/composables/useToast'
 import { extractList } from '@/utils/apiList'

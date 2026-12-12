@@ -4,37 +4,47 @@
       <i class="fa fa-pencil" aria-hidden="true"></i> Modifier
     </button>
 
-    <Modal v-model="ouvert" title="Modifier la séance" size="md" @close="fermer">
+    <Modal v-model="ouvert" title="Modifier la séance" size="formulaire" @close="fermer">
       <form class="seance-edit-form" novalidate @submit.prevent="soumettre">
-        <p class="form-label">Matière</p>
-        <p class="form-static">{{ matiereNom }}</p>
-
-        <label class="form-label" :for="`seance-edit-classe-${seance.id}`">Classe</label>
-        <select :id="`seance-edit-classe-${seance.id}`" v-model="form.classeId" name="classe" class="form-input">
-          <option :value="null">Sans classe (aucun élève ne la verra)</option>
-          <option v-for="c in classesDisponibles" :key="c.id" :value="c.id">{{ c.nom }}</option>
-        </select>
-        <p v-if="erreurs.classe" class="field-error">{{ erreurs.classe }}</p>
-
-        <label class="form-label" :for="`seance-edit-titre-${seance.id}`">Titre</label>
-        <input :id="`seance-edit-titre-${seance.id}`" v-model="form.titre" name="titre" type="text" class="form-input" maxlength="255" />
-        <p v-if="erreurs.titre" class="field-error">{{ erreurs.titre }}</p>
-
-        <label class="form-label" :for="`seance-edit-type-${seance.id}`">Type</label>
-        <select :id="`seance-edit-type-${seance.id}`" v-model="form.type" name="type" class="form-input">
-          <option value="">Sans type</option>
-          <option v-for="t in TYPES_DE_SEANCE" :key="t.valeur" :value="t.valeur">{{ t.libelle }}</option>
-        </select>
-        <p v-if="erreurs.type" class="field-error">{{ erreurs.type }}</p>
-
-        <label class="form-label" :for="`seance-edit-debut-${seance.id}`">Début</label>
-        <input :id="`seance-edit-debut-${seance.id}`" v-model="form.debut" name="debut" type="datetime-local" class="form-input" />
-        <p v-if="erreurs.date_seance" class="field-error">{{ erreurs.date_seance }}</p>
-
-        <label class="form-label" :for="`seance-edit-fin-${seance.id}`">Fin (facultative)</label>
-        <input :id="`seance-edit-fin-${seance.id}`" v-model="form.fin" name="fin" type="datetime-local" class="form-input" />
-        <p class="form-hint">Sans fin, elle est estimée (début + 2 h) et dite comme telle.</p>
-        <p v-if="erreurs.fin" class="field-error">{{ erreurs.fin }}</p>
+        <!-- #778 : la modale occupe toute la largeur ; ses champs se rangent en grille. -->
+        <FormGrid>
+          <div class="form-champ">
+            <p class="form-label">Matière</p>
+            <p class="form-static">{{ matiereNom }}</p>
+          </div>
+          <div class="form-champ">
+            <label class="form-label" :for="`seance-edit-classe-${seance.id}`">Classe</label>
+            <select :id="`seance-edit-classe-${seance.id}`" v-model="form.classeId" name="classe" class="form-input">
+              <option :value="null">Sans classe (aucun élève ne la verra)</option>
+              <option v-for="c in classesDisponibles" :key="c.id" :value="c.id">{{ c.nom }}</option>
+            </select>
+            <p v-if="erreurs.classe" class="field-error">{{ erreurs.classe }}</p>
+          </div>
+          <div class="form-champ">
+            <label class="form-label" :for="`seance-edit-titre-${seance.id}`">Titre</label>
+            <input :id="`seance-edit-titre-${seance.id}`" v-model="form.titre" name="titre" type="text" class="form-input" maxlength="255" />
+            <p v-if="erreurs.titre" class="field-error">{{ erreurs.titre }}</p>
+          </div>
+          <div class="form-champ">
+            <label class="form-label" :for="`seance-edit-type-${seance.id}`">Type</label>
+            <select :id="`seance-edit-type-${seance.id}`" v-model="form.type" name="type" class="form-input">
+              <option value="">Sans type</option>
+              <option v-for="t in TYPES_DE_SEANCE" :key="t.valeur" :value="t.valeur">{{ t.libelle }}</option>
+            </select>
+            <p v-if="erreurs.type" class="field-error">{{ erreurs.type }}</p>
+          </div>
+          <div class="form-champ">
+            <label class="form-label" :for="`seance-edit-debut-${seance.id}`">Début</label>
+            <input :id="`seance-edit-debut-${seance.id}`" v-model="form.debut" name="debut" type="datetime-local" class="form-input" />
+            <p v-if="erreurs.date_seance" class="field-error">{{ erreurs.date_seance }}</p>
+          </div>
+          <div class="form-champ">
+            <label class="form-label" :for="`seance-edit-fin-${seance.id}`">Fin (facultative)</label>
+            <input :id="`seance-edit-fin-${seance.id}`" v-model="form.fin" name="fin" type="datetime-local" class="form-input" />
+            <p class="form-hint">Sans fin, elle est estimée (début + 2 h) et dite comme telle.</p>
+            <p v-if="erreurs.fin" class="field-error">{{ erreurs.fin }}</p>
+          </div>
+        </FormGrid>
 
         <div v-if="erreur" class="form-error" role="alert">
           <span>{{ erreur }}</span>
@@ -65,6 +75,7 @@
  */
 import { ref, toRef } from 'vue'
 import Modal from '@/components/ui/Modal.vue'
+import FormGrid from '@/components/ui/FormGrid.vue'
 import SeanceConflits from '@/components/seances/SeanceConflits.vue'
 import { useSeanceEdit } from '@/composables/useSeanceEdit'
 import { TYPES_DE_SEANCE } from '@/constants/typesDeSeance'
@@ -190,5 +201,12 @@ async function soumettreQuandMeme() {
   background: var(--bg-secondary);
   color: var(--text-primary);
   cursor: pointer;
+}
+
+/* #778 : une cellule de la grille empile son libellé, son champ et ses messages. */
+.form-champ {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
 }
 </style>

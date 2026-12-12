@@ -1,7 +1,7 @@
 <template>
   <Modal
     :model-value="Boolean(user)"
-    size="lg"
+    size="formulaire"
     class="user-detail-modal"
     @close="$emit('close')"
   >
