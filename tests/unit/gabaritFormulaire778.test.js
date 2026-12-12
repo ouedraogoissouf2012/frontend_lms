@@ -30,6 +30,13 @@ describe('#778 — FormGrid', () => {
     expect(w.attributes('style')).toContain('--form-grid-colonne-min: 9rem')
   })
 
+  it('borne le nombre de colonnes en grand écran (deux pour la connexion), entre 1 et 6', () => {
+    expect(mount(FormGrid, { props: { colonnes: 2 } }).attributes('style')).toContain('--form-grid-colonnes: 2')
+    const { validator } = FormGrid.props.colonnes
+    expect([1, 2, 6].every(validator)).toBe(true)
+    expect([0, 7, 2.5].some(validator)).toBe(false)
+  })
+
   it('refuse une colonne minimale qui n’est pas une longueur CSS simple', () => {
     const { validator } = FormGrid.props.colonneMin
     expect(['9rem', '12.5rem', '200px', '20ch'].every(validator)).toBe(true)

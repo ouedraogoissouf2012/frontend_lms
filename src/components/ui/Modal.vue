@@ -56,7 +56,8 @@ const props = defineProps({
   size: {
     type: String,
     default: 'md',
-    validator: (v) => ['sm', 'md', 'lg', 'xl', 'medium'].includes(v)
+    // #778 : `formulaire` — toute la largeur de la fenêtre, pour une modale qui porte un formulaire.
+    validator: (v) => ['sm', 'md', 'lg', 'xl', 'formulaire', 'medium'].includes(v)
   },
   showClose: {
     type: Boolean,
@@ -112,7 +113,7 @@ const visible = computed({
 // Normalise l'alias 'medium' -> 'md' et retombe sur 'md' si valeur inattendue.
 const normalizedSize = computed(() => {
   if (props.size === 'medium') return 'md'
-  return ['sm', 'md', 'lg', 'xl'].includes(props.size) ? props.size : 'md'
+  return ['sm', 'md', 'lg', 'xl', 'formulaire'].includes(props.size) ? props.size : 'md'
 })
 
 function close() {
@@ -197,6 +198,12 @@ onBeforeUnmount(() => {
 
 .modal-xl {
   max-width: 960px;
+}
+
+/* #778 : un formulaire occupe toute la largeur — celle de la fenêtre, moins la marge de la surimpression. Les
+   dialogues sans champ (confirmation, alerte) gardent une taille étroite. */
+.modal-formulaire {
+  max-width: none;
 }
 
 .modal-header {
