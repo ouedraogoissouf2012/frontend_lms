@@ -7,12 +7,13 @@
 <script setup>
 /**
  * #778 — la grille des champs d'un formulaire : il occupe toute la largeur de sa page (remarque n° 1 du test du
- * 12/12). Au plus `colonnes` colonnes en grand écran, qui se partagent TOUTE la largeur ; une seule au téléphone, sans
- * media query : la grille suit la largeur de son conteneur, donc elle vaut aussi dans une modale.
+ * 12/12). `colonnes` colonnes en grand écran, qui se partagent TOUTE la largeur ; une seule au téléphone, sans media
+ * query : la grille suit la largeur de son conteneur, donc elle vaut aussi dans une modale.
  *
  * Un champ qui doit tenir toute la ligne (zone de texte, groupe de cases) porte la classe `form-grid__pleine`.
  * Les marges verticales des enfants directs sont neutralisées : seul l'écart de la grille espace les champs.
- * Un champ court (nombre, date) n'a aucune largeur à lui : il prend sa cellule, comme les autres.
+ * Un champ court (nombre, date) n'a aucune largeur à lui : il prend UNE cellule, comme les autres — même seul, il ne
+ * s'étire pas sur toute la ligne (les pistes vides sont gardées : `auto-fill`, pas `auto-fit`).
  */
 import { computed } from 'vue'
 
@@ -38,10 +39,10 @@ const style = computed(() => {
   --form-grid-ecart: var(--spacing-lg);
 
   display: grid;
-  /* Une piste fait au moins la colonne minimale ET au moins 1/colonnes de la ligne : jamais plus de `colonnes`
-     colonnes, et les colonnes présentes s'étirent jusqu'au bord. min(100%, …) : au téléphone, une seule colonne. */
+  /* Une piste fait au moins la colonne minimale ET au moins 1/colonnes de la ligne : exactement `colonnes` colonnes
+     quand la place le permet, moins sinon ; min(100%, …) : au téléphone, une seule colonne. */
   grid-template-columns: repeat(
-    auto-fit,
+    auto-fill,
     minmax(
       min(
         100%,
