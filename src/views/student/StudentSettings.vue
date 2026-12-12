@@ -138,9 +138,8 @@ const {
 <style scoped lang="scss">
 @use '../../assets/styles/student-settings';
 
+/* #778 : aucune largeur maximale — le formulaire du profil occupe toute la largeur de la page. */
 .settings-container {
-  max-width: 1024px;
-  margin: 0 auto;
   padding: 0;
 }
 

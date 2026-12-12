@@ -1,28 +1,32 @@
 <template>
   <DashboardLayout>
-    <div class="join-container">
-      <h1 class="page-title">Rejoindre une classe</h1>
-      <!-- D625 : une consigne, jamais identique à l'erreur de saisie vide (ERROR_MESSAGES.codeVide). -->
-      <p class="page-subtitle">Entrez ici le code d'inscription remis par votre formateur.</p>
-
+    <!-- #778 : le formulaire occupe toute la largeur de la page (gabarit FormPage). D625 : la consigne (sous-titre)
+         n'est jamais identique à l'erreur de saisie vide (ERROR_MESSAGES.codeVide). -->
+    <FormPage class="join-container" titre="Rejoindre une classe" sous-titre="Entrez ici le code d'inscription remis par votre formateur.">
       <form class="join-card" @submit.prevent="rejoindre">
-        <label for="code-inscription">Code d'inscription</label>
-        <input
-          id="code-inscription"
-          v-model="code"
-          class="join-field"
-          autocomplete="off"
-          autocapitalize="characters"
-          spellcheck="false"
-          maxlength="16"
-          required
-          :aria-invalid="saisieInvalide ? 'true' : 'false'"
-          :aria-describedby="error ? 'join-erreur' : undefined"
-        >
-        <!-- aria-disabled, pas disabled : un bouton désactivé perd le focus clavier. -->
-        <button type="submit" class="join-btn" :aria-disabled="submitting ? 'true' : 'false'">
-          {{ submitting ? 'Envoi…' : 'Rejoindre' }}
-        </button>
+        <FormGrid>
+          <div class="join-champ">
+            <label for="code-inscription">Code d'inscription</label>
+            <input
+              id="code-inscription"
+              v-model="code"
+              class="join-field"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              maxlength="16"
+              required
+              :aria-invalid="saisieInvalide ? 'true' : 'false'"
+              :aria-describedby="error ? 'join-erreur' : undefined"
+            >
+          </div>
+        </FormGrid>
+        <div class="join-actions">
+          <!-- aria-disabled, pas disabled : un bouton désactivé perd le focus clavier. -->
+          <button type="submit" class="join-btn" :aria-disabled="submitting ? 'true' : 'false'">
+            {{ submitting ? 'Envoi…' : 'Rejoindre' }}
+          </button>
+        </div>
       </form>
 
       <!-- Régions présentes DÈS le montage et JAMAIS masquées (une région hors de l'arbre
@@ -34,7 +38,7 @@
           <router-link to="/student/courses">Voir mes cours</router-link>
         </template>
       </div>
-    </div>
+    </FormPage>
   </DashboardLayout>
 </template>
 
@@ -45,6 +49,8 @@
  * useJoinClass ; le serveur reste juge du code et des limites d'essais.
  */
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
+import FormGrid from '@/components/ui/FormGrid.vue'
+import FormPage from '@/components/ui/FormPage.vue'
 import { useJoinClass } from '@/composables/useJoinClass'
 
 defineOptions({ name: 'StudentJoinClass' })
@@ -53,31 +59,23 @@ const { code, submitting, error, saisieInvalide, result, rejoindre } = useJoinCl
 </script>
 
 <style scoped>
-.join-container {
-  max-width: 32rem;
-  margin: 0 auto;
-}
-
-.page-title {
-  font-size: 1.875rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin: 0 0 0.5rem 0;
-}
-
-.page-subtitle {
-  color: var(--text-secondary);
-}
-
 .join-card {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 0.75rem;
-  margin: 1.5rem 0;
   padding: 1.5rem;
   background: var(--card-bg);
   border: 1px solid var(--border-primary);
   border-radius: 0.75rem;
+}
+
+.join-champ {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.join-actions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .join-field {

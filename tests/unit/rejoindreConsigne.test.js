@@ -25,7 +25,8 @@ describe('D625 — la consigne de « Rejoindre une classe » n’est pas une err
   })
 
   it('le sous-titre reste une consigne sur le code d’inscription', () => {
-    const consigne = mount(StudentJoinClass, { global: { stubs } }).find('.page-subtitle').text()
+    // #778 : le sous-titre est rendu par le gabarit FormPage.
+    const consigne = mount(StudentJoinClass, { global: { stubs } }).find('.form-page__sous-titre').text()
     expect(consigne).toMatch(/code/i)
     expect(consigne).not.toBe(ERROR_MESSAGES.codeVide)
   })
