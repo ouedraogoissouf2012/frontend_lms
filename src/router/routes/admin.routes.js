@@ -8,6 +8,7 @@ export const adminRoutes = [
     name: 'AdminDashboard',
     component: () => import('@/views/dashboards/AdminDashboard.vue'),
     meta: {
+      title: 'Tableau de bord',
       requiresAuth: true,
       roles: ['superAdmin', 'admin', 'coordinateur', 'secretaire']
     }
@@ -18,6 +19,7 @@ export const adminRoutes = [
     name: 'AdminUsers',
     component: () => import('@/views/admin/AdminUsers.vue'),
     meta: {
+      title: 'Utilisateurs',
       requiresAuth: true,
       roles: ['superAdmin', 'admin', 'coordinateur']
     }
@@ -28,6 +30,7 @@ export const adminRoutes = [
     name: 'AdminHub',
     component: () => import('@/views/admin/AdminHub.vue'),
     meta: {
+      title: 'Espace Admin',
       requiresAuth: true,
       roles: ['superAdmin', 'admin', 'coordinateur', 'secretaire']
     }
@@ -38,6 +41,7 @@ export const adminRoutes = [
     name: 'AdminClasses',
     component: () => import('@/views/admin/AdminClasses.vue'),
     meta: {
+      title: 'Classes',
       requiresAuth: true,
       roles: ['superAdmin', 'admin', 'coordinateur']
     }
@@ -48,6 +52,7 @@ export const adminRoutes = [
     name: 'AdminMatieres',
     component: () => import('@/views/admin/AdminMatieres.vue'),
     meta: {
+      title: 'Matières',
       requiresAuth: true,
       roles: ['superAdmin', 'admin', 'coordinateur']
     }
@@ -58,6 +63,7 @@ export const adminRoutes = [
     name: 'AdminEnseignants',
     component: () => import('@/views/admin/AdminEnseignants.vue'),
     meta: {
+      title: 'Enseignants',
       requiresAuth: true,
       roles: ['superAdmin', 'admin', 'coordinateur']
     }
@@ -68,6 +74,7 @@ export const adminRoutes = [
     name: 'AdminSeances',
     component: () => import('@/views/admin/AdminSeances.vue'),
     meta: {
+      title: 'Séances',
       requiresAuth: true,
       roles: ['superAdmin', 'admin', 'coordinateur']
     }
@@ -78,6 +85,7 @@ export const adminRoutes = [
     name: 'AdminVisio',
     component: () => import('@/views/admin/AdminVisio.vue'),
     meta: {
+      title: 'Visioconférences',
       requiresAuth: true,
       roles: ['superAdmin', 'admin', 'coordinateur']
     }
@@ -88,6 +96,7 @@ export const adminRoutes = [
     name: 'AdminStats',
     component: () => import('@/views/admin/AdminStats.vue'),
     meta: {
+      title: 'Statistiques',
       requiresAuth: true,
       roles: ['superAdmin', 'admin', 'coordinateur']
     }
@@ -98,6 +107,7 @@ export const adminRoutes = [
     name: 'AdminEvaluationResults',
     component: () => import('@/views/admin/AdminEvaluationResults.vue'),
     meta: {
+      title: 'Résultats des évaluations',
       requiresAuth: true,
       roles: ['superAdmin', 'admin', 'coordinateur']
     }
@@ -108,6 +118,7 @@ export const adminRoutes = [
     name: 'AdminEvaluationDetails',
     component: () => import('@/views/admin/AdminEvaluationDetails.vue'),
     meta: {
+      title: 'Résultats Détaillés',
       requiresAuth: true,
       roles: ['superAdmin', 'admin', 'coordinateur']
     }

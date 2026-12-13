@@ -11,6 +11,7 @@ export const teacherRoutes = [
     name: 'TeacherDashboard',
     component: () => import('@/views/dashboards/TeacherDashboard.vue'),
     meta: {
+      title: 'Tableau de bord',
       requiresAuth: true,
       roles: ['enseignant', 'teacher']
     }
@@ -21,6 +22,7 @@ export const teacherRoutes = [
     name: 'TeacherSeances',
     component: () => import('@/views/TeacherSeances.vue'),
     meta: {
+      title: 'Mes Séances',
       requiresAuth: true,
       roles: ['enseignant', 'teacher']
     }
@@ -67,6 +69,7 @@ export const teacherRoutes = [
     name: 'TeacherClasses',
     component: () => import('@/views/teacher/TeacherClasses.vue'),
     meta: {
+      title: 'Mes Classes',
       requiresAuth: true,
       roles: ['enseignant', 'teacher']
     }
@@ -77,6 +80,7 @@ export const teacherRoutes = [
     name: 'TeacherStats',
     component: () => import('@/views/teacher/TeacherStats.vue'),
     meta: {
+      title: 'Mes Statistiques',
       requiresAuth: true,
       roles: ['enseignant', 'teacher']
     }
@@ -128,6 +132,7 @@ export const teacherRoutes = [
     name: 'EvaluationCorrections',
     component: () => import('@/views/teacher/EvaluationCorrections.vue'),
     meta: {
+      title: 'Notes et Résultats',
       requiresAuth: true,
       roles: ['enseignant', 'teacher']
     }
@@ -138,6 +143,6 @@ export const teacherRoutes = [
     path: '/teacher/disponibilites',
     name: 'TeacherDisponibilites',
     component: () => import('@/views/teacher/MesDisponibilites.vue'),
-    meta: { requiresAuth: true, roles: ['enseignant', 'teacher'] }
+    meta: { requiresAuth: true, roles: ['enseignant', 'teacher'], title: 'Mes disponibilités' }
   }
 ]

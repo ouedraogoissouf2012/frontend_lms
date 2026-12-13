@@ -9,19 +9,19 @@ export const coreRoutes = [
     path: '/login',
     name: 'Login',
     component: () => import('@/views/Login.vue'),
-    meta: { guest: true }
+    meta: { guest: true, title: 'Connexion' }
   },
   {
     path: '/forgot-password',
     name: 'ForgotPassword',
     component: () => import('@/views/ForgotPassword.vue'),
-    meta: { guest: true }
+    meta: { guest: true, title: 'Mot de passe oublié' }
   },
   {
     path: '/ouvrir-une-ecole',
     name: 'SchoolRequest',
     component: () => import('@/views/SchoolRequest.vue'),
-    meta: { guest: true }
+    meta: { guest: true, title: 'Ouvrir une école' }
   },
   // Volontairement SANS `guest: true` (#409). Ce drapeau dit deux choses à la
   // fois : « aucune authentification requise » ET « réservé aux anonymes, on
@@ -36,7 +36,8 @@ export const coreRoutes = [
   {
     path: '/activation/:token',
     name: 'ActivateAccount',
-    component: () => import('@/views/ActivateAccount.vue')
+    component: () => import('@/views/ActivateAccount.vue'),
+    meta: { title: 'Choisir un mot de passe' }
   },
   // Redirection / vers dashboard approprié
   {

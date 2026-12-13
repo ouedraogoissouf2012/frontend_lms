@@ -9,7 +9,7 @@ export const forumRoutes = [
     path: '/forum',
     name: 'Forum',
     component: () => import('@/views/Forum.vue'),
-    meta: { requiresAuth: true, roles: AUTHENTICATED_ROLES }
+    meta: { requiresAuth: true, roles: AUTHENTICATED_ROLES, title: 'Forum' }
   },
   // Preuve : unique point d'entrée = Forum.vue:162 (`viewTopic`) → même
   // audience que /forum.
@@ -17,6 +17,6 @@ export const forumRoutes = [
     path: '/forum/topics/:id',
     name: 'ForumTopic',
     component: () => import('@/views/ForumTopic.vue'),
-    meta: { requiresAuth: true, roles: AUTHENTICATED_ROLES }
+    meta: { requiresAuth: true, roles: AUTHENTICATED_ROLES, title: 'Sujet' }
   },
 ]
