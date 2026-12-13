@@ -7,9 +7,11 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
-  CHARGEURS, DEMANDES, ETATS, FIL_ATTENDU, THEMES,
-  apiLocale, controlerLaCapture, controlerLeFil, controlerLeTexte, nomDeCapture, resumeMarkdown,
+  CHARGEURS, DEMANDES, ECART_MAX_DU_TITRE, ETATS, FIL_ATTENDU, MOTIF_TROP_COURT, MOTIF_VALIDE, THEMES,
+  apiLocale, controlerLaCapture, controlerLeFil, controlerLeRefusBloque, controlerLeSucces, controlerLeTexte,
+  nomDeCapture, resumeMarkdown,
 } from '../../e2e/demandes.mjs'
+import { defautDuMotif } from '../../src/composables/useAdminSchoolRequests.js'
 
 describe('#779 — le parcours ne dépose des demandes que sur l’API locale de la CI', () => {
   it.each(['http://127.0.0.1:8000/api', 'http://localhost:8000/api', 'http://[::1]:8000/api'])('accepte %s', (api) => {
@@ -73,9 +75,34 @@ describe('#779 — aucune capture voilée par un chargeur', () => {
   })
 })
 
+describe('#780 — le refus au rendu : prévenir, puis dire le succès près du titre', () => {
+  it('les motifs du parcours sont du bon côté de la règle du front', () => {
+    expect(defautDuMotif(MOTIF_TROP_COURT)).not.toBe('')
+    expect(defautDuMotif(MOTIF_VALIDE)).toBe('')
+  })
+
+  it('un motif trop court : vert seulement si le bouton est inactif ET qu’aucun refus n’est parti', () => {
+    expect(controlerLeRefusBloque({ inactif: true, appels: 0 })).toBeNull()
+    expect(controlerLeRefusBloque({ inactif: false, appels: 0 })).toBe('« Refuser la demande » reste actif')
+    expect(controlerLeRefusBloque({ inactif: true, appels: 1 })).toBe('1 refus envoyé(s) au serveur')
+    expect(controlerLeRefusBloque({ inactif: false, appels: 2 })).toBe('« Refuser la demande » reste actif ; 2 refus envoyé(s) au serveur')
+  })
+
+  it('un refus réussi : la carte partie, le message exact, près du titre', () => {
+    const ecole = 'Institut Horizon E2E'
+    const message = 'Demande de « Institut Horizon E2E » refusée.'
+
+    expect(controlerLeSucces({ partie: true, message, ecole, ecart: 120 })).toBeNull()
+    expect(controlerLeSucces({ partie: true, message: '', ecole, ecart: null })).toBe('aucun message de refus')
+    expect(controlerLeSucces({ partie: false, message, ecole, ecart: 120 })).toBe('la carte de « Institut Horizon E2E » est restée')
+    expect(controlerLeSucces({ partie: true, message, ecole, ecart: ECART_MAX_DU_TITRE + 1 })).toMatch(/loin du titre/)
+    expect(controlerLeSucces({ partie: true, message: 'Refusée.', ecole, ecart: 120 })).toMatch(/^message « Refusée\. »/)
+  })
+})
+
 describe('#779 — les captures', () => {
-  it('trois états, deux thèmes, deux tailles : des noms stables, les mêmes avant et après', () => {
-    expect(ETATS).toEqual(['liste', 'refus', 'lien'])
+  it('quatre états, deux thèmes, deux tailles : des noms stables, les mêmes avant et après', () => {
+    expect(ETATS).toEqual(['liste', 'refus', 'lien', 'refus_reussi'])
     expect(THEMES.map((t) => t.valeur)).toEqual(['light', 'dark'])
     expect(nomDeCapture('refus', 'sombre', 'telephone')).toBe('demandes/refus_sombre_telephone.png')
   })

@@ -1,4 +1,4 @@
-// #779 — la page « Demandes d'ouverture » au rendu : les parties PURES du parcours (testées dans
+// #779 et #780 — la page « Demandes d'ouverture » au rendu : les parties PURES du parcours (testées dans
 // tests/unit/e2eDemandes779.test.js). Le parcours lui-même est parcours-demandes.mjs.
 
 /** Les deux thèmes de l'application : `data-theme` sur <html>, et la classe `dark` pour Tailwind (useTheme.js). */
@@ -7,12 +7,16 @@ export const THEMES = Object.freeze([
   Object.freeze({ nom: 'sombre', valeur: 'dark' }),
 ])
 
-/** Les états capturés, dans l'ordre du parcours : avant et après portent les mêmes noms. */
-export const ETATS = Object.freeze(['liste', 'refus', 'lien'])
+/**
+ * Les états capturés, dans l'ordre du parcours : avant et après portent les mêmes noms. `refus` : la fenêtre avec un
+ * motif trop court ; `refus_reussi` (#780) : la page après un refus, son message près du titre.
+ */
+export const ETATS = Object.freeze(['liste', 'refus', 'lien', 'refus_reussi'])
 
 /**
- * Deux demandes FICTIVES, déposées par l'API publique du serveur E2E. A reste en attente (la liste, la fenêtre de
- * refus) ; B est validée à l'écran (l'encadré du lien). Les adresses sont en `.test` : aucune n'existe.
+ * Deux demandes FICTIVES, déposées par l'API publique du serveur E2E. B est validée à l'écran (l'encadré du lien) ;
+ * A est refusée, d'abord avec un motif trop court (rien ne part), puis avec un motif valide (#780). Les adresses sont
+ * en `.test` : aucune n'existe.
  */
 export const DEMANDES = Object.freeze({
   A: Object.freeze({
@@ -52,8 +56,46 @@ export function controlerLaCapture(nom, visibles) {
 /** Le fil d'Ariane attendu sur la page, tiré des titres de routes (#779). */
 export const FIL_ATTENDU = Object.freeze(['Accueil', "Demandes d'ouverture"])
 
-/** Un motif trop court : le serveur le refuse (422, `min:10`), et la fenêtre doit le DIRE (#779, D3). */
+/** Un motif trop court (`min:10` au serveur) : #780 (R1), le bouton reste inactif et RIEN ne part. */
 export const MOTIF_TROP_COURT = 'Court'
+
+/** Un motif valide, pour le refus réussi. */
+export const MOTIF_VALIDE = 'Dossier incomplet : pièces justificatives manquantes (données fictives).'
+
+/** La règle du motif, affichée dans la fenêtre (#780, R1). */
+export const REGLE_AFFICHEE = '10 caractères au moins'
+
+/** L'écart maximal, en pixels, entre le haut du titre de la page et le message d'un refus réussi (#780, R3). */
+export const ECART_MAX_DU_TITRE = 300
+
+/**
+ * #780 (R1) : avec un motif trop court, « Refuser la demande » est inactif et un clic n'envoie AUCUN refus.
+ * @param {{ inactif: boolean, appels: number }} constat
+ * @returns {string|null} le défaut, ou null
+ */
+export function controlerLeRefusBloque({ inactif, appels }) {
+  const defauts = []
+  if (!inactif) defauts.push('« Refuser la demande » reste actif')
+  if (appels > 0) defauts.push(`${appels} refus envoyé(s) au serveur`)
+
+  return defauts.join(' ; ') || null
+}
+
+/**
+ * #780 (R3) : un refus réussi retire la carte et se dit près du titre, en nommant l'école.
+ * @param {{ partie: boolean, message: string, ecole: string, ecart: number|null }} constat `ecart` : du haut du titre
+ *   au haut du message, en pixels ; null si l'un manque
+ * @returns {string|null} le défaut, ou null
+ */
+export function controlerLeSucces({ partie, message, ecole, ecart }) {
+  const defauts = []
+  if (!partie) defauts.push(`la carte de « ${ecole} » est restée`)
+  const attendu = `Demande de « ${ecole} » refusée.`
+  if (message.trim() !== attendu) defauts.push(message.trim() ? `message « ${message.trim()} », attendu « ${attendu} »` : 'aucun message de refus')
+  else if (ecart === null || ecart < 0 || ecart > ECART_MAX_DU_TITRE) defauts.push(`message loin du titre (${ecart ?? '?'} px)`)
+
+  return defauts.join(' ; ') || null
+}
 
 /**
  * Vrai seulement pour une API LOCALE (le serveur de la CI E2E). L'outil dépose des demandes : il refuse de le faire
@@ -105,7 +147,7 @@ export function controlerLeTexte(texte) {
 export function resumeMarkdown(controles, captures) {
   const rouges = controles.filter((c) => c.verdict === 'ROUGE').length
   return [
-    `### #779 — page des demandes d'ouverture : ${controles.length - rouges} VERT, ${rouges} ROUGE`,
+    `### #779 et #780 — page des demandes d'ouverture : ${controles.length - rouges} VERT, ${rouges} ROUGE`,
     '',
     '| Contrôle | Verdict | Défaut |',
     '|---|---|---|',
