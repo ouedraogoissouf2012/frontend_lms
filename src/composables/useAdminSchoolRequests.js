@@ -8,6 +8,11 @@ export function useAdminSchoolRequests() {
   const error = ref('')
   const page = ref(1)
   const lastPage = ref(1)
+  // #779 : le nombre de demandes en attente, tel que le serveur le compte (`meta.total`). `null` quand il ne le dit
+  // pas et que la liste tient sur plusieurs pages : l'écran n'affiche alors aucun nombre, jamais un nombre deviné.
+  const total = ref(null)
+  // #779 (D3) : un refus raté se dit DANS la fenêtre du refus, pas dans le bandeau de la page, caché derrière elle.
+  const erreurRefus = ref('')
   const lienActivation = ref('')
   const messageValidation = ref('')
   // B1 (revue de #449) : le lien n'existe qu'APRÈS l'attente. Une validation EN VOL bloque
@@ -50,6 +55,7 @@ export function useAdminSchoolRequests() {
       demandes.value = extractList(response)
       page.value = response.meta?.current_page ?? cible
       lastPage.value = response.meta?.last_page ?? 1
+      total.value = compterLesDemandes(response.meta, demandes.value.length)
       return true
     } catch (err) {
       error.value = err.userMessage || 'Impossible de charger les demandes.'
@@ -58,6 +64,16 @@ export function useAdminSchoolRequests() {
     } finally {
       loading.value = false
     }
+  }
+
+  /** Une demande tranchée quitte la liste : le compte suit, sans relire le serveur. */
+  function retirer(id) {
+    demandes.value = demandes.value.filter((d) => d.id !== id)
+    if (typeof total.value === 'number') total.value = Math.max(0, total.value - 1)
+  }
+
+  function effacerErreurRefus() {
+    erreurRefus.value = ''
   }
 
   function fermerLien() {
@@ -77,7 +93,7 @@ export function useAdminSchoolRequests() {
       const response = await schoolRequestsService.validate(id, slug)
       lienActivation.value = response.data?.activation_url || ''
       messageValidation.value = 'École ouverte. Transmettez le lien : il ne sera plus affiché.'
-      demandes.value = demandes.value.filter((d) => d.id !== id)
+      retirer(id)
       return true
     } catch (err) {
       error.value = err.userMessage || 'La validation a échoué.'
@@ -91,13 +107,13 @@ export function useAdminSchoolRequests() {
   async function refuser(id, motif) {
     if (!peutRefuser(id)) return false
     occuper(id)
-    error.value = ''
+    erreurRefus.value = ''
     try {
       await schoolRequestsService.refuse(id, motif)
-      demandes.value = demandes.value.filter((d) => d.id !== id)
+      retirer(id)
       return true
     } catch (err) {
-      error.value = err.userMessage || 'Le refus a échoué.'
+      erreurRefus.value = err.userMessage || 'Le refus a échoué.'
       return false
     } finally {
       liberer(id)
@@ -110,6 +126,8 @@ export function useAdminSchoolRequests() {
     error,
     page,
     lastPage,
+    total,
+    erreurRefus,
     estOccupee,
     peutValider,
     peutRefuser,
@@ -119,6 +137,17 @@ export function useAdminSchoolRequests() {
     load,
     valider,
     refuser,
+    effacerErreurRefus,
     fermerLien,
   }
+}
+
+/**
+ * Le nombre total de demandes : celui du serveur s'il le donne ; sinon la longueur de la liste, seulement quand elle
+ * tient sur une page (elle est alors complète) ; sinon `null`.
+ */
+function compterLesDemandes(meta, longueur) {
+  if (Number.isInteger(meta?.total)) return meta.total
+
+  return (meta?.last_page ?? 1) <= 1 ? longueur : null
 }
