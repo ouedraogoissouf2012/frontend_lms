@@ -8,7 +8,7 @@
     </div>
 
     <!-- Formulaire -->
-    <form class="max-w-md" @submit.prevent="handleLogin">
+    <form @submit.prevent="handleLogin">
       <FormGrid :colonnes="2">
         <!-- Username -->
         <div>
