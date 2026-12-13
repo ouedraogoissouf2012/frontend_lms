@@ -216,11 +216,18 @@ export function controlerLesFormulaires(fichiersVue, lire, existe) {
   const ctx = porteursDeFormulaire(composants)
 
   const feuille = (fichier, source, ligneDebut) => reglesDeLaFeuille({ fichier, source, ligneDebut, lire, existe })
+  // Un `<style src="…">` a un contenu VIDE : ses règles sont dans la feuille qu'il désigne. La lire, sinon rien n'est jugé.
+  const reglesDuBloc = (c, bloc) => {
+    if (!bloc.src) return feuille(c.fichier, bloc.content, bloc.loc.start.line)
+    const chemin = cheminImporte(c.fichier, bloc.src)
+    if (!chemin) throw new Error(`${c.fichier} : <style src="${bloc.src}"> hors du dépôt, illisible`)
+    return feuille(feuilleImportee(c.fichier, chemin, existe), lire(chemin), 1)
+  }
   // Règles qui s'appliquent partout : feuilles globales, blocs non scopés, et sélecteurs :deep des parents.
   const globales = FEUILLES_GLOBALES.flatMap((f) => feuille(f, lire(f), 1))
   for (const c of composants.values()) {
     for (const bloc of c.styles) {
-      const regles = feuille(c.fichier, bloc.content, bloc.loc.start.line)
+      const regles = reglesDuBloc(c, bloc)
       if (!bloc.scoped) globales.push(...regles)
       else globales.push(...regles.filter((r) => r.selecteurs.some((s) => sansEnveloppeVue(s) !== s)))
     }
@@ -236,7 +243,7 @@ export function controlerLesFormulaires(fichiersVue, lire, existe) {
     }
     if (!soumis.length) continue
     const propres = [
-      ...c.styles.flatMap((b) => feuille(c.fichier, b.content, b.loc.start.line)),
+      ...c.styles.flatMap((b) => reglesDuBloc(c, b)),
       ...c.feuilles.map((f) => feuilleImportee(c.fichier, f, existe)).flatMap((f) => feuille(f, lire(f), 1)),
     ]
     const regles = [...propres, ...globales]

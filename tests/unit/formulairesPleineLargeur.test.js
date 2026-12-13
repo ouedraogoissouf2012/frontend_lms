@@ -68,6 +68,14 @@ describe('#778 — la garde attrape une borne', () => {
     ])
   })
 
+  it('une borne de la feuille d’un <style src> (le bloc est vide : la règle est dans la feuille désignée)', () => {
+    const v = depot({
+      'src/views/tailles.css': '.f { max-width: 30rem; }\n',
+      'src/views/A.vue': `${FORMULAIRE}<style scoped src="./tailles.css"></style>\n`,
+    })()
+    expect(v).toEqual([expect.objectContaining({ fichier: 'src/views/A.vue', detail: expect.stringContaining('max-width: 30rem (src/views/tailles.css:1)') })])
+  })
+
   it('la borne d’une ENVELOPPE qui reçoit le formulaire par sa fente (gabarit, mise en page, modale à fente)', () => {
     const v = depot({
       'src/components/ui/Modal.vue': MODALE,
@@ -129,6 +137,10 @@ describe('#778 — la garde ne crie pas', () => {
 })
 
 describe('#778 — la garde refuse ce qu’elle ne sait pas lire (fail-closed)', () => {
+  it('un <style src> dont la feuille est absente', () => {
+    expect(depot({ 'src/views/A.vue': `${FORMULAIRE}<style scoped src="./absente.css"></style>\n` })).toThrow(/introuvable/)
+  })
+
   it('un import de feuille introuvable', () => {
     expect(depot({ 'src/views/A.vue': `${FORMULAIRE}<style scoped lang="scss">\n@use './absent';\n</style>\n` })).toThrow(/introuvable/)
   })
