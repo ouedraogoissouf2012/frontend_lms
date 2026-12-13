@@ -1,11 +1,14 @@
 <template>
   <component :is="variante === 'publique' ? 'div' : 'section'" class="form-page" :class="`form-page--${variante}`">
+    <!-- La fente `chapeau` se lit entre le titre et le sous-titre (p. ex. « Votre compte enseignant à l'école X »). -->
     <header v-if="variante === 'publique'" class="form-page__bandeau">
       <h1 v-if="titre" class="form-page__titre">{{ titre }}</h1>
+      <div v-if="$slots.chapeau" class="form-page__chapeau"><slot name="chapeau" /></div>
       <p v-if="sousTitre" class="form-page__sous-titre">{{ sousTitre }}</p>
     </header>
-    <header v-else-if="titre || sousTitre" class="form-page__entete">
+    <header v-else-if="titre || sousTitre || $slots.chapeau" class="form-page__entete">
       <h1 v-if="titre" class="form-page__titre">{{ titre }}</h1>
+      <div v-if="$slots.chapeau" class="form-page__chapeau"><slot name="chapeau" /></div>
       <p v-if="sousTitre" class="form-page__sous-titre">{{ sousTitre }}</p>
     </header>
 
@@ -69,6 +72,11 @@ defineProps({
 .form-page__sous-titre {
   margin: 0;
   color: var(--text-secondary);
+}
+
+/* Le chapeau prend la couleur de son en-tête (blanc dans le bandeau) ; ses paragraphes n'ajoutent aucune marge. */
+.form-page__chapeau :slotted(p) {
+  margin: 0;
 }
 
 .form-page__corps {

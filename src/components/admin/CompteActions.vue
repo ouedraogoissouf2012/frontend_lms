@@ -28,9 +28,10 @@
 
 <script setup>
 /**
- * Les actions sur un compte de l'annuaire (#656, lot b) : modifier, désactiver, définir le mot de passe. Chacune n'est
- * offerte que si le serveur l'accepterait (`gestionDeCompte`, miroir de `GestionDeCompte::admet` et de
- * `DefinirLeMotDePasseRequest`) ; rien n'est rendu sinon (ligne sans id local, soi-même, rang égal).
+ * Les actions sur un compte de l'annuaire (#656, lot b) : modifier, désactiver, définir le mot de passe et, pour un
+ * compte qui attend son activation, renvoyer le lien (#788). Chacune n'est offerte que si le serveur l'accepterait
+ * (`gestionDeCompte`, miroir de `GestionDeCompte::admet`, de `DefinirLeMotDePasseRequest` et de
+ * `RenvoyerLeLienDActivationRequest`) ; rien n'est rendu sinon (ligne sans id local, soi-même, rang égal).
  *
  * Émet `fait` (`{ acte }`) sur un succès et `incertain` quand l'acte a pu se faire sans réponse lisible : l'écran
  * décide de relire sa liste.
@@ -41,6 +42,7 @@ import { peutGerer, peutDefinirMotDePasse } from '@/utils/gestionDeCompte'
 import CompteModification from '@/components/admin/CompteModification.vue'
 import CompteDesactivation from '@/components/admin/CompteDesactivation.vue'
 import CompteMotDePasse from '@/components/admin/CompteMotDePasse.vue'
+import CompteRenvoiDuLien from '@/components/admin/CompteRenvoiDuLien.vue'
 
 const props = defineProps({ ligne: { type: Object, default: null } })
 defineEmits(['fait', 'incertain'])
@@ -52,6 +54,10 @@ const offertes = computed(() => {
   const acteur = auth.user
   if (!props.ligne || !peutGerer(acteur, props.ligne)) return []
   return [
+    // #788 : `true` seulement — un statut non mesuré (`null`) n'offre pas l'acte.
+    ...(props.ligne.activation_en_attente === true
+      ? [{ cle: 'renvoyer-lien', libelle: 'Renvoyer le lien d\'activation', composant: CompteRenvoiDuLien }]
+      : []),
     { cle: 'modifier', libelle: 'Modifier', composant: CompteModification },
     { cle: 'desactiver', libelle: 'Désactiver', composant: CompteDesactivation },
     ...(peutDefinirMotDePasse(acteur, props.ligne, auth.peutInscrireLocalement)

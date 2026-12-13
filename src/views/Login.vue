@@ -63,6 +63,13 @@
         </button>
       </div>
     </form>
+    <!--
+      #788 (lms#1883) : un compte créé par l'école s'active par le lien reçu par courriel. La connexion d'un compte en
+      attente reçoit le même refus qu'une adresse inconnue (rien ne révèle qu'il attend) : c'est ici qu'on le dit.
+    -->
+    <p class="text-center text-gray-600" data-test="premiere-connexion">
+      Première connexion ? Utilisez le lien reçu par courriel, ou « Mot de passe oublié » pour en recevoir un nouveau.
+    </p>
     <p class="text-center">
       <router-link to="/forgot-password" class="text-primary-600">Mot de passe oublié</router-link>
     </p>

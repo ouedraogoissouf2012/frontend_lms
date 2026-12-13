@@ -89,6 +89,23 @@ describe('#778 — FormPage', () => {
     expect(bandeau.element.compareDocumentPosition(w.find('.form-page__corps').element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('le chapeau se lit entre le titre et le sous-titre, dans le bandeau comme dans l’en-tête (#788 : le compte visé)', () => {
+    for (const variante of ['publique', 'page']) {
+      const w = mount(FormPage, {
+        props: { variante, titre: 'Choisir un mot de passe', sousTitre: 'Ce lien ne sert qu’une fois.' },
+        slots: { chapeau: '<p data-test="apercu">Votre compte enseignant.</p>', default: '<form />' },
+      })
+      const enTete = w.find('header')
+      expect(enTete.findAll('h1, .form-page__chapeau, .form-page__sous-titre').map((n) => n.text()))
+        .toEqual(['Choisir un mot de passe', 'Votre compte enseignant.', 'Ce lien ne sert qu’une fois.'])
+    }
+  })
+
+  it('sans chapeau : aucun conteneur vide ; un chapeau seul suffit à faire paraître l’en-tête', () => {
+    expect(mount(FormPage, { props: { titre: 'T' } }).find('.form-page__chapeau').exists()).toBe(false)
+    expect(mount(FormPage, { slots: { chapeau: '<p>Seul</p>' } }).find('.form-page__entete .form-page__chapeau').text()).toBe('Seul')
+  })
+
   it('refuse une variante inconnue', () => {
     const { validator } = FormPage.props.variante
     expect(validator('page') && validator('publique')).toBe(true)

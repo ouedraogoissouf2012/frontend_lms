@@ -116,6 +116,8 @@ export const endpoints = {
     compte: (id) => `/users/${id}`,
     // #656 (b) : définir le mot de passe d'un compte (lms#1275), admin d'une école autonome.
     motDePasse: (id) => `/users/${id}/password`,
+    // #788 : renvoyer le lien d'activation d'un compte en attente (lms#1883) ; l'ancien lien cesse de valoir.
+    lienDActivation: (id) => `/users/${id}/activation-link`,
     statistics: '/admin/statistics',
     institutions: {
       list: '/admin/institutions',
@@ -171,6 +173,8 @@ export const endpoints = {
 
   schoolRequests: '/school-requests',
   activation: '/activation',
+  // #788 : l'école et le rôle du compte qu'un lien ouvre (lms#1883). Le jeton part dans le CORPS, jamais dans l'URL.
+  activationApercu: '/activation/apercu',
   programs: '/programs',
   trainingSessions: '/training-sessions',
   // L'école locale : catalogue et inscription (endpointsEcoleLocale.js, sortis pour la garde de taille).

@@ -16,6 +16,7 @@
             <i v-if="sortField === 'role'" :class="sortAsc ? 'fa fa-sort-up' : 'fa fa-sort-down'"></i>
           </th>
           <th>Classe</th>
+          <th>Statut</th>
           <th>Actions</th>
         </tr>
       </thead>
@@ -34,6 +35,7 @@
             <span class="role-badge" :class="'role-' + user.role">{{ getRoleLabel(user.role) }}</span>
           </td>
           <td class="user-classe">{{ user.classe_nom || '-' }}</td>
+          <td class="user-statut" data-test="statut-activation">{{ statutDActivation(user) }}</td>
           <td>
             <button class="action-btn" @click.stop="$emit('select', user)">
               <i class="fa fa-eye"></i>
@@ -83,6 +85,13 @@
  */
 import { getInitials } from '@/utils/formatters'
 import { getRoleLabel } from '@/utils/userRoles'
+
+/** #788 : le statut d'activation d'un compte ; « — » quand il n'est pas mesuré (jamais « Actif » par défaut). */
+const statutDActivation = (user) => {
+  if (user.activation_en_attente === true) return 'En attente d’activation'
+  if (user.activation_en_attente === false) return 'Actif'
+  return '—'
+}
 
 const currentPage = defineModel('currentPage', { type: Number, default: 1 })
 

@@ -1,13 +1,13 @@
-// Parcours fonctionnel du LIEN D'ACTIVATION MORT (#614) : un anonyme ouvre `/activation/{jeton}` avec un jeton qui
-// ne vaut plus, choisit un mot de passe et enregistre. Le serveur rend 410 (ActivationController : inconnu, consommé
-// ou périmé, la MÊME réponse) ; l'écran doit dire le texte neutre du front, proposer « Mot de passe oublié » et
-// retirer le formulaire. Deux jetons :
+// Parcours fonctionnel du LIEN D'ACTIVATION MORT (#614, #788) : un anonyme ouvre `/activation/{jeton}` avec un jeton
+// qui ne vaut plus. La page lit l'aperçu du lien dès l'ouverture (`POST /activation/apercu`, lms#1883) : le serveur
+// rend 410 (inconnu, consommé ou périmé, la MÊME réponse que l'activation). AVANT toute saisie, l'écran doit dire le
+// texte neutre du front, proposer « Mot de passe oublié » et retirer le formulaire. Deux jetons :
 //   - un jeton inconnu (fictif) : les deux écoles ;
 //   - le jeton DÉJÀ CONSOMMÉ par l'activation de l'admin d'école (e2e/ecole-lms.ps1, étape 3) : l'école LMS seule.
 //     L'école KLASSCI ne remet aucun lien d'activation : NON TESTÉ déclaré, jamais un vert inventé.
-import { ATTENTE, appel, bouton } from './gestes.mjs'
+import { ATTENTE, appel } from './gestes.mjs'
 
-export const DONNEES_ACTIVATION = Object.freeze({ jetonInconnu: 'e2e-614-jeton-inconnu', motDePasse: 'Lien-mort-614' })
+export const DONNEES_ACTIVATION = Object.freeze({ jetonInconnu: 'e2e-614-jeton-inconnu' })
 
 // Le texte du catalogue du front (src/constants/errorMessages.js, `gone`), recopié : l'outil est copié seul en CI.
 // Son égalité avec le catalogue est verrouillée par tests/unit/e2eParcoursActivation.test.js.
@@ -18,23 +18,21 @@ export const TEXTE_LIEN_MORT = 'Ce lien n\'est pas valide ou a expiré. Demandez
  * @param {{ statut: number, ecran: string, lienOublie: boolean, formulaire: boolean }} lecture
  */
 export function jugerLienMort({ statut, ecran, lienOublie, formulaire }, quoi) {
-  if (statut !== 410) return { confirme: false, ecart: `POST /activation rend HTTP ${statut}, 410 attendu` }
+  if (statut !== 410) return { confirme: false, ecart: `POST /activation/apercu rend HTTP ${statut}, 410 attendu` }
   if (!String(ecran).includes(TEXTE_LIEN_MORT)) return { confirme: false, ecart: 'l’écran n’affiche pas le texte neutre du lien mort' }
   if (!lienOublie) return { confirme: false, ecart: 'aucun lien vers « Mot de passe oublié » (/forgot-password) à l’écran' }
   if (formulaire) return { confirme: false, ecart: 'le formulaire reste affiché sous un lien mort' }
-  return { confirme: true, preuve: `${quoi} : HTTP 410, texte neutre du front, lien vers « Mot de passe oublié », formulaire retiré` }
+  return { confirme: true, preuve: `${quoi} : HTTP 410 dès l’ouverture, texte neutre du front, lien vers « Mot de passe oublié », formulaire retiré` }
 }
 
-/** Ouvre le lien et enregistre un mot de passe fictif ; range le statut de `POST /activation` dans `ctx.etat`. */
+/** Ouvre le lien, SANS rien saisir ; range le statut de l'aperçu (`POST /activation/apercu`) dans `ctx.etat`. */
 async function ouvrir(ctx, jeton, cle) {
   const page = ctx.pages.anonyme
+  // L'attente est posée AVANT la navigation : l'aperçu part au montage de la page.
+  const reponse = appel(page, 'POST', '/activation/apercu')
   await page.goto(`${ctx.base}/activation/${encodeURIComponent(jeton)}`, { waitUntil: 'domcontentloaded' })
-  await page.locator('#password').waitFor({ state: 'visible', timeout: ATTENTE })
-  await page.fill('#password', ctx.donnees.motDePasse)
-  await page.fill('#password_confirmation', ctx.donnees.motDePasse)
-  const reponse = appel(page, 'POST', '/activation')
-  await bouton(page, 'Enregistrer').click()
-  ctx.etat[cle] = { statut: (await reponse).status() }
+  // Aucune réponse dans le délai : `null`, que la relecture dit ROUGE (jamais une exception qui masquerait l'écart).
+  ctx.etat[cle] = { statut: (await reponse.catch(() => null))?.status() ?? null }
   // Le 410 est ATTENDU ici : il n'est pas un refus du produit, c'est la relecture qui le juge.
   return {}
 }

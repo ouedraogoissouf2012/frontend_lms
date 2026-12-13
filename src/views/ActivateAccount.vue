@@ -1,6 +1,11 @@
 <template>
   <!-- #778 : la page d'accès occupe toute la largeur (gabarit FormPage, variante publique). -->
   <FormPage variante="publique" titre="Choisir un mot de passe" sous-titre="Ce lien ne sert qu'une fois. Aucun mot de passe ne vous a été envoyé.">
+    <!-- #788 : à quel compte ce lien ouvre l'accès, lu sur l'aperçu du lien (lms#1883). Dans le bandeau, entre le titre
+         et la consigne : il en prend la couleur (un gris y serait illisible sur le bleu). -->
+    <template v-if="descriptionDuCompte" #chapeau>
+      <p data-test="apercu-compte">{{ descriptionDuCompte }}</p>
+    </template>
     <div
       v-if="compteCourant"
       class="bg-yellow-100 border border-yellow-400 text-yellow-800 px-4 py-3 rounded"
@@ -83,18 +88,29 @@
 <script setup>
 import FormGrid from '@/components/ui/FormGrid.vue'
 import FormPage from '@/components/ui/FormPage.vue'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { auth } from '@/services/api'
 import { getFullName } from '@/utils/formatters'
 import { useActivation } from '@/composables/useActivation'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
+import { getRoleDisplayName } from '@/constants/roles'
 
 const route = useRoute()
 const token = typeof route.params.token === 'string' ? route.params.token : ''
 const password = ref('')
 const passwordConfirmation = ref('')
-const { loading, error, notice, lienInvalide, submit } = useActivation()
+const { loading, error, notice, lienInvalide, apercu, lireLApercu, submit } = useActivation()
+
+/** « Votre compte enseignant à l'école X. » : le rôle et l'école que le lien ouvre ; rien tant que l'aperçu manque. */
+const descriptionDuCompte = computed(() => {
+  const role = apercu.value?.role ? getRoleDisplayName(apercu.value.role).toLowerCase() : ''
+  if (!role) return ''
+  return apercu.value.ecole ? `Votre compte ${role} à l'école ${apercu.value.ecole}.` : `Votre compte ${role}.`
+})
+
+// Le jeton part dans le CORPS de l'aperçu, jamais dans une URL d'API (lms#1883).
+onMounted(() => { if (token) lireLApercu(token) })
 // Incomplet (aucun jeton) ou mort (410) : le même texte, la même sortie, plus de formulaire (#614).
 const lienMort = computed(() => !token || lienInvalide.value)
 

@@ -68,6 +68,8 @@ export function useAdminUsers() {
   const auth = useAuthStore()
   const espace = computed(() => (auth.peutInscrireLocalement === true ? ESPACES.LOCAL : ESPACES.KLASSCI))
   const elevesLocaux = ref([])
+  // #788 : les comptes LMS (élèves, enseignants) de l'école autonome, pour le statut d'activation de leurs lignes.
+  const comptesLocaux = ref([])
   const elevesLocauxEchec = ref(false)
   const selectedUser = ref(null)
 
@@ -99,6 +101,7 @@ export function useAdminUsers() {
     enseignants: enseignants.value,
     administration: administration.value,
     elevesLocaux: elevesLocaux.value,
+    comptesLocaux: comptesLocaux.value,
     espace: espace.value,
   }))
 
@@ -173,7 +176,7 @@ export function useAdminUsers() {
     const generation = ++loadGeneration
 
     const local = espace.value === ESPACES.LOCAL
-    const [classesOutcome, enseignantsOutcome, administrationOutcome, elevesOutcome] = await Promise.allSettled([
+    const [classesOutcome, enseignantsOutcome, administrationOutcome, elevesOutcome, comptesEnsOutcome] = await Promise.allSettled([
       klassciService.getClasses(),
       // `with_details` : seule cette variante porte les matières, donc les classes.
       lmsTeachersService.getEnseignants(true),
@@ -181,6 +184,7 @@ export function useAdminUsers() {
       listAdministrationUsers(),
       // École KLASSCI : ses élèves sont tous au roster, rien à lire ici.
       local ? listComptesLocaux({ role: ROLES.ETUDIANT }) : Promise.resolve([]),
+      local ? listComptesLocaux({ role: ROLES.ENSEIGNANT }) : Promise.resolve([]),
     ])
     const loadedClasses = resolveRoot(classesOutcome, 'classes')
     const loadedEnseignants = resolveRoot(enseignantsOutcome, 'enseignants')
@@ -209,6 +213,8 @@ export function useAdminUsers() {
     const rosterComplet = loadedClasses !== null && ok === loadedClasses.length
     if (loadedEleves !== null) elevesLocaux.value = rosterComplet ? loadedEleves : []
     elevesLocauxEchec.value = loadedEleves === null
+    // Un statut non lu reste « — » : un échec ici n'efface rien d'autre (#788).
+    comptesLocaux.value = [...(loadedEleves ?? []), ...(comptesEnsOutcome.status === 'fulfilled' ? comptesEnsOutcome.value : [])]
     rosterForbidden.value = forbidden
 
     // Roster nominatif : on n'applique le résultat frais que s'il fait AUTORITÉ —
