@@ -32,7 +32,9 @@ async function ouvrir(page, gestes = []) {
     const libelle = geste.bouton ? `bouton « ${geste.bouton} »` : geste.selecteur
     const cible = geste.selecteur
       ? page.locator(geste.selecteur).first()
-      : page.getByRole('button', { name: new RegExp(`^\\s*${echapper(geste.bouton)}`) }).first()
+      // Le nom accessible peut commencer par le glyphe d'une icône (`<i class="fa fa-plus">` : un caractère privé du
+      // ::before) : tout ce qui n'est ni lettre ni chiffre est toléré en tête, jamais un autre mot.
+      : page.getByRole('button', { name: new RegExp(`^[^\\p{L}\\p{N}]*${echapper(geste.bouton)}`, 'u') }).first()
     const vu = await cible.waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false)
     if (!vu) return { echec: `geste d’ouverture introuvable : ${libelle}`, remarques }
     const refus = await cible.click({ timeout: 5000 }).then(() => null, (e) => e)
