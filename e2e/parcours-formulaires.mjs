@@ -22,18 +22,32 @@ mkdirSync(join(sortie, 'captures', 'formulaires'), { recursive: true })
 const emailDe = (compte) => (compte === 'supradmin' ? process.env.E2E_SUPRADMIN_EMAIL : jeu.comptes?.[compte])
 const echapper = (texte) => texte.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-/** Fait paraître le formulaire ; rend la raison d'un échec, ou null. */
+/**
+ * Fait paraître le formulaire. Rend `{ echec, remarques }` : `echec` est la raison d'un échec (ou null), `remarques`
+ * ce que le parcours a dû contourner — dit dans le rapport, jamais tu.
+ */
 async function ouvrir(page, gestes = []) {
+  const remarques = []
   for (const geste of gestes) {
+    const libelle = geste.bouton ? `bouton « ${geste.bouton} »` : geste.selecteur
     const cible = geste.selecteur
       ? page.locator(geste.selecteur).first()
       : page.getByRole('button', { name: new RegExp(`^\\s*${echapper(geste.bouton)}`) }).first()
     const vu = await cible.waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false)
-    if (!vu) return `geste d’ouverture introuvable : ${geste.bouton ? `bouton « ${geste.bouton} »` : geste.selecteur}`
-    await cible.click()
+    if (!vu) return { echec: `geste d’ouverture introuvable : ${libelle}`, remarques }
+    const refus = await cible.click({ timeout: 5000 }).then(() => null, (e) => e)
+    if (refus) {
+      // Au téléphone, un élément fixe (la barre de navigation du bas) peut couvrir le bouton : le clic réel est
+      // intercepté. La LARGEUR du formulaire reste mesurable — on l'ouvre par l'événement — et la gêne est rapportée.
+      // « <a class="nav-item">…</a> from <nav class="bottom-nav">…</nav> subtree intercepts » : le conteneur fait foi.
+      const message = String(refus.message)
+      const couvreur = /from <([a-z]+)[^>]*?class="([^"]+)"/.exec(message) ?? /<([a-z]+)[^>]*?class="([^"]+)"[^>]*>[^\n]*intercepts pointer events/.exec(message)
+      remarques.push(`${libelle} couvert${couvreur ? ` par ${couvreur[1]}.${couvreur[2].split(' ')[0]}` : ''} : ouvert par événement`)
+      await cible.dispatchEvent('click')
+    }
     await page.waitForTimeout(500)
   }
-  return null
+  return { echec: null, remarques }
 }
 
 /** Mesure un écran à une taille, avec sa capture. */
@@ -42,13 +56,18 @@ async function mesurerEcran(page, ecran, taille, chemin) {
   await page.goto(`${BASE}${chemin}`, { waitUntil: 'domcontentloaded' }).catch(() => {})
   await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
   await page.waitForTimeout(500)
-  const echec = await ouvrir(page, ecran.ouvrir)
+  const { echec, remarques } = await ouvrir(page, ecran.ouvrir)
+  const remarque = remarques.join(' ; ') || null
   const capture = nomDeCapture(ecran, taille)
   await page.screenshot({ path: join(sortie, 'captures', capture) }).catch(() => {})
-  if (echec) return ecran.facultatif ? { verdict: 'NON TESTÉ', defaut: `${echec} (${ecran.facultatif})`, capture } : { verdict: 'ROUGE', defaut: echec, capture }
+  if (echec) return ecran.facultatif ? { verdict: 'NON TESTÉ', defaut: `${echec} (${ecran.facultatif})`, remarque, capture } : { verdict: 'ROUGE', defaut: echec, remarque, capture }
   const mesures = await page.evaluate(mesurerLesFormulaires)
-  return { ...verdictDeMesure(ecran, mesures), parts: mesures.map((m) => m.part).join(' / ') || null, mesures, capture }
+  return { ...verdictDeMesure(ecran, mesures), parts: mesures.map((m) => m.part).join(' / ') || null, mesures, remarque, capture }
 }
+
+/** Un écran qui lève une erreur devient un ROUGE motivé : le rapport est toujours écrit, jamais un plantage muet. */
+const sansPlantage = (promesse) =>
+  promesse.catch((e) => ({ verdict: 'ROUGE', defaut: `erreur du parcours : ${String(e?.message ?? e).split('\n')[0].slice(0, 200)}` }))
 
 const navigateur = await chromium.launch()
 const resultats = []
@@ -61,7 +80,9 @@ for (const compte of comptes) {
   let refus = null
   if (compte !== 'public') {
     const email = emailDe(compte)
-    const { connecte, alerte } = email ? await connecter(page, BASE, email, MOT_DE_PASSE) : { connecte: false, alerte: 'compte absent du jeu' }
+    const { connecte, alerte } = email
+      ? await connecter(page, BASE, email, MOT_DE_PASSE).catch((e) => ({ connecte: false, alerte: String(e?.message ?? e).split('\n')[0] }))
+      : { connecte: false, alerte: 'compte absent du jeu' }
     if (!connecte) refus = `connexion de « ${compte} » impossible : ${alerte || 'aucun message'}`
   }
   for (const ecran of ecrans) {
@@ -71,7 +92,7 @@ for (const compte of comptes) {
       if (refus) { resultats.push({ ...cas, verdict: 'ROUGE', defaut: refus }); continue }
       const chemin = cheminConcret(ecran, jeu)
       if (!chemin) { resultats.push({ ...cas, verdict: 'ROUGE', defaut: 'donnée du jeu manquante pour ce chemin' }); continue }
-      resultats.push({ ...cas, ...(await mesurerEcran(page, ecran, taille, chemin)) })
+      resultats.push({ ...cas, ...(await sansPlantage(mesurerEcran(page, ecran, taille, chemin))) })
     }
   }
   await contexte.close()

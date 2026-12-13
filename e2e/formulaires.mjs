@@ -121,7 +121,9 @@ export function verdictDeMesure(ecran, mesures) {
 /** Le résumé Markdown : une ligne par écran et par taille. */
 export function resumeMarkdown(resultats) {
   const compte = (v) => resultats.filter((r) => r.verdict === v).length
-  const lignes = resultats.map((r) => `| ${r.ecran} | ${r.taille} | ${r.verdict} | ${r.parts ?? '—'} | ${r.defaut ?? ''} | ${r.capture ?? '—'} |`)
+  // Une remarque (un geste contourné, p. ex. un bouton couvert au téléphone) est dite à côté du défaut, jamais tue.
+  const defaut = (r) => [r.defaut, r.remarque && `remarque : ${r.remarque}`].filter(Boolean).join(' — ')
+  const lignes = resultats.map((r) => `| ${r.ecran} | ${r.taille} | ${r.verdict} | ${r.parts ?? '—'} | ${defaut(r)} | ${r.capture ?? '—'} |`)
   return [
     `### #778 — largeur des formulaires au rendu : ${compte('VERT')} VERT, ${compte('ROUGE')} ROUGE, ${compte('NON TESTÉ')} NON TESTÉ`,
     '',

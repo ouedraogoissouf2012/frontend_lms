@@ -70,4 +70,11 @@ describe('#778 — verdict d’une mesure', () => {
     expect(md).toContain('1 VERT, 0 ROUGE, 1 NON TESTÉ')
     expect(md.split('\n').filter((l) => l.startsWith('| connexion') || l.startsWith('| activation'))).toHaveLength(2)
   })
+
+  it('un geste contourné (bouton couvert au téléphone) est dit dans le résumé, même quand l’écran est VERT', () => {
+    const md = resumeMarkdown([
+      { ecran: 'enseignant-forum', taille: 'telephone', verdict: 'VERT', parts: '100', remarque: 'bouton « Nouvelle discussion » couvert par nav.bottom-nav : ouvert par événement' },
+    ])
+    expect(md).toContain('remarque : bouton « Nouvelle discussion » couvert par nav.bottom-nav : ouvert par événement')
+  })
 })
