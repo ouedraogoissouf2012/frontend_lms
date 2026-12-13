@@ -1,0 +1,84 @@
+/**
+ * #779 — les parties pures du parcours E2E de la page des demandes d'ouverture (e2e/demandes.mjs), et sa place dans
+ * la CI. Le parcours dépose des demandes : la garde `apiLocale` l'empêche de le faire ailleurs que sur le serveur de
+ * la CI E2E.
+ */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { DEMANDES, ETATS, FIL_ATTENDU, THEMES, apiLocale, controlerLeFil, controlerLeTexte, nomDeCapture, resumeMarkdown } from '../../e2e/demandes.mjs'
+
+describe('#779 — le parcours ne dépose des demandes que sur l’API locale de la CI', () => {
+  it.each(['http://127.0.0.1:8000/api', 'http://localhost:8000/api', 'http://[::1]:8000/api'])('accepte %s', (api) => {
+    expect(apiLocale(api)).toBe(true)
+  })
+
+  it.each([
+    'https://apilms.klassci.com/api',
+    'http://apilms.klassci.com/api',
+    'https://127.0.0.1:8000/api',
+    'http://127.0.0.1.example.com/api',
+    'pas une adresse',
+    '',
+  ])('refuse %s', (api) => {
+    expect(apiLocale(api)).toBe(false)
+  })
+
+  it('les demandes déposées sont fictives (adresses en .test)', () => {
+    for (const d of Object.values(DEMANDES)) expect(d.email_demandeur).toMatch(/@e2e\.test$/)
+  })
+})
+
+describe('#779 — les contrôles de l’écran', () => {
+  it('le fil attendu passe ; l’ancien fil tiré de l’adresse rougit', () => {
+    expect(controlerLeFil([' Accueil ', "Demandes d'ouverture"])).toBeNull()
+    expect(controlerLeFil(['Admin', 'School-requests'])).toBe(
+      `fil d’Ariane « Admin / School-requests », attendu « ${FIL_ATTENDU.join(' / ')} »`,
+    )
+    expect(controlerLeFil([])).toContain('(vide)')
+  })
+
+  it('une date technique ou le jargon « slug » / « souhait » rougissent ; un texte lisible passe', () => {
+    expect(controlerLeTexte('Reçue le 12 décembre 2026 à 15 h 34 — Identifiant de l’école')).toEqual([])
+    expect(controlerLeTexte('2026-12-12T15:34:07.000000Z · souhait : ecole-test')).toEqual([
+      'date technique affichée : 2026-12-12T15:34:07.000000Z',
+      'jargon affiché : « souhait »',
+    ])
+    expect(controlerLeTexte("Slug à l'ouverture")).toEqual(['jargon affiché : « Slug »'])
+  })
+})
+
+describe('#779 — les captures', () => {
+  it('trois états, deux thèmes, deux tailles : des noms stables, les mêmes avant et après', () => {
+    expect(ETATS).toEqual(['liste', 'refus', 'lien'])
+    expect(THEMES.map((t) => t.valeur)).toEqual(['light', 'dark'])
+    expect(nomDeCapture('refus', 'sombre', 'telephone')).toBe('demandes/refus_sombre_telephone.png')
+  })
+
+  it('le résumé compte les verts et les rouges, et liste les captures', () => {
+    const md = resumeMarkdown(
+      [{ controle: 'a', verdict: 'VERT', defaut: null }, { controle: 'b', verdict: 'ROUGE', defaut: 'non' }],
+      ['demandes/liste_clair_grand.png'],
+    )
+
+    expect(md).toContain('1 VERT, 1 ROUGE')
+    expect(md).toContain('| b | ROUGE | non |')
+    expect(md).toContain('demandes/liste_clair_grand.png')
+  })
+})
+
+describe('#779 — la CI joue le parcours et publie ses sorties', () => {
+  const workflow = readFileSync(resolve(__dirname, '../../.github/workflows/e2e.yml'), 'utf8')
+
+  it('le parcours est joué contre l’API locale, même si un parcours précédent a rougi', () => {
+    const etape = workflow.slice(workflow.indexOf("- name: Demandes d'ouverture (#779"))
+    expect(etape).toMatch(/^- name: Demandes d'ouverture \(#779[^\n]*\n\s+if: \$\{\{ !cancelled\(\) \}\}/)
+    expect(etape).toContain('parcours-demandes.mjs" http://127.0.0.1:8000/api "$PWD/sortie"')
+  })
+
+  it('le résumé et l’artefact portent les sorties du parcours', () => {
+    expect(workflow).toContain('cat sortie/demandes.md')
+    expect(workflow).toContain('sortie/demandes.json')
+    expect(workflow).toContain('sortie/demandes.md')
+  })
+})
