@@ -28,7 +28,7 @@ export const academicRoutes = [
     path: '/classes/:id',
     name: 'classe-details',
     component: () => import('@/views/classes/ClasseDetails.vue'),
-    meta: { requiresAuth: true, roles: AUTHENTICATED_ROLES }
+    meta: { requiresAuth: true, roles: AUTHENTICATED_ROLES, title: 'Classe' }
   },
   // Meme vue, meme audience — mais l'identifiant est LOCAL (#760).
   //
@@ -42,7 +42,7 @@ export const academicRoutes = [
     path: '/classes/local/:id',
     name: 'classe-details-local',
     component: () => import('@/views/classes/ClasseDetails.vue'),
-    meta: { requiresAuth: true, roles: AUTHENTICATED_ROLES }
+    meta: { requiresAuth: true, roles: AUTHENTICATED_ROLES, title: 'Classe' }
   },
   // Séances - Détails avec visioconférence
   {
@@ -57,7 +57,7 @@ export const academicRoutes = [
     path: '/seances/:id',
     name: 'seance-details',
     component: () => import('@/views/seances/SeanceDetails.vue'),
-    meta: { requiresAuth: true, roles: AUTHENTICATED_ROLES }
+    meta: { requiresAuth: true, roles: AUTHENTICATED_ROLES, title: 'Séance' }
   },
   // Historique des séances avec présences
   // Preuve : navigation.js:86 → [enseignant, coordinateur, admin] UNIQUEMENT,
@@ -68,7 +68,7 @@ export const academicRoutes = [
     path: '/attendance/seances',
     name: 'seance-attendance-history',
     component: () => import('@/views/attendance/SeanceAttendanceHistory.vue'),
-    meta: { requiresAuth: true, roles: STAFF_ROLES }
+    meta: { requiresAuth: true, roles: STAFF_ROLES, title: 'Historique' }
   },
   // Preuve : même vue, poussée par TeacherSchedule.vue:112,132,137 (enseignant)
   // et useSeanceManagement.js:148 (coordinateur). Même périmètre que la liste.
@@ -76,7 +76,7 @@ export const academicRoutes = [
     path: '/attendance/seances/:seanceId',
     name: 'seance-attendance-detail',
     component: () => import('@/views/attendance/SeanceAttendanceHistory.vue'),
-    meta: { requiresAuth: true, roles: STAFF_ROLES }
+    meta: { requiresAuth: true, roles: STAFF_ROLES, title: 'Historique des Séances' }
   },
   // Coordinateur - Gestion des évaluations
   {
@@ -84,6 +84,7 @@ export const academicRoutes = [
     name: 'coordinator-evaluations',
     component: () => import('@/views/coordinateur/CoordinatorEvaluations.vue'),
     meta: {
+      title: 'Évaluations',
       requiresAuth: true,
       roles: ['coordinateur', 'superAdmin']
     }
@@ -95,6 +96,7 @@ export const academicRoutes = [
     name: 'seance-management',
     component: () => import('@/views/coordinateur/SeanceManagement.vue'),
     meta: {
+      title: 'Séances & Visio',
       requiresAuth: true,
       roles: ['coordinateur', 'superAdmin']
     }
@@ -122,6 +124,6 @@ export const academicRoutes = [
     path: '/calendrier',
     name: 'calendrier-de-l-annee',
     component: () => import('@/views/shared/CalendrierDeLAnnee.vue'),
-    meta: { requiresAuth: true, roles: AUTHENTICATED_ROLES }
+    meta: { requiresAuth: true, roles: AUTHENTICATED_ROLES, title: 'Calendrier de l’année' }
   }
 ]

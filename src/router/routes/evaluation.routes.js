@@ -6,6 +6,7 @@ export const evaluationRoutes = [
     name: 'TeacherEvaluations',
     component: () => import('@/views/evaluations/TeacherEvaluations.vue'),
     meta: {
+      title: 'Évaluations',
       requiresAuth: true,
       roles: ['enseignant', 'teacher']
     }
@@ -19,6 +20,7 @@ export const evaluationRoutes = [
     name: 'CreateQuestions',
     component: () => import('@/views/evaluations/CreateQuestions.vue'),
     meta: {
+      title: 'Créer les questions QCM',
       requiresAuth: true,
       roles: ['enseignant', 'teacher']
     }
@@ -28,6 +30,7 @@ export const evaluationRoutes = [
     name: 'EditQuestions',
     component: () => import('@/views/evaluations/CreateQuestions.vue'),
     meta: {
+      title: 'Modifier les questions QCM',
       requiresAuth: true,
       roles: ['enseignant', 'teacher']
     }
@@ -42,6 +45,7 @@ export const evaluationRoutes = [
     name: 'TakeEvaluation',
     component: () => import('@/views/evaluations/TakeEvaluation.vue'),
     meta: {
+      title: 'Évaluation',
       requiresAuth: true,
       roles: ['etudiant']
     }
@@ -51,6 +55,7 @@ export const evaluationRoutes = [
     name: 'EvaluationResults',
     component: () => import('@/views/evaluations/EvaluationResults.vue'),
     meta: {
+      title: 'Résultats',
       requiresAuth: true,
       roles: ['etudiant']
     }
@@ -60,6 +65,7 @@ export const evaluationRoutes = [
     name: 'PreviewEvaluation',
     component: () => import('@/views/evaluations/PreviewEvaluation.vue'),
     meta: {
+      title: 'Aperçu de l\'évaluation',
       requiresAuth: true,
       roles: ['enseignant']
     }
@@ -70,6 +76,7 @@ export const evaluationRoutes = [
     name: 'CoordinatorPreviewEvaluation',
     component: () => import('@/views/evaluations/PreviewEvaluation.vue'),
     meta: {
+      title: 'Aperçu de l\'évaluation',
       requiresAuth: true,
       roles: ['coordinateur', 'superAdmin']
     }

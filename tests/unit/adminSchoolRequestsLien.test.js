@@ -53,6 +53,14 @@ async function monter({ lastPage = 1 } = {}) {
 const boutons = (w, texte) => w.findAll('button').filter((b) => b.text() === texte)
 const carte = (w, id) => w.findAll('article.demande').find((a) => a.find('h2').text() === `Ecole ${id}`)
 const bouton = (w, id, texte) => carte(w, id).findAll('button').find((b) => b.text() === texte)
+/** #779 : « Refuser » ouvre une fenêtre qui demande le motif ; « Refuser la demande » l'envoie. */
+async function refuserParLaFenetre(w, id, motif = 'Dossier incomplet pour ouvrir.') {
+  await bouton(w, id, 'Refuser').trigger('click')
+  await flushPromises()
+  await w.find('textarea').setValue(motif)
+  await boutons(w, 'Refuser la demande')[0].trigger('click')
+  await flushPromises()
+}
 async function validerA(w) {
   validate.mockResolvedValueOnce(valide())
   await bouton(w, 1, 'Valider').trigger('click')
@@ -191,8 +199,7 @@ describe('accessibilité et focus (D17 : A3, A4, N2, C3, R5)', () => {
     await flushPromises()
     expect(document.activeElement).toBe(w.find('h1').element)
     refuse.mockResolvedValueOnce({ success: true })
-    await bouton(w, 2, 'Refuser').trigger('click')
-    await flushPromises()
+    await refuserParLaFenetre(w, 2)
     expect(document.activeElement).toBe(w.find('h1').element)
     w.unmount()
   })
@@ -201,8 +208,7 @@ describe('accessibilité et focus (D17 : A3, A4, N2, C3, R5)', () => {
     const w = await monter()
     const d = differe()
     refuse.mockReturnValueOnce(d.promesse)
-    await bouton(w, 1, 'Refuser').trigger('click')
-    await flushPromises()
+    await refuserParLaFenetre(w, 1)
     for (const b of [bouton(w, 1, 'Valider'), bouton(w, 1, 'Refuser')]) {
       expect(b.attributes('aria-disabled')).toBe('true')
       expect(b.attributes('disabled')).toBeUndefined()

@@ -190,7 +190,8 @@ describe('#632 — l’écran s’appelle « Classes et codes d’inscription »
     expect(NAV_SECTIONS.find((i) => i.to === '/admin/enrolment-codes').label).toBe("Classes et codes d'inscription")
     expect(source('src/composables/useMobileSidebar.js')).toContain("path: '/admin/enrolment-codes', icon: 'fa-key', label: \"Classes et codes d'inscription\"")
     expect(source('src/router/routes/admin.routes.js')).toContain("title: \"Classes et codes d'inscription\"")
-    expect(source('src/composables/useNavbar.js')).toContain("'enrolment-codes': \"Classes et codes d'inscription\"")
+    // #779 : le fil d'Ariane n'a plus de table de libellés ; il lit le titre de la route ci-dessus.
+    expect(source('src/composables/useNavbar.js')).toContain('filDAriane(route, router, auth.getUser())')
   })
 
   it('le titre de l’écran, et le formulaire relié à la liste', () => {

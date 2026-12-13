@@ -11,7 +11,7 @@ export const lessonRoutes = [
     path: '/dashboard',
     name: 'Dashboard',
     component: () => import('@/views/Dashboard.vue'),
-    meta: { requiresAuth: true }
+    meta: { requiresAuth: true, title: 'Tableau de bord' }
   },
   // Leçons - Étudiants
   // #26 : vue leçon unifiée. /lessons/:id et /student/lessons/:id pointent vers
@@ -22,6 +22,7 @@ export const lessonRoutes = [
     name: 'LessonView',
     component: () => import('@/views/student/StudentLessonView.vue'),
     meta: {
+      title: 'Leçon',
       requiresAuth: true,
       roles: ['etudiant', 'enseignant', 'teacher', 'coordinateur', 'superAdmin']
     }
@@ -41,6 +42,7 @@ export const lessonRoutes = [
     name: 'TeacherLessons',
     component: () => import('@/views/lessons/TeacherLessons.vue'),
     meta: {
+      title: 'Mes Leçons',
       requiresAuth: true,
       roles: ['enseignant', 'teacher']
     }

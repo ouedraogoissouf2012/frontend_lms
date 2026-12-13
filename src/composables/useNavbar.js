@@ -1,7 +1,8 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { auth } from '@/services/api'
-import { isStudent, isTeacher, isAdminScope, isSupradmin, getDashboardRoute } from '@/constants/roles'
+import { isStudent, isTeacher, isAdminScope } from '@/constants/roles'
+import { filDAriane } from '@/router/filDAriane'
 import { getInitials } from '@/utils/formatters'
 import { useNotifications } from '@/composables/useNotifications'
 import { toast } from '@/composables/useToast'
@@ -71,96 +72,10 @@ export function useNavbar() {
 
   const unreadCount = computed(() => notificationUnreadCount.value)
 
-  // Titre de page depuis route.meta ou défaut
-  const pageTitle = computed(() => route.meta.title || getDefaultTitle())
-
-  const getDefaultTitle = () => {
-    const path = route.path
-    if (path === '/') return 'Dashboard'
-
-    const titles = {
-      '/student/classes': 'Mes Cours',
-      '/student/evaluations': 'Mes Évaluations',
-      '/student/seances': 'Visioconférences',
-      '/student/notes': 'Mes Notes',
-      '/teacher/classes': 'Mes Classes',
-      '/teacher/lessons': 'Leçons',
-      '/teacher/seances': 'Séances',
-      '/teacher/evaluations': 'Évaluations',
-      '/teacher/stats': 'Statistiques',
-      '/profile': 'Mon Profil',
-      '/settings': 'Paramètres'
-    }
-
-    return titles[path] || 'LMS Platform'
-  }
-
-  // Fil d'Ariane (peut être enrichi via route meta)
-  const breadcrumbs = computed(() => {
-    const crumbs = []
-    const paths = route.path.split('/').filter(p => p)
-
-    if (paths.length === 0) return crumbs
-
-    let currentPath = ''
-    paths.forEach((segment, index) => {
-      currentPath += `/${segment}`
-      const isLast = index === paths.length - 1
-
-      // Ignore les IDs dans le fil d'Ariane
-      if (/^\d+$/.test(segment)) return
-
-      crumbs.push({
-        label: formatBreadcrumb(segment),
-        to: isLast ? null : normalizeBreadcrumbPath(currentPath)
-      })
-    })
-
-    return crumbs
-  })
-
-  const normalizeBreadcrumbPath = (path) => {
-    const aliases = {
-      '/admin': '/admin/dashboard',
-      '/admin/evaluations': '/admin/evaluations/results',
-      '/coordinateur': '/admin/dashboard',
-      '/teacher': '/teacher/dashboard',
-      '/student': '/student/dashboard',
-      '/attendance': '/attendance/seances',
-      '/classes': null,
-      '/matieres': null,
-      // front#664 : pas de page « Élèves » avant la PR 2 de front#664 ; le segment ne mène nulle part.
-      '/eleves': null
-    }
-
-    // Le tableau de bord d'école est fermé au supradmin (D126) : « Admin » mène à son espace.
-    const user = auth.getUser()
-    if (path === '/admin' && isSupradmin(user)) return getDashboardRoute(user)
-    if (Object.prototype.hasOwnProperty.call(aliases, path)) return aliases[path]
-    return path
-  }
-
-  const formatBreadcrumb = (segment) => {
-    const labels = {
-      'student': 'Étudiant',
-      'teacher': 'Enseignant',
-      'admin': 'Admin',
-      'classes': 'Classes',
-      'evaluations': 'Évaluations',
-      'lessons': 'Leçons',
-      'seances': 'Séances',
-      'notes': 'Notes',
-      'stats': 'Statistiques',
-      'profile': 'Profil',
-      'settings': 'Paramètres',
-      // #632 : le même nom que le menu et le titre de l'écran.
-      'enrolment-codes': "Classes et codes d'inscription",
-      // front#664
-      'eleves': 'Élèves'
-    }
-
-    return labels[segment] || segment.charAt(0).toUpperCase() + segment.slice(1)
-  }
+  // #779 : le titre ET le fil d'Ariane viennent du titre de la route, jamais de l'adresse. Toute route à composant
+  // porte un `meta.title` (verrouillé par tests/unit/filDAriane779.test.js) : aucun titre de repli à inventer.
+  const pageTitle = computed(() => route.meta.title || '')
+  const breadcrumbs = computed(() => filDAriane(route, router, auth.getUser()))
 
   const toggleUserMenu = () => {
     showUserMenu.value = !showUserMenu.value
