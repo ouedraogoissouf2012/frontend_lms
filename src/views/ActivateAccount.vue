@@ -2,6 +2,8 @@
   <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-500 to-primary-700">
     <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
       <h1 class="text-2xl font-bold text-primary-600 mb-2">Choisir un mot de passe</h1>
+      <!-- #788 : à quel compte ce lien ouvre l'accès, lu sur l'aperçu du lien (lms#1883). -->
+      <p v-if="descriptionDuCompte" class="text-gray-700 mb-2" data-test="apercu-compte">{{ descriptionDuCompte }}</p>
       <p class="text-gray-600 mb-6">
         Ce lien ne sert qu'une fois. Aucun mot de passe ne vous a été envoyé.
       </p>
@@ -83,18 +85,29 @@
 </template>
 
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { auth } from '@/services/api'
 import { getFullName } from '@/utils/formatters'
 import { useActivation } from '@/composables/useActivation'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
+import { getRoleDisplayName } from '@/constants/roles'
 
 const route = useRoute()
 const token = typeof route.params.token === 'string' ? route.params.token : ''
 const password = ref('')
 const passwordConfirmation = ref('')
-const { loading, error, notice, lienInvalide, submit } = useActivation()
+const { loading, error, notice, lienInvalide, apercu, lireLApercu, submit } = useActivation()
+
+/** « Votre compte enseignant à l'école X. » : le rôle et l'école que le lien ouvre ; rien tant que l'aperçu manque. */
+const descriptionDuCompte = computed(() => {
+  const role = apercu.value?.role ? getRoleDisplayName(apercu.value.role).toLowerCase() : ''
+  if (!role) return ''
+  return apercu.value.ecole ? `Votre compte ${role} à l'école ${apercu.value.ecole}.` : `Votre compte ${role}.`
+})
+
+// Le jeton part dans le CORPS de l'aperçu, jamais dans une URL d'API (lms#1883).
+onMounted(() => { if (token) lireLApercu(token) })
 // Incomplet (aucun jeton) ou mort (410) : le même texte, la même sortie, plus de formulaire (#614).
 const lienMort = computed(() => !token || lienInvalide.value)
 

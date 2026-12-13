@@ -40,7 +40,8 @@ vi.mock('vue-router', () => ({
   useRoute: () => ({ params: { token: 'jeton-de-test' } })
 }))
 // Le composable réel est conservé ; seul l'appel réseau est feint.
-vi.mock('@/services/activation', () => ({ activateAccount: vi.fn() }))
+// #788 : l'aperçu du lien, lu au montage, ne répond rien ici (testé dans activationApercu788.test.js).
+vi.mock('@/services/activation', () => ({ activateAccount: vi.fn(), apercuDActivation: vi.fn(() => new Promise(() => {})) }))
 
 import ActivateAccount from '@/views/ActivateAccount.vue'
 

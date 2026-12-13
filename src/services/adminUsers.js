@@ -82,15 +82,25 @@ export async function listComptesLocaux({ role }) {
 }
 
 /**
- * Crée un compte dans l'établissement de l'acteur (#648), `POST /users` (CreateUserRequest) : un mot de passe
- * INITIAL, confirmé ; le rôle est jugé par le serveur (strictement inférieur à celui de l'acteur).
- * @param {{ nom: string, courriel: string, role: string, motDePasse: string, confirmation: string }} saisie
- * @returns {Promise<object>} le corps de la réponse (`{ data: user }`)
+ * Crée un compte dans l'établissement de l'acteur (#648), `POST /users` (CreateUserRequest). AUCUN mot de passe (#788,
+ * lms#1883 : le serveur le refuse en 422) : le compte naît en attente et reçoit un lien d'activation. Le rôle est jugé
+ * par le serveur (strictement inférieur à celui de l'acteur).
+ * @param {{ nom: string, courriel: string, role: string }} saisie
+ * @returns {Promise<object>} le corps de la réponse : `{ data: compte }`, avec `activation_envoyee_a`,
+ *   `activation_envoi` et, s'il ne part pas par courriel, le lien de secours `activation_url`
  */
-export async function creerCompte({ nom, courriel, role, motDePasse, confirmation }) {
-  return api.post(endpoints.admin.creerCompte, {
-    name: nom, email: courriel, password: motDePasse, password_confirmation: confirmation, role,
-  })
+export async function creerCompte({ nom, courriel, role }) {
+  return api.post(endpoints.admin.creerCompte, { name: nom, email: courriel, role })
+}
+
+/**
+ * Renvoie le lien d'activation d'un compte en attente (#788), `POST /users/{user}/activation-link` : l'ancien lien cesse
+ * de valoir. 409 `account_already_active`, 429 `activation_link_recently_sent` (un lien a moins de deux minutes).
+ * @param {number|string} id l'id LOCAL du compte (`lms_id`)
+ * @returns {Promise<object>} `{ data: { id, activation_en_attente, activation_envoyee_a, activation_envoi, activation_url } }`
+ */
+export async function renvoyerLeLien(id) {
+  return api.post(endpoints.admin.lienDActivation(id))
 }
 
 /**
@@ -124,4 +134,6 @@ export async function definirMotDePasse(id, { motDePasse, confirmation }) {
   return api.put(endpoints.admin.motDePasse(id), { password: motDePasse, password_confirmation: confirmation })
 }
 
-export default { listAdministrationUsers, listComptesLocaux, creerCompte, modifierCompte, desactiverCompte, definirMotDePasse }
+export default {
+  listAdministrationUsers, listComptesLocaux, creerCompte, renvoyerLeLien, modifierCompte, desactiverCompte, definirMotDePasse,
+}

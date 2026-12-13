@@ -62,7 +62,7 @@ describe('#656 (b) — la création n’annonce plus un élève invisible', () =
 
   it('un élève créé figure tout de suite dans la liste, sans classe', async () => {
     const w = mount(CompteCreation)
-    const valeurs = { nom: 'Eli', courriel: 'eli@e.test', role: 'etudiant', motDePasse: 'motdepasse8', confirmation: 'motdepasse8' }
+    const valeurs = { nom: 'Eli', courriel: 'eli@e.test', role: 'etudiant' }
     for (const [nom, valeur] of Object.entries(valeurs)) await w.find(`[data-champ="${nom}"]`).setValue(valeur)
     await w.find('form').trigger('submit')
     await flushPromises()

@@ -104,13 +104,20 @@ try {
     Appeler '3 activation' 'POST' '/activation' @{ token = $jetonActivation; password = $MotDePasse; password_confirmation = $MotDePasse } -Attendus 200 | Out-Null
     $admin = Connecter '3 connexion admin' 'admin@e2e.test'
 
-    # 4. Les comptes du personnel.
+    # 4. Les comptes du personnel. #788 (lms#1883) : POST /users refuse le mot de passe ; le compte nait en attente et
+    # s'active par son lien. Le serveur E2E n'a pas de canal de courriel (MAIL_MAILER=log) : la reponse rend le lien de
+    # SECOURS a l'admin, que le montage active aussitot, comme la personne le ferait.
     $ids = @{}
     foreach ($c in @(
             @{ name = 'Coordinateur E2E'; email = 'coord@e2e.test'; role = 'coordinateur' },
             @{ name = 'Enseignant Un E2E'; email = 'ens1@e2e.test'; role = 'enseignant' },
             @{ name = 'Enseignant Deux E2E'; email = 'ens2@e2e.test'; role = 'enseignant' })) {
-        $u = Appeler "4 compte $($c.email)" 'POST' '/users' ($c + @{ password = $MotDePasse; password_confirmation = $MotDePasse }) -Jeton $admin -Attendus 201
+        $u = Appeler "4 compte $($c.email)" 'POST' '/users' $c -Jeton $admin -Attendus 201
+        if ($u.data.activation_en_attente -ne $true -or -not $u.data.activation_url) {
+            throw "ETAPE EN ECHEC : 4 compte $($c.email), compte attendu en attente avec un lien de secours (serveur sans canal de courriel)."
+        }
+        $jetonCompte = ($u.data.activation_url -split '/')[-1]
+        Appeler "4 activation $($c.email)" 'POST' '/activation' @{ token = $jetonCompte; password = $MotDePasse; password_confirmation = $MotDePasse } -Attendus 200 | Out-Null
         $ids[$c.email] = $u.data.id
     }
 

@@ -20,7 +20,8 @@ vi.mock('@/services/api', () => ({
 let jeton = 'jeton-fictif'
 vi.mock('vue-router', () => ({ useRoute: () => ({ params: { token: jeton } }) }))
 const activateAccount = vi.fn()
-vi.mock('@/services/activation', () => ({ activateAccount: (...a) => activateAccount(...a) }))
+// #788 : l'aperçu du lien, lu au montage, ne répond rien ici (testé dans activationApercu788.test.js).
+vi.mock('@/services/activation', () => ({ activateAccount: (...a) => activateAccount(...a), apercuDActivation: () => new Promise(() => {}) }))
 
 import { useActivation } from '@/composables/useActivation'
 import ActivateAccount from '@/views/ActivateAccount.vue'
