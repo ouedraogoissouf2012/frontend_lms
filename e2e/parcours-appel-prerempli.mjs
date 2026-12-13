@@ -40,24 +40,31 @@ async function capturerLesDeuxThemes(page, etape, taille) {
   await basculer(page, false)
 }
 
-/** Ouvre l'appel de la séance montée depuis sa carte, à une taille ; rend le texte de la fenêtre, ou un échec. */
+/**
+ * Ouvre l'appel de la séance montée depuis sa carte, à une taille. La carte ne montre pas le titre (matière, date,
+ * heure) : la bonne carte est celle dont « Faire l'appel » lit l'appel de LA séance montée (`/seances/<id>/appel`),
+ * un critère qui tient avant comme après. Les autres fenêtres ouvertes en chemin sont refermées.
+ */
 async function ouvrirLAppel(page, taille) {
   await page.setViewportSize({ width: taille.width, height: taille.height })
   await page.goto(`${BASE}/teacher/seances`, { waitUntil: 'domcontentloaded' })
   await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {})
-  const carte = page.locator('.seance-card', { hasText: seance.titre }).first()
-  if (!(await carte.waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false))) {
-    return { echec: `carte « ${seance.titre} » introuvable sur /teacher/seances` }
+  await page.locator('.seance-card').first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {})
+  const boutons = page.locator('.seance-card').getByRole('button', { name: /Faire l.appel/ })
+  const total = await boutons.count()
+  for (let i = 0; i < total; i++) {
+    const lecture = page.waitForResponse((r) => /\/lms\/seances\/\d+\/appel$/.test(new URL(r.url()).pathname), { timeout: 15000 }).catch(() => null)
+    await boutons.nth(i).click({ timeout: 5000 }).catch(() => boutons.nth(i).dispatchEvent('click'))
+    const reponse = await lecture
+    if (reponse && new URL(reponse.url()).pathname.endsWith(`/seances/${seance.seance}/appel`)) {
+      const vue = await page.locator('.appel-table').waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false)
+      if (!vue) return { echec: 'la classe de l’appel ne s’affiche pas' }
+      await page.waitForTimeout(500)
+      return { echec: null }
+    }
+    await page.getByRole('button', { name: 'Fermer' }).first().click({ timeout: 5000 }).catch(() => {})
   }
-  const bouton = carte.getByRole('button', { name: /Faire l.appel/ })
-  if (!(await bouton.count())) return { echec: 'bouton « Faire l’appel » absent de la carte' }
-  await bouton.first().click({ timeout: 5000 }).catch(() => bouton.first().dispatchEvent('click'))
-  const table = page.locator('.appel-table')
-  if (!(await table.waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false))) {
-    return { echec: 'la classe de l’appel ne s’affiche pas' }
-  }
-  await page.waitForTimeout(500)
-  return { echec: null }
+  return { echec: `aucune des ${total} carte(s) « Faire l’appel » de /teacher/seances n’ouvre la séance ${seance.seance}` }
 }
 
 const navigateur = await chromium.launch()
@@ -83,6 +90,12 @@ try {
       }
     } catch (erreur) {
       resultat.echec = `erreur du parcours : ${String(erreur?.message ?? erreur).split('\n')[0]}`
+    }
+    try {
+      // Un échec se montre : l'écran tel que le parcours l'a laissé.
+      if (resultat.echec) await page.screenshot({ path: join(dossier, `echec_${taille.nom}.png`), fullPage: true })
+    } catch {
+      // La capture de diagnostic n'est jamais un verdict.
     } finally {
       await page.close()
     }

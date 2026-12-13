@@ -61,6 +61,7 @@ $seance->forceFill([
     'fin_seance' => $fin,
     'visio_enabled' => true,
     'visio_active' => false,
+    'visio_status' => 'terminee',
     'visio_started_at' => $debut,
     'visio_ended_at' => $fin,
 ])->save();
