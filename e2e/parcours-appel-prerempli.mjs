@@ -12,7 +12,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { connecter } from './connexion.mjs'
 import { TAILLES } from './formulaires.mjs'
-import { CONSTATS_APPEL, constater, resumeAppel } from './appel-prerempli.mjs'
+import { CONSTATS_APPEL, MARQUES_VISIBLES, constater, resumeAppel } from './appel-prerempli.mjs'
 
 const [fichierJeu, fichierSeance, sortie] = process.argv.slice(2)
 if (!fichierJeu || !fichierSeance || !sortie) {
@@ -67,6 +67,20 @@ async function ouvrirLAppel(page, taille) {
   return { echec: `aucune des ${total} carte(s) « Faire l’appel » de /teacher/seances n’ouvre la séance ${seance.seance}` }
 }
 
+/**
+ * Chaque marque (select) tient-elle dans la fenêtre de l'appel, sans défilement horizontal ? Le texte du DOM ne le dit
+ * pas : une colonne hors de la fenêtre y est quand même. Rend MARQUES_VISIBLES, ou les élèves dont la marque déborde.
+ */
+async function lireLaVisibilite(page) {
+  const debordent = await page.locator('.appel-table select').evaluateAll((selects) => selects.filter((select) => {
+    const corps = select.closest('.modal-body') ?? document.documentElement
+    const zone = corps.getBoundingClientRect()
+    const r = select.getBoundingClientRect()
+    return corps.scrollWidth > corps.clientWidth + 1 || r.left < zone.left - 1 || r.right > Math.min(zone.right, window.innerWidth) + 1
+  }).map((select) => select.getAttribute('aria-label') ?? select.name))
+  return debordent.length ? `hors de la fenêtre : ${debordent.join(', ')}` : MARQUES_VISIBLES
+}
+
 const navigateur = await chromium.launch()
 const resultats = []
 try {
@@ -81,12 +95,15 @@ try {
         const ouvert = await page.locator('.appel-table').innerText()
         const pied = (await page.getByRole('button', { name: /Tout valider|Enregistrer l.appel/ }).allInnerTexts()).join(' ')
         const seuil = (await page.locator('.appel-seuil').allInnerTexts()).join(' ')
-        // La correction à la main : Eleve 3 (absent par le calcul) passe « Présent ».
-        await page.locator('.appel-table tbody tr').nth(2).locator('select').selectOption('present')
+        const visibilite = await lireLaVisibilite(page)
+        // La correction à la main : Eleve 3 (absent par le calcul) passe « Présent », ramené dans la vue pour la capture.
+        const ligneCorrigee = page.locator('.appel-table tbody tr').nth(2)
+        await ligneCorrigee.locator('select').selectOption('present')
+        await ligneCorrigee.scrollIntoViewIfNeeded().catch(() => {})
         await page.waitForTimeout(300)
         await capturerLesDeuxThemes(page, 'corrige', taille)
         const corrige = await page.locator('.appel-table tbody tr').nth(2).innerText()
-        resultat.constats = constater({ ouvert, pied, seuil, corrige })
+        resultat.constats = constater({ ouvert, pied, seuil, corrige, visibilite })
       }
     } catch (erreur) {
       resultat.echec = `erreur du parcours : ${String(erreur?.message ?? erreur).split('\n')[0]}`

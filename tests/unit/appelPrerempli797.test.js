@@ -14,13 +14,15 @@ import { setActivePinia, createPinia } from 'pinia'
 import api from '@/services/api'
 import { useSeanceAppel } from '@/composables/useSeanceAppel'
 import SeanceAppelAction from '@/components/seances/SeanceAppelAction.vue'
-import { estPrerempli, marqueInitiale, origineDeLaMarque, tempsEnVisio } from '@/utils/presenceCalculee'
+import { connexionVisio, estPrerempli, marqueInitiale, origineDeLaMarque, tempsEnVisio } from '@/utils/presenceCalculee'
 
 const clos = (mark, minutes, pourcentage) => ({ mark, pourcentage, minutes, minutes_base: 60, base: 'reelle', provisoire: false })
 const AWA = { user_id: 11, nom: 'Awa', mark: null, origin: null, delegated_at: null, presence_visio: 'disconnected', presence_calculee: clos('present', 42, 70) }
 const BRICE = { user_id: 12, nom: 'Brice', mark: null, origin: null, delegated_at: null, presence_visio: 'disconnected', presence_calculee: clos('absent', 29, 48) }
 const CHANTAL = { user_id: 13, nom: 'Chantal', mark: 'late', origin: 'delegated', delegated_at: '2026-12-13T09:10:00+00:00', presence_visio: 'disconnected', presence_calculee: clos('present', 55, 91) }
 const ELI = { user_id: 14, nom: 'Eli', mark: null, origin: null, delegated_at: null, presence_visio: null, presence_calculee: null }
+// Une visio a eu lieu, Dédé ne s'y est jamais connecté : le serveur calcule 0 %.
+const DEDE = { user_id: 15, nom: 'Dédé', mark: null, origin: null, delegated_at: null, presence_visio: null, presence_calculee: clos('absent', 0, 0) }
 const EN_COURS = { ...AWA, presence_calculee: { ...AWA.presence_calculee, mark: 'absent', minutes: 12, pourcentage: 20, base: 'prevue', provisoire: true } }
 
 const appel = (eleves, seuil = 50) => ({ success: true, data: { seance_id: 7, seuil_presence: seuil, eleves } })
@@ -54,6 +56,12 @@ describe('règles de la présence calculée', () => {
     expect(tempsEnVisio(AWA.presence_calculee)).toBe('42 min sur 60, 70 %')
     expect(tempsEnVisio(EN_COURS.presence_calculee)).toBe('12 min jusqu’ici, sur 60 prévues')
     expect(tempsEnVisio(null)).toBe('')
+  })
+
+  it('un élève jamais connecté n’a qu’une mention ; sans visio démarrée, on le dit', () => {
+    expect(connexionVisio(DEDE)).toEqual({ statut: 'Jamais connecté', temps: '' })
+    expect(connexionVisio(ELI)).toEqual({ statut: 'Pas de visio', temps: '' })
+    expect(connexionVisio(AWA)).toEqual({ statut: 'Venu, puis déconnecté', temps: '42 min sur 60, 70 %' })
   })
 
   it('dit d’où vient la marque montrée', () => {
@@ -116,6 +124,18 @@ describe('l’écran de l’appel', () => {
     expect(lignes[1].text()).toContain('marqué à la main')
     expect(lignes[2].find('.appel-temps').exists()).toBe(false)
     expect(w.find('.btn-primary').text()).toBe('Tout valider')
+  })
+
+  it('l’appel est un formulaire pleine largeur, soumis par « Tout valider »', async () => {
+    const w = await ouvrir([AWA, DEDE])
+    const formulaire = w.find('form.appel-formulaire')
+    expect(formulaire.exists()).toBe(true)
+    expect(formulaire.find('select[name="marque-11"]').exists()).toBe(true)
+    expect(w.find('.btn-primary').attributes()).toMatchObject({ type: 'submit', form: formulaire.attributes('id') })
+    expect(w.findAll('tbody tr')[1].find('.appel-visio').text()).toBe('Jamais connecté')
+    await formulaire.trigger('submit')
+    await flushPromises()
+    expect(envois.find((e) => e.methode === 'put').corps).toEqual({ marques: [{ user_id: 11, mark: 'present' }, { user_id: 15, mark: 'absent' }] })
   })
 
   it('une marque changée se dit « corrigé à la main »', async () => {

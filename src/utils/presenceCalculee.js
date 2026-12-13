@@ -10,6 +10,8 @@
  * - Une marque enregistrée garde son origine : on la dit.
  */
 
+import { libellePresenceVisio } from '@/constants/presences'
+
 const ORIGINES = Object.freeze({
   visio: 'calculé depuis la visio',
   delegated: 'marqué à la main',
@@ -45,6 +47,19 @@ export function tempsEnVisio(calcul) {
   if (!calcul) return ''
   if (calcul.provisoire) return `${calcul.minutes} min jusqu’ici, sur ${calcul.minutes_base} prévues`
   return `${calcul.minutes} min sur ${calcul.minutes_base}, ${calcul.pourcentage} %`
+}
+
+/**
+ * La colonne « Visio » d'un élève : son statut de connexion, et son temps quand il s'est connecté. Un élève JAMAIS
+ * connecté à une visio qui a eu lieu n'a qu'une mention : un pourcentage n'a de sens qu'avec une connexion. Sans visio
+ * démarrée, le libellé habituel (« Pas de visio »).
+ * @param {{ presence_visio: ?string, presence_calculee?: ?object }} eleve
+ * @returns {{ statut: string, temps: string }}
+ */
+export function connexionVisio(eleve) {
+  const calcul = eleve.presence_calculee
+  if (calcul && !eleve.presence_visio) return { statut: 'Jamais connecté', temps: '' }
+  return { statut: libellePresenceVisio(eleve.presence_visio), temps: tempsEnVisio(calcul) }
 }
 
 /**
