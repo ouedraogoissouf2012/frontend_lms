@@ -11,7 +11,9 @@
       <p v-if="chargement" class="appel-etat">Chargement de la classe…</p>
       <p v-else-if="!eleves.length && !erreur" class="appel-etat">Aucun élève actif dans la classe de cette séance.</p>
 
-      <table v-else-if="eleves.length" class="appel-table">
+      <p v-if="!chargement && seuil !== null && eleves.length" class="appel-seuil">Seuil de présence de l’école : {{ seuil }} %</p>
+
+      <table v-if="!chargement && eleves.length" class="appel-table">
         <thead>
           <tr>
             <th scope="col">Élève</th>
@@ -22,12 +24,18 @@
         <tbody>
           <tr v-for="eleve in eleves" :key="eleve.user_id">
             <td>{{ eleve.nom }}</td>
-            <td class="appel-visio">{{ libellePresenceVisio(eleve.presence_visio) }}</td>
+            <td class="appel-visio">
+              {{ libellePresenceVisio(eleve.presence_visio) }}
+              <span v-if="eleve.presence_calculee" class="appel-temps">{{ tempsEnVisio(eleve.presence_calculee) }}</span>
+            </td>
             <td>
               <select v-model="marques[eleve.user_id]" :name="`marque-${eleve.user_id}`" class="form-input" :aria-label="`Présence de ${eleve.nom}`">
                 <option :value="null">À marquer</option>
                 <option v-for="m in MARQUES_DE_PRESENCE" :key="m.valeur" :value="m.valeur">{{ m.libelle }}</option>
               </select>
+              <span v-if="origineDeLaMarque(eleve, marques[eleve.user_id])" class="appel-origine">
+                {{ origineDeLaMarque(eleve, marques[eleve.user_id]) }}
+              </span>
             </td>
           </tr>
         </tbody>
@@ -38,7 +46,7 @@
       <template #footer>
         <button type="button" class="btn-secondary" @click="ouvert = false">Fermer</button>
         <button type="button" class="btn-primary" :disabled="envoi || chargement || !eleves.length" @click="soumettre">
-          {{ envoi ? 'Enregistrement…' : 'Enregistrer l’appel' }}
+          {{ envoi ? 'Enregistrement…' : prerempli ? 'Tout valider' : 'Enregistrer l’appel' }}
         </button>
       </template>
     </Modal>
@@ -51,12 +59,17 @@
  * (enseignant, coordinateur, gestion). Le bouton suit UNIQUEMENT `can_take_attendance === true`, calculé par le serveur
  * pour le compte qui lit (l'auteur ou la gestion, séance commencée ; jamais quand l'appel se fait hors du LMS) : ni le
  * rôle, ni la date, ni la source de l'école. Logique dans `useSeanceAppel`. Émet `saved` (l'appel relu).
+ *
+ * #797 : à côté de la visio, le temps calculé (« 42 min sur 60, 70 % ») ; sous la marque, d'où elle vient (calculée,
+ * corrigée à la main, enregistrée). Le seuil de l'école est rappelé ; le bouton dit « Tout valider » quand des marques
+ * arrivent pré-remplies. Règles dans `utils/presenceCalculee`.
  */
 import { ref, toRef } from 'vue'
 import Modal from '@/components/ui/Modal.vue'
 import SeanceCodeEmargement from '@/components/seances/SeanceCodeEmargement.vue'
 import { useSeanceAppel } from '@/composables/useSeanceAppel'
 import { MARQUES_DE_PRESENCE, libellePresenceVisio } from '@/constants/presences'
+import { origineDeLaMarque, tempsEnVisio } from '@/utils/presenceCalculee'
 
 const props = defineProps({
   seance: { type: Object, required: true },
@@ -64,7 +77,7 @@ const props = defineProps({
 const emit = defineEmits(['saved'])
 
 const ouvert = ref(false)
-const { eleves, marques, chargement, envoi, erreur, charger, enregistrer } = useSeanceAppel(toRef(props, 'seance'))
+const { eleves, marques, seuil, prerempli, chargement, envoi, erreur, charger, enregistrer } = useSeanceAppel(toRef(props, 'seance'))
 
 async function ouvrirFenetre() {
   ouvert.value = true
@@ -127,6 +140,19 @@ async function soumettre() {
 }
 
 .appel-visio {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.appel-temps,
+.appel-origine {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+.appel-seuil {
+  margin: 0 0 0.75rem;
   color: var(--text-secondary);
   font-size: 0.875rem;
 }
