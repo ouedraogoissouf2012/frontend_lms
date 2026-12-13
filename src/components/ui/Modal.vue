@@ -56,7 +56,8 @@ const props = defineProps({
   size: {
     type: String,
     default: 'md',
-    validator: (v) => ['sm', 'md', 'lg', 'xl', 'medium'].includes(v)
+    // #778 : `formulaire` — toute la largeur de la fenêtre, pour une modale qui porte un formulaire.
+    validator: (v) => ['sm', 'md', 'lg', 'xl', 'formulaire', 'medium'].includes(v)
   },
   showClose: {
     type: Boolean,
@@ -112,7 +113,7 @@ const visible = computed({
 // Normalise l'alias 'medium' -> 'md' et retombe sur 'md' si valeur inattendue.
 const normalizedSize = computed(() => {
   if (props.size === 'medium') return 'md'
-  return ['sm', 'md', 'lg', 'xl'].includes(props.size) ? props.size : 'md'
+  return ['sm', 'md', 'lg', 'xl', 'formulaire'].includes(props.size) ? props.size : 'md'
 })
 
 function close() {
@@ -181,22 +182,6 @@ onBeforeUnmount(() => {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-}
-
-.modal-sm {
-  max-width: 400px;
-}
-
-.modal-md {
-  max-width: 500px;
-}
-
-.modal-lg {
-  max-width: 720px;
-}
-
-.modal-xl {
-  max-width: 960px;
 }
 
 .modal-header {
@@ -272,7 +257,6 @@ onBeforeUnmount(() => {
   }
 
   .modal-container {
-    max-width: 100%;
     max-height: calc(100vh - 0.75rem);
     border-radius: 0.75rem 0.75rem 0 0;
     margin-top: 0;
@@ -295,3 +279,7 @@ onBeforeUnmount(() => {
   }
 }
 </style>
+
+<!-- Les tailles, chargées APRÈS le bloc principal : elles l'emportent sur la largeur de base, et la largeur au téléphone
+     l'emporte sur elles (même spécificité : l'ordre fait foi). -->
+<style scoped src="./modalTailles.css"></style>

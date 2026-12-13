@@ -136,10 +136,9 @@ const measuredTotal = computed(() => measuredSum([counts.value.etudiants, counts
 <style scoped lang="scss">
 @use '../../assets/styles/admin-shared';
 
+/* #778 : aucune largeur maximale — un formulaire occupe toute la largeur de la page. */
 .admin-users-container {
   padding: var(--spacing-xl);
-  max-width: 1400px;
-  margin: 0 auto;
 }
 
 .btn-icon {

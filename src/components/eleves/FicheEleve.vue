@@ -81,9 +81,8 @@ onMounted(charger)
 </script>
 
 <style scoped>
+/* #778 : aucune largeur maximale — un formulaire occupe toute la largeur de la page. */
 .fiche-eleve {
-  max-width: 64rem;
-  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 1.25rem;

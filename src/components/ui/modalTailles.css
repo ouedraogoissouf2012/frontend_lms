@@ -1,0 +1,33 @@
+/*
+ * Les tailles de Modal.vue (feuille scopée du composant, chargée après son bloc principal — voir Modal.vue).
+ * L'ordre de la cascade fait foi, toutes ces règles ayant la même spécificité :
+ *   base `.modal-container { max-width: 500px }` (Modal.vue)  <  une taille  <  la pleine largeur au téléphone.
+ */
+.modal-sm {
+  max-width: 400px;
+}
+
+.modal-md {
+  max-width: 500px;
+}
+
+.modal-lg {
+  max-width: 720px;
+}
+
+.modal-xl {
+  max-width: 960px;
+}
+
+/* #778 : un formulaire occupe toute la largeur — celle de la fenêtre, moins la marge de la surimpression. Les
+   dialogues sans champ (confirmation, alerte) gardent une taille étroite. */
+.modal-formulaire {
+  max-width: none;
+}
+
+/* Au téléphone, toute modale occupe la largeur de l'écran, quelle que soit sa taille. */
+@media (max-width: 768px) {
+  .modal-container {
+    max-width: 100%;
+  }
+}

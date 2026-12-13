@@ -4,47 +4,52 @@
       <i class="fa fa-plus" aria-hidden="true"></i> Créer une évaluation
     </button>
 
-    <Modal v-model="ouvert" title="Nouvelle évaluation" size="md" @close="fermer">
+    <Modal v-model="ouvert" title="Nouvelle évaluation" size="formulaire" @close="fermer">
       <form class="evaluation-create-form" novalidate @submit.prevent="soumettre">
         <p class="form-hint">L'évaluation est créée sans question : ajoutez-les ensuite depuis sa carte.</p>
 
-        <label class="form-label" for="evaluation-matiere">Matière</label>
-        <select id="evaluation-matiere" v-model="form.matiereId" name="matiere" class="form-input">
-          <option :value="null" disabled>Choisir une matière</option>
-          <option v-for="m in matieresLocales" :key="m.id" :value="m.id">{{ m.nom }}</option>
-        </select>
-        <p v-if="erreurs.matiere" class="field-error">{{ erreurs.matiere }}</p>
-
-        <label class="form-label" for="evaluation-classe">Classe</label>
-        <select id="evaluation-classe" v-model="form.classeId" name="classe" class="form-input" :disabled="!form.matiereId">
-          <option :value="null" disabled>Choisir une classe</option>
-          <option v-for="c in classesDisponibles" :key="c.id" :value="c.id">{{ c.nom }}</option>
-        </select>
-        <p v-if="erreurs.classe" class="field-error">{{ erreurs.classe }}</p>
-
-        <label class="form-label" for="evaluation-titre">Titre</label>
-        <input id="evaluation-titre" v-model="form.titre" name="titre" type="text" class="form-input" maxlength="255" />
-        <p v-if="erreurs.titre" class="field-error">{{ erreurs.titre }}</p>
-
-        <label class="form-label" for="evaluation-debut">Date et heure</label>
-        <input id="evaluation-debut" v-model="form.debut" name="debut" type="datetime-local" class="form-input" />
-        <p v-if="erreurs.date" class="field-error">{{ erreurs.date }}</p>
-
-        <div class="form-row">
-          <div>
+        <!-- #778 : la modale occupe toute la largeur ; ses champs se rangent en grille. -->
+        <FormGrid>
+          <div class="form-champ">
+            <label class="form-label" for="evaluation-matiere">Matière</label>
+            <select id="evaluation-matiere" v-model="form.matiereId" name="matiere" class="form-input">
+              <option :value="null" disabled>Choisir une matière</option>
+              <option v-for="m in matieresLocales" :key="m.id" :value="m.id">{{ m.nom }}</option>
+            </select>
+            <p v-if="erreurs.matiere" class="field-error">{{ erreurs.matiere }}</p>
+          </div>
+          <div class="form-champ">
+            <label class="form-label" for="evaluation-classe">Classe</label>
+            <select id="evaluation-classe" v-model="form.classeId" name="classe" class="form-input" :disabled="!form.matiereId">
+              <option :value="null" disabled>Choisir une classe</option>
+              <option v-for="c in classesDisponibles" :key="c.id" :value="c.id">{{ c.nom }}</option>
+            </select>
+            <p v-if="erreurs.classe" class="field-error">{{ erreurs.classe }}</p>
+          </div>
+          <div class="form-champ">
+            <label class="form-label" for="evaluation-titre">Titre</label>
+            <input id="evaluation-titre" v-model="form.titre" name="titre" type="text" class="form-input" maxlength="255" />
+            <p v-if="erreurs.titre" class="field-error">{{ erreurs.titre }}</p>
+          </div>
+          <div class="form-champ">
+            <label class="form-label" for="evaluation-debut">Date et heure</label>
+            <input id="evaluation-debut" v-model="form.debut" name="debut" type="datetime-local" class="form-input" />
+            <p v-if="erreurs.date" class="field-error">{{ erreurs.date }}</p>
+          </div>
+          <div class="form-champ">
             <label class="form-label" for="evaluation-duree">Durée (min)</label>
             <input id="evaluation-duree" v-model.number="form.duree_minutes" name="duree" type="number" min="1" max="1440" class="form-input" />
           </div>
-          <div>
+          <div class="form-champ">
             <label class="form-label" for="evaluation-coefficient">Coefficient</label>
             <input id="evaluation-coefficient" v-model.number="form.coefficient" name="coefficient" type="number" min="0" step="0.5" class="form-input" />
           </div>
-          <div>
+          <div class="form-champ">
             <label class="form-label" for="evaluation-bareme">Barème</label>
             <input id="evaluation-bareme" v-model.number="form.bareme" name="bareme" type="number" min="0" class="form-input" />
           </div>
-        </div>
-        <p v-if="erreurs.duree" class="field-error">{{ erreurs.duree }}</p>
+          <p v-if="erreurs.duree" class="field-error form-grid__pleine">{{ erreurs.duree }}</p>
+        </FormGrid>
 
         <div v-if="erreur" class="form-error" role="alert">
           <span>{{ erreur }}</span>
@@ -68,6 +73,7 @@
  */
 import { ref, toRef } from 'vue'
 import Modal from '@/components/ui/Modal.vue'
+import FormGrid from '@/components/ui/FormGrid.vue'
 import { useCreationEvaluationLocale } from '@/composables/useCreationEvaluationLocale'
 
 const props = defineProps({
@@ -135,11 +141,6 @@ async function soumettre() {
   gap: 0.4rem;
 }
 
-.form-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
-}
 
 .form-label {
   margin-top: 0.6rem;
@@ -180,5 +181,12 @@ async function soumettre() {
   justify-content: flex-end;
   gap: 0.75rem;
   margin-top: 1rem;
+}
+
+/* #778 : une cellule de la grille empile son libellé, son champ et ses messages. */
+.form-champ {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
 }
 </style>

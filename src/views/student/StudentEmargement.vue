@@ -1,32 +1,36 @@
 <template>
   <DashboardLayout>
-    <div class="emarge-container">
-      <h1 class="page-title">Signer ma présence</h1>
-      <p class="page-subtitle">Entrez le code d’émargement affiché par votre formateur pendant la séance.</p>
-
+    <!-- #778 : le formulaire occupe toute la largeur de la page (gabarit FormPage). -->
+    <FormPage class="emarge-container" titre="Signer ma présence" sous-titre="Entrez le code d’émargement affiché par votre formateur pendant la séance.">
       <form class="emarge-card" @submit.prevent="signer">
-        <label for="code-emargement">Code d’émargement</label>
-        <input
-          id="code-emargement"
-          v-model="code"
-          class="emarge-field"
-          autocomplete="off"
-          autocapitalize="characters"
-          spellcheck="false"
-          maxlength="16"
-          required
-          :aria-describedby="erreur ? 'emarge-erreur' : undefined"
-        >
-        <!-- aria-disabled, pas disabled : un bouton désactivé perd le focus clavier. -->
-        <button type="submit" class="emarge-btn" :aria-disabled="envoi ? 'true' : 'false'">
-          {{ envoi ? 'Envoi…' : 'Signer' }}
-        </button>
+        <FormGrid>
+          <div class="emarge-champ">
+            <label for="code-emargement">Code d’émargement</label>
+            <input
+              id="code-emargement"
+              v-model="code"
+              class="emarge-field"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              maxlength="16"
+              required
+              :aria-describedby="erreur ? 'emarge-erreur' : undefined"
+            >
+          </div>
+        </FormGrid>
+        <div class="emarge-actions">
+          <!-- aria-disabled, pas disabled : un bouton désactivé perd le focus clavier. -->
+          <button type="submit" class="emarge-btn" :aria-disabled="envoi ? 'true' : 'false'">
+            {{ envoi ? 'Envoi…' : 'Signer' }}
+          </button>
+        </div>
       </form>
 
       <!-- Régions présentes DÈS le montage et jamais masquées : seule la présentation suit le contenu. -->
       <p id="emarge-erreur" class="emarge-region" :class="{ 'emarge-message is-error': erreur }" role="alert">{{ erreur }}</p>
       <p class="emarge-region" :class="{ 'emarge-message': resultat }" role="status" aria-live="polite">{{ resultat }}</p>
-    </div>
+    </FormPage>
   </DashboardLayout>
 </template>
 
@@ -38,6 +42,8 @@
  */
 import { useRoute } from 'vue-router'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
+import FormGrid from '@/components/ui/FormGrid.vue'
+import FormPage from '@/components/ui/FormPage.vue'
 import { useEmargementEleve } from '@/composables/useEmargementEleve'
 
 defineOptions({ name: 'StudentEmargement' })
@@ -46,31 +52,23 @@ const { code, envoi, erreur, resultat, signer } = useEmargementEleve(useRoute().
 </script>
 
 <style scoped>
-.emarge-container {
-  max-width: 32rem;
-  margin: 0 auto;
-}
-
-.page-title {
-  margin: 0 0 0.5rem;
-  font-size: 1.875rem;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.page-subtitle {
-  color: var(--text-secondary);
-}
-
 .emarge-card {
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 0.75rem;
-  margin: 1.5rem 0;
   padding: 1.5rem;
   background: var(--card-bg);
   border: 1px solid var(--border-primary);
   border-radius: 0.75rem;
+}
+
+.emarge-champ {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.emarge-actions {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .emarge-field {

@@ -131,10 +131,9 @@ function apresModification(relue) {
 }
 
 /* Container */
+/* #778 : aucune largeur maximale — un formulaire occupe toute la largeur de la page. */
 .matieres-container {
   padding: 1.5rem;
-  max-width: 1400px;
-  margin: 0 auto;
 }
 
 /* Page Header */

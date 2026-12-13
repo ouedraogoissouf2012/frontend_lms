@@ -1,7 +1,7 @@
 <template>
   <Modal
     :model-value="Boolean(enseignant)"
-    size="lg"
+    size="formulaire"
     class="enseignant-detail-modal"
     @close="$emit('close')"
   >

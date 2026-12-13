@@ -175,10 +175,9 @@ async function onPeriode() {
 <style scoped lang="scss">
 @use '../../assets/styles/admin-shared';
 
+/* #778 : aucune largeur maximale — un formulaire occupe toute la largeur de la page. */
 .admin-institutions-container {
   padding: var(--spacing-xl);
-  max-width: 52rem;
-  margin: 0 auto;
 }
 
 .banner,
