@@ -34,6 +34,12 @@ export const ESPACES = Object.freeze({ LOCAL: 'local', KLASSCI: 'klassci' })
 const identite = (id, espace) => (espace === ESPACES.LOCAL ? { lms_id: id, klassci_id: null } : { klassci_id: id })
 
 /**
+ * #788 : le compte attend-il son activation ? Lu sur un compte LMS (`GET /admin/users`, lms#1883). `null` quand la
+ * donnée manque (un roster ne la porte pas) : non mesuré, l'écran affiche « — », jamais « Actif » par défaut.
+ */
+const statutDActivation = (u) => (typeof u?.activation_en_attente === 'boolean' ? u.activation_en_attente : null)
+
+/**
  * Étudiants issus du roster des classes.
  *
  * @param {Array<object>} etudiants
@@ -52,6 +58,7 @@ export function etudiantRows(etudiants, espace = ESPACES.KLASSCI) {
     classe_nom: e.classe_nom,
     matricule: e.matricule,
     telephone: e.telephone,
+    activation_en_attente: null,
   }))
 }
 
@@ -81,6 +88,7 @@ export function enseignantRows(enseignants, espace = ESPACES.KLASSCI) {
     matricule: e.matricule,
     telephone: e.telephone,
     specialization: e.specialization,
+    activation_en_attente: null,
   }))
 }
 
@@ -109,6 +117,7 @@ export function administrationRows(administration) {
     matricule: null,
     telephone: null,
     created_at: u.created_at ?? null,
+    activation_en_attente: statutDActivation(u),
   }))
 }
 
@@ -137,21 +146,37 @@ export function elevesSansClasseRows(comptes, roster) {
       classe_nom: null,
       matricule: null,
       telephone: null,
+      activation_en_attente: statutDActivation(u),
     }))
+}
+
+/**
+ * #788 : complète le statut d'activation des lignes venues d'un roster, par leur id LOCAL, depuis les comptes LMS de
+ * l'école (`comptesLocaux`). Une ligne sans id local, ou absente de ces comptes, reste non mesurée (`null`).
+ */
+function avecStatutDActivation(lignes, comptesLocaux) {
+  const parId = new Map((comptesLocaux ?? []).filter((u) => statutDActivation(u) !== null).map((u) => [toId(u.id), u.activation_en_attente]))
+  if (parId.size === 0) return lignes
+  return lignes.map((l) => (l.activation_en_attente === null && l.lms_id != null && parId.has(toId(l.lms_id))
+    ? { ...l, activation_en_attente: parId.get(toId(l.lms_id)) }
+    : l))
 }
 
 /**
  * Liste unifiée des populations.
  *
  * @param {{etudiants?: Array<object>, enseignants?: Array<object>, administration?: Array<object>,
- *   elevesLocaux?: Array<object>, espace?: string}} sources `elevesLocaux` n'est lu que dans l'espace LOCAL
+ *   elevesLocaux?: Array<object>, comptesLocaux?: Array<object>, espace?: string}} sources `elevesLocaux` et
+ *   `comptesLocaux` (élèves et enseignants LMS, pour leur statut d'activation, #788) ne sont lus que dans l'espace LOCAL
  * @returns {Array<object>}
  */
-export function buildUserRows({ etudiants, enseignants, administration, elevesLocaux, espace = ESPACES.KLASSCI } = {}) {
-  return [
+export function buildUserRows({ etudiants, enseignants, administration, elevesLocaux, comptesLocaux, espace = ESPACES.KLASSCI } = {}) {
+  const local = espace === ESPACES.LOCAL
+  const lignes = [
     ...etudiantRows(etudiants, espace),
-    ...(espace === ESPACES.LOCAL ? elevesSansClasseRows(elevesLocaux, etudiants) : []),
+    ...(local ? elevesSansClasseRows(elevesLocaux, etudiants) : []),
     ...enseignantRows(enseignants, espace),
     ...administrationRows(administration),
   ]
+  return local ? avecStatutDActivation(lignes, comptesLocaux) : lignes
 }

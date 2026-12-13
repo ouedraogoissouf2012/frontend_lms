@@ -58,7 +58,9 @@ defineEmits(['export', 'fresh'])
 const verdict = computed(() => {
   const base = JOB_LABELS[props.status] ?? 'Rapport d\'import.'
   if (!props.counts) return base
-  return `${base} ${props.counts.ok ?? '—'} ligne(s) acceptée(s), ${props.counts.error ?? '—'} refusée(s).`
+  const lignes = `${base} ${props.counts.ok ?? '—'} ligne(s) acceptée(s), ${props.counts.error ?? '—'} refusée(s).`
+  // #788 (lms#1883) : un compte créé par l'import reçoit son lien d'activation par courriel ; non mesuré → « — ».
+  return `${lignes} ${props.counts.liens ?? '—'} lien(s) d'activation envoyé(s).`
 })
 
 function statusLabel(status) {

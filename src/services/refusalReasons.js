@@ -43,6 +43,12 @@ export const REASONS = Object.freeze({
   justification_already_decided: motif('justificatifDejaTranche'),
   // lms_backend#1275 (#656 b) : 403 de PUT /users/{user}/password, l'école tient ses mots de passe chez KLASSCI.
   password_managed_by_klassci: motif('motDePasseGereParKlassci'),
+  // lms_backend#1883 (#788) : POST /users/{user}/activation-link. 409 : le compte est déjà actif ; 429 : un lien vient
+  // de partir, réessayer plus tard.
+  account_already_active: motif('compteLienDejaActif'),
+  // #788 : PAS transitoire — le serveur ne rend aucun Retry-After et l'intervalle se compte en minutes ; « dans un
+  // instant » mentirait. Le texte dit « quelques minutes ».
+  activation_link_recently_sent: motif('compteLienTropTot'),
   // lms_backend#1739 (#711) : 403 de POST /auth/login, KLASSCI refuse le compte. Définitif ; l'écran de
   // connexion montre le motif de KLASSCI quand il en porte un (`messageConnexion`).
   klassci_account_refused: motif('compteRefuseParKlassci'),

@@ -17,7 +17,8 @@ describe('parcours-activation — les étapes', () => {
       ['inconnu', 'anonyme', []],
       ['consomme', 'anonyme', []],
     ])
-    expect(DONNEES_ACTIVATION.motDePasse.length).toBeGreaterThanOrEqual(8)
+    // #788 : le lien mort se lit à l'ouverture ; aucun mot de passe n'est saisi.
+    expect(DONNEES_ACTIVATION).toEqual({ jetonInconnu: 'e2e-614-jeton-inconnu' })
   })
 
   it('le texte attendu EST celui du catalogue du front (`gone`)', () => {
@@ -40,7 +41,7 @@ describe('parcours-activation — les étapes', () => {
 describe('parcours-activation — la relecture', () => {
   it('VERT : 410, le texte neutre, le lien « Mot de passe oublié », plus de formulaire', () => {
     expect(jugerLienMort(lecture(), 'jeton inconnu')).toEqual({
-      confirme: true, preuve: 'jeton inconnu : HTTP 410, texte neutre du front, lien vers « Mot de passe oublié », formulaire retiré',
+      confirme: true, preuve: 'jeton inconnu : HTTP 410 dès l’ouverture, texte neutre du front, lien vers « Mot de passe oublié », formulaire retiré',
     })
   })
 
@@ -50,7 +51,8 @@ describe('parcours-activation — la relecture', () => {
   })
 
   it('ROUGE : un autre statut, le lien absent, ou le formulaire resté', () => {
-    expect(jugerLienMort(lecture({ statut: 200 }), 'x').ecart).toBe('POST /activation rend HTTP 200, 410 attendu')
+    expect(jugerLienMort(lecture({ statut: 200 }), 'x').ecart).toBe('POST /activation/apercu rend HTTP 200, 410 attendu')
+    expect(jugerLienMort(lecture({ statut: null }), 'x').ecart).toBe('POST /activation/apercu rend HTTP null, 410 attendu')
     expect(jugerLienMort(lecture({ lienOublie: false }), 'x').ecart).toBe('aucun lien vers « Mot de passe oublié » (/forgot-password) à l’écran')
     expect(jugerLienMort(lecture({ formulaire: true }), 'x').ecart).toBe('le formulaire reste affiché sous un lien mort')
   })

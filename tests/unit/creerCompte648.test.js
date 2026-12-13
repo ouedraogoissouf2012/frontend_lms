@@ -1,12 +1,14 @@
 /**
  * #648 : l'admin d'une école autonome crée un compte (enseignant, élève, coordinateur) à l'écran, `POST /users`.
+ * #788 : personne ne choisit le mot de passe d'autrui ; le compte s'active par un lien envoyé par courriel.
  *
- * Contrat lu sur lms (AdminController::createUser, CreateUserRequest, AssignableRole) :
- *   - corps : `name` (exigé, 255 au plus), `email` (exigé, unique DANS l'établissement), `password` (exigé, 8 au
- *     moins) et `password_confirmation` (règle `confirmed`), `role` (exigé, STRICTEMENT inférieur au rôle de
- *     l'acteur : etudiant 1 < enseignant 2 < coordinateur 3 < admin 4) ;
- *   - mode d'accès : un MOT DE PASSE INITIAL choisi par l'admin, aucun lien d'activation ;
- *   - 201 `{ data: user }` ; 422 par champ ; 403 motivé (acteur sans établissement, garde `gestion`).
+ * Contrat lu sur lms (AdminController::createUser, CreateUserRequest, AssignableRole ; lms#1883, PR #1894) :
+ *   - corps : `name` (exigé, 255 au plus), `email` (exigé, unique DANS l'établissement), `role` (exigé, STRICTEMENT
+ *     inférieur au rôle de l'acteur : etudiant 1 < enseignant 2 < coordinateur 3 < admin 4). `password` et
+ *     `password_confirmation` sont REFUSÉS (422) ;
+ *   - mode d'accès : le compte naît en attente et reçoit un lien d'activation ;
+ *   - 201 `{ data: compte }` avec `activation_envoyee_a` (l'adresse, ou `null` si rien ne part), `activation_envoi` et,
+ *     si rien ne part, le lien de SECOURS `activation_url` (réservé à l'administration) ; 422 par champ ; 403 motivé.
  * Le formulaire vit sur `/admin/users`, ouvert par la capacité `peutInscrireLocalement` (école autonome) ; fermé en
  * école KLASSCI, dont les comptes viennent de KLASSCI. Ici le VRAI client HTTP : seul l'adaptateur réseau change.
  */
@@ -34,8 +36,13 @@ function repondre(status, data) {
   }
 }
 
-const CREE = { success: true, data: { id: 31, name: 'Awa Fictive', email: 'awa@ecole.test', role: 'enseignant' } }
-const SAISIE = { nom: 'Awa Fictive', courriel: 'awa@ecole.test', role: 'enseignant', motDePasse: 'motdepasse8', confirmation: 'motdepasse8' }
+const ACTIVATION = { activation_en_attente: true, activation_envoi: { etat: 'en_file', le: '2026-12-13T10:00:00Z' } }
+const CREE = { success: true, data: {
+  id: 31, name: 'Awa Fictive', email: 'awa@ecole.test', role: 'enseignant',
+  ...ACTIVATION, activation_envoyee_a: 'awa@ecole.test', activation_url: null,
+} }
+const SECOURS = 'https://lms.test/activation/jeton-de-secours'
+const SAISIE = { nom: 'Awa Fictive', courriel: 'awa@ecole.test', role: 'enseignant' }
 const champ = (w, nom) => w.find(`[data-champ="${nom}"]`)
 
 async function remplirEtCreer(valeurs = SAISIE) {
@@ -88,8 +95,6 @@ describe('#648 — contrôle local, sans appel réseau', () => {
     ['nom', { ...SAISIE, nom: '  ' }, ERROR_MESSAGES.compteNomRequis],
     ['courriel', { ...SAISIE, courriel: '' }, ERROR_MESSAGES.compteCourrielRequis],
     ['role', { ...SAISIE, role: '' }, ERROR_MESSAGES.compteRoleRequis],
-    ['motDePasse', { ...SAISIE, motDePasse: 'court', confirmation: 'court' }, ERROR_MESSAGES.compteMotDePasseCourt],
-    ['confirmation', { ...SAISIE, confirmation: 'autrechose' }, ERROR_MESSAGES.compteConfirmationDifferente],
   ])('%s fautif : le texte du catalogue sous le champ, aucune requête', async (nom, valeurs, texte) => {
     repondre(201, CREE)
     const w = await remplirEtCreer(valeurs)
@@ -99,17 +104,52 @@ describe('#648 — contrôle local, sans appel réseau', () => {
   })
 })
 
+describe('#788 — aucun mot de passe choisi pour autrui', () => {
+  it('le formulaire n’a AUCUN champ de mot de passe, et son aide dit que le lien part par courriel', () => {
+    const w = mount(CompteCreation)
+    expect(w.findAll('input[type="password"]')).toHaveLength(0)
+    expect(w.findAll('[data-champ]').map((c) => c.attributes('data-champ'))).toEqual(['nom', 'courriel', 'role'])
+    expect(w.text()).toContain('reçoit par courriel un lien')
+    expect(w.text()).not.toContain('mot de passe initial')
+  })
+})
+
 describe('#648 — POST /users', () => {
-  it('201 : le corps EXACT du contrat, l’annonce, la saisie vidée (mots de passe compris), `cree` émis', async () => {
+  it('201 : le corps EXACT du contrat (sans mot de passe), l’annonce NOMME l’adresse, la saisie vidée, `cree` émis', async () => {
     repondre(201, CREE)
     const w = await remplirEtCreer()
-    expect(requetes).toEqual([{ method: 'post', url: '/users', corps: {
-      name: 'Awa Fictive', email: 'awa@ecole.test', password: 'motdepasse8', password_confirmation: 'motdepasse8', role: 'enseignant',
-    } }])
-    expect(w.find('[role="status"]').text()).toContain('Awa Fictive')
-    expect(w.find('[role="status"]').text()).toContain('Enseignant')
-    for (const nom of ['nom', 'courriel', 'motDePasse', 'confirmation']) expect(champ(w, nom).element.value).toBe('')
+    expect(requetes).toEqual([{ method: 'post', url: '/users', corps: { name: 'Awa Fictive', email: 'awa@ecole.test', role: 'enseignant' } }])
+    const annonce = w.find('[role="status"]').text()
+    expect(annonce).toContain('Awa Fictive')
+    expect(annonce).toContain('Enseignant')
+    expect(annonce).toContain('Un lien d\'activation est envoyé à awa@ecole.test')
+    expect(w.find('[data-champ="lien-secours"]').exists()).toBe(false)
+    for (const nom of ['nom', 'courriel']) expect(champ(w, nom).element.value).toBe('')
     expect(w.emitted('cree')).toEqual([[CREE.data]])
+  })
+
+  it('201 sans courriel parti, avec le lien de SECOURS : l’annonce le dit, et le lien est montré pour être transmis', async () => {
+    repondre(201, { success: true, data: { ...CREE.data, activation_envoyee_a: null, activation_url: SECOURS } })
+    const w = await remplirEtCreer()
+    expect(w.find('[role="status"]').text()).toContain('Aucun courriel ne part : transmettez-lui le lien d\'activation ci-dessous.')
+    expect(w.find('[data-champ="lien-secours"]').element.value).toBe(SECOURS)
+  })
+
+  it('201 sans courriel parti ni lien de secours (acteur sans le droit) : rien n’est inventé', async () => {
+    repondre(201, { success: true, data: { ...CREE.data, activation_envoyee_a: null, activation_url: null } })
+    const w = await remplirEtCreer()
+    expect(w.find('[role="status"]').text()).toContain('un administrateur peut lui transmettre son lien d\'activation')
+    expect(w.find('[data-champ="lien-secours"]').exists()).toBe(false)
+  })
+
+  it('un lien de secours est EFFACÉ par la création suivante', async () => {
+    repondre(201, { success: true, data: { ...CREE.data, activation_envoyee_a: null, activation_url: SECOURS } })
+    const w = await remplirEtCreer()
+    repondre(201, CREE)
+    for (const [nom, valeur] of Object.entries(SAISIE)) await champ(w, nom).setValue(valeur)
+    await w.find('form').trigger('submit')
+    await flushPromises()
+    expect(w.find('[data-champ="lien-secours"]').exists()).toBe(false)
   })
 
   it('422 sur `email` : le texte sous le champ du courriel, relié (aria-describedby) ; la saisie GARDÉE', async () => {
@@ -121,10 +161,10 @@ describe('#648 — POST /users', () => {
     expect(w.emitted('cree')).toBeUndefined()
   })
 
-  it('422 sur `password` et `role` : chacun sous SON champ', async () => {
-    repondre(422, { success: false, errors: { password: ['Trop faible.'], role: ['Rôle refusé.'] } })
+  it('422 sur `name` et `role` : chacun sous SON champ', async () => {
+    repondre(422, { success: false, errors: { name: ['Nom trop long.'], role: ['Rôle refusé.'] } })
     const w = await remplirEtCreer()
-    expect(description(w, 'motDePasse')).toContain('Trop faible.')
+    expect(description(w, 'nom')).toContain('Nom trop long.')
     expect(description(w, 'role')).toContain('Rôle refusé.')
   })
 

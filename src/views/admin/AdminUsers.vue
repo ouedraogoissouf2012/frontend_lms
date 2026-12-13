@@ -120,10 +120,11 @@ const auth = useAuthStore()
 
 /**
  * Après un acte sur un compte (#656 b) : une modification ou une désactivation change la liste, la fiche se ferme et
- * la liste est relue. Un mot de passe défini ne change rien à la liste : la fiche reste ouverte, sur son annonce.
+ * la liste est relue. Un mot de passe défini, ou un lien d'activation renvoyé (#788), ne change rien à la liste : la
+ * fiche reste ouverte, sur son annonce.
  */
 function apresActe({ acte }) {
-  if (acte === 'mot_de_passe') return
+  if (acte === 'mot_de_passe' || acte === 'lien_renvoye') return
   closeModal()
   loadAllUsers(true)
 }

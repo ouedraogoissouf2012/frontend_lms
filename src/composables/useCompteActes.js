@@ -1,10 +1,10 @@
 import { computed, reactive, ref } from 'vue'
-import { modifierCompte, desactiverCompte, definirMotDePasse } from '@/services/adminUsers'
+import { modifierCompte, desactiverCompte, definirMotDePasse, renvoyerLeLien } from '@/services/adminUsers'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
 import { rangerRefus } from '@/utils/refusDeCompte'
 
 /**
- * Les trois actes sur un compte de l'annuaire (#656, lot b), sur le modèle de la création (`useCompteCreation`, #648) :
+ * Les actes sur un compte de l'annuaire (#656 lot b ; renvoi du lien, #788), sur le modèle de la création (`useCompteCreation`, #648) :
  * contrôle local d'abord, sans appel réseau ; puis les refus du serveur rangés par `rangerRefus` (422 sous le champ,
  * acte INCERTAIN sans réponse ou en 5xx, message du catalogue sinon).
  *
@@ -142,4 +142,33 @@ export function useCompteMotDePasse({ ligne, onFait, onIncertain }) {
   }
 
   return { saisie, ...etat, definir }
+}
+
+/**
+ * Renvoyer le lien d'activation (#788, lms#1883), `POST /users/{user}/activation-link` : un nouveau lien part, l'ancien
+ * cesse de valoir. L'annonce dit où il part, d'après la réponse ; s'il ne part pas par courriel, le lien de SECOURS est
+ * rendu pour être transmis à la main. 409 (déjà actif) et 429 (un lien vient de partir) : le motif du catalogue.
+ *
+ * @param {{ ligne: import('vue').Ref<object>, onFait: Function, onIncertain: Function }} options
+ */
+export function useCompteRenvoiDuLien({ ligne, onFait, onIncertain }) {
+  const etat = etatDeFormulaire([])
+  const lienDeSecours = ref('')
+
+  async function renvoyer() {
+    etat.reinitialiser()
+    lienDeSecours.value = ''
+    let compte = null
+    const fait = await etat.envoyer(async () => { compte = (await renvoyerLeLien(ligne.value.lms_id))?.data ?? {} }, { onIncertain })
+    if (!fait) return false
+    const adresse = compte.activation_envoyee_a
+    etat.annonce.value = adresse
+      ? `Un nouveau lien d'activation est envoyé à ${adresse}. L'ancien lien ne vaut plus.`
+      : 'Aucun courriel ne part : transmettez le nouveau lien ci-dessous. L\'ancien lien ne vaut plus.'
+    lienDeSecours.value = !adresse && typeof compte.activation_url === 'string' ? compte.activation_url : ''
+    onFait({ acte: 'lien_renvoye' })
+    return true
+  }
+
+  return { ...etat, lienDeSecours, renvoyer }
 }

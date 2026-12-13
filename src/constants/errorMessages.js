@@ -198,12 +198,12 @@ export const ERROR_MESSAGES = Object.freeze({
   classeLibelleRequis: 'Indiquez le libellé de la classe.',
   classeCodeDejaEmploye: 'Ce code est déjà employé par une autre classe de votre établissement : choisissez-en un autre, ou laissez-le vide.',
   classeCreationIncertaine: 'La création n’a pas pu être confirmée. La classe existe peut-être déjà : vérifiez la liste avant de recommencer.',
-  // #648 : la création d'un compte par l'admin d'une école autonome (contrôle local, avant POST /users).
+  // #648 : la création d'un compte (contrôle local, avant POST /users). #788 : renvoyer le lien (409 et 429 motivés).
   compteNomRequis: 'Indiquez le nom complet de la personne.',
   compteCourrielRequis: 'Indiquez une adresse de courriel valide.',
   compteRoleRequis: 'Choisissez le rôle du compte.',
-  compteMotDePasseCourt: 'Le mot de passe initial doit compter au moins 8 caractères.',
-  compteConfirmationDifferente: 'La confirmation ne reprend pas le mot de passe initial.',
+  compteLienDejaActif: 'Ce compte est déjà activé : il n’a plus de lien d’activation.',
+  compteLienTropTot: 'Un lien vient d’être envoyé à ce compte. Réessayez dans quelques minutes.',
   // #690 : l'annonce du personnel à toute une classe (contrôle local, avant POST /annonces).
   annonceTitreRequis: 'Donnez un titre à l’annonce.',
   annonceTitreLong: 'Le titre compte au plus 150 caractères.',

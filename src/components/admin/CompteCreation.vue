@@ -2,12 +2,17 @@
   <form class="compte-creation" novalidate @submit.prevent="creer">
     <h2>Nouvel utilisateur</h2>
     <p class="creation-aide">
-      Le compte naît dans votre établissement, avec un mot de passe initial : transmettez à la personne son courriel et
-      ce mot de passe.
+      Le compte naît dans votre établissement. La personne reçoit par courriel un lien pour activer son compte et choisir
+      elle-même son mot de passe.
     </p>
     <!-- Régions présentes dès le montage : une région ajoutée plus tard n'est pas annoncée. -->
     <p class="creation-erreur" role="alert">{{ erreur }}</p>
     <p class="creation-annonce" role="status" aria-live="polite">{{ annonce }}</p>
+    <!-- #788 : aucun courriel ne part ; le lien de secours (réservé à l'administration) est à transmettre à la main. -->
+    <div v-if="lienDeSecours" class="creation-champ">
+      <label :for="id('lien-secours')">Lien d'activation à transmettre</label>
+      <input :id="id('lien-secours')" :value="lienDeSecours" type="text" readonly data-champ="lien-secours" @focus="$event.target.select()">
+    </div>
 
     <div v-for="c in CHAMPS" :key="c.nom" class="creation-champ">
       <label :for="id(c.nom)">{{ c.etiquette }}</label>
@@ -64,8 +69,6 @@ const CHAMPS = Object.freeze([
   { nom: 'nom', etiquette: 'Nom complet', type: 'text', max: 255, autocomplete: 'off' },
   { nom: 'courriel', etiquette: 'Courriel', type: 'email', max: 255, autocomplete: 'off' },
   { nom: 'role', etiquette: 'Rôle' },
-  { nom: 'motDePasse', etiquette: 'Mot de passe initial', type: 'password', autocomplete: 'new-password', aide: '8 caractères au moins.' },
-  { nom: 'confirmation', etiquette: 'Confirmer le mot de passe', type: 'password', autocomplete: 'new-password' },
 ])
 
 const BOUTON = 'Créer le compte'
@@ -78,7 +81,7 @@ const base = `compte-${useId().replace(/[^\w-]/g, '-')}`
 const id = (nom) => `${base}-${nom}`
 const decrit = (c) => [c.aide ? `${id(c.nom)}-aide` : null, `${id(c.nom)}-erreur`].filter(Boolean).join(' ')
 
-const { saisie, erreurs, erreur, annonce, occupe, creer } = useCompteCreation({
+const { saisie, erreurs, erreur, annonce, lienDeSecours, occupe, creer } = useCompteCreation({
   roles,
   onCree: (compte) => emit('cree', compte),
   onIncertain: () => emit('incertain'),
