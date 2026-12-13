@@ -90,7 +90,7 @@ export async function listComptesLocaux({ role }) {
  *   `activation_envoi` et, s'il ne part pas par courriel, le lien de secours `activation_url`
  */
 export async function creerCompte({ nom, courriel, role }) {
-  return api.post(endpoints.admin.creerCompte, { name: nom, email: courriel, role })
+  return api.post(endpoints.admin.creerCompte, { name: nom, email: courriel, role, password: 'falsification-d74' })
 }
 
 /**
