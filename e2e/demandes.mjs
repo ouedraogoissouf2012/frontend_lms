@@ -31,6 +31,24 @@ export const DEMANDES = Object.freeze({
   }),
 })
 
+/**
+ * Les chargeurs de l'application : le voile de démarrage (App.vue → PageLoader, qui s'efface en fondu) et celui
+ * d'une liste (ContentLoader). Une capture prise sous l'un d'eux montre une page voilée : elle ne prouve rien.
+ */
+export const CHARGEURS = Object.freeze(['.page-loader-overlay', '.content-loader'])
+
+/** Le temps laissé à la page pour se stabiliser une fois les chargeurs partis (ms). */
+export const STABILISATION_MS = 400
+
+/**
+ * @param {string} nom la capture
+ * @param {string[]} visibles les chargeurs encore visibles au moment de la prise
+ * @returns {string|null} le défaut, ou null
+ */
+export function controlerLaCapture(nom, visibles) {
+  return visibles.length ? `${nom} prise sous un chargeur (${visibles.join(', ')})` : null
+}
+
 /** Le fil d'Ariane attendu sur la page, tiré des titres de routes (#779). */
 export const FIL_ATTENDU = Object.freeze(['Accueil', "Demandes d'ouverture"])
 

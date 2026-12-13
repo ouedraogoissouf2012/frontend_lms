@@ -6,7 +6,10 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { DEMANDES, ETATS, FIL_ATTENDU, THEMES, apiLocale, controlerLeFil, controlerLeTexte, nomDeCapture, resumeMarkdown } from '../../e2e/demandes.mjs'
+import {
+  CHARGEURS, DEMANDES, ETATS, FIL_ATTENDU, THEMES,
+  apiLocale, controlerLaCapture, controlerLeFil, controlerLeTexte, nomDeCapture, resumeMarkdown,
+} from '../../e2e/demandes.mjs'
 
 describe('#779 — le parcours ne dépose des demandes que sur l’API locale de la CI', () => {
   it.each(['http://127.0.0.1:8000/api', 'http://localhost:8000/api', 'http://[::1]:8000/api'])('accepte %s', (api) => {
@@ -45,6 +48,28 @@ describe('#779 — les contrôles de l’écran', () => {
       'jargon affiché : « souhait »',
     ])
     expect(controlerLeTexte("Slug à l'ouverture")).toEqual(['jargon affiché : « Slug »'])
+  })
+})
+
+describe('#779 — aucune capture voilée par un chargeur', () => {
+  it('une capture prise sous un chargeur rougit, en nommant la capture et le chargeur', () => {
+    expect(controlerLaCapture('demandes/liste_clair_grand.png', ['.page-loader-overlay'])).toBe(
+      'demandes/liste_clair_grand.png prise sous un chargeur (.page-loader-overlay)',
+    )
+    expect(controlerLaCapture('demandes/liste_clair_grand.png', [])).toBeNull()
+  })
+
+  // Un sélecteur qui ne désigne plus rien rendrait la garde aveugle : elle « verrait » toujours une page nette.
+  it.each([
+    ['.page-loader-overlay', 'src/components/common/PageLoader.vue'],
+    ['.content-loader', 'src/components/common/ContentLoader.vue'],
+  ])('le chargeur %s existe bien dans %s', (selecteur, fichier) => {
+    expect(CHARGEURS).toContain(selecteur)
+    expect(readFileSync(resolve(__dirname, '../..', fichier), 'utf8')).toContain(`class="${selecteur.slice(1)}"`)
+  })
+
+  it('le voile de démarrage est bien celui de l’application', () => {
+    expect(readFileSync(resolve(__dirname, '../../src/App.vue'), 'utf8')).toContain('<PageLoader :show="isInitialLoading" />')
   })
 })
 

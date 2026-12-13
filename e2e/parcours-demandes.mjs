@@ -14,7 +14,10 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { connecter } from './connexion.mjs'
 import { TAILLES } from './formulaires.mjs'
-import { DEMANDES, MOTIF_TROP_COURT, THEMES, apiLocale, controlerLeFil, controlerLeTexte, nomDeCapture, resumeMarkdown } from './demandes.mjs'
+import {
+  CHARGEURS, DEMANDES, MOTIF_TROP_COURT, STABILISATION_MS, THEMES,
+  apiLocale, controlerLaCapture, controlerLeFil, controlerLeTexte, nomDeCapture, resumeMarkdown,
+} from './demandes.mjs'
 
 const [api, sortie] = process.argv.slice(2)
 if (!api || !sortie) { console.error('usage : parcours-demandes.mjs <api> <sortie>'); process.exit(2) }
@@ -24,6 +27,7 @@ mkdirSync(join(sortie, 'captures', 'demandes'), { recursive: true })
 
 const controles = []
 const captures = []
+const prisesSousChargeur = []
 const noter = (controle, defaut) => controles.push({ controle, verdict: defaut ? 'ROUGE' : 'VERT', defaut: defaut || null })
 
 /** Dépose une demande par l'API publique ; un refus du serveur arrête le parcours (rien à mesurer sans elle). */
@@ -36,6 +40,27 @@ async function deposer(demande) {
   if (reponse.status !== 201) throw new Error(`dépôt de « ${demande.nom_ecole} » : HTTP ${reponse.status}`)
 }
 
+/**
+ * Attend que les chargeurs aient QUITTÉ la page (le voile de démarrage s'efface en fondu : il reste dans le DOM tant
+ * que le fondu dure), puis une brève stabilisation. Un chargeur qui ne part pas n'arrête rien ici : la prise le relève.
+ */
+async function attendreSansChargeur(page) {
+  for (const selecteur of CHARGEURS) {
+    await page.locator(selecteur).first().waitFor({ state: 'detached', timeout: 15000 }).catch(() => {})
+  }
+  await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {})
+  await page.waitForTimeout(STABILISATION_MS)
+}
+
+/** Les chargeurs encore visibles, relevés au moment de la prise. */
+async function chargeursVisibles(page) {
+  const visibles = []
+  for (const selecteur of CHARGEURS) {
+    if (await page.locator(selecteur).first().isVisible().catch(() => false)) visibles.push(selecteur)
+  }
+  return visibles
+}
+
 /** Les captures d'un état : chaque taille, chaque thème, sans recharger la page (l'état vit dans l'écran). */
 async function capturer(page, etat) {
   for (const taille of TAILLES) {
@@ -45,10 +70,12 @@ async function capturer(page, etat) {
         document.documentElement.setAttribute('data-theme', valeur)
         document.documentElement.classList.toggle('dark', valeur === 'dark')
       }, theme.valeur)
-      await page.waitForTimeout(300)
+      await attendreSansChargeur(page)
       const nom = nomDeCapture(etat, theme.nom, taille.nom)
+      const defaut = controlerLaCapture(nom, await chargeursVisibles(page))
       await page.screenshot({ path: join(sortie, 'captures', nom), fullPage: true })
       captures.push(nom)
+      if (defaut) prisesSousChargeur.push(defaut)
     }
   }
   await page.setViewportSize({ width: TAILLES[0].width, height: TAILLES[0].height })
@@ -97,6 +124,8 @@ async function parcourir(page) {
 const navigateur = await chromium.launch()
 const page = await (await navigateur.newContext()).newPage()
 await parcourir(page).catch((e) => noter('parcours sans plantage', `erreur du parcours : ${String(e?.message ?? e).split('\n')[0].slice(0, 200)}`))
+// Une capture voilée ne prouve rien : chacune a été prise sans chargeur visible, ou le parcours rougit.
+noter('aucune capture prise sous un chargeur', captures.length ? prisesSousChargeur.join(' ; ') : 'aucune capture prise')
 await navigateur.close()
 
 writeFileSync(join(sortie, 'demandes.json'), JSON.stringify({ controles, captures }, null, 2))
