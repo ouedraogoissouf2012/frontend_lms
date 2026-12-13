@@ -25,7 +25,7 @@ const ORIGINES = Object.freeze({
 export function marqueInitiale(eleve) {
   if (eleve.mark) return eleve.mark
   const calcul = eleve.presence_calculee
-  return calcul && calcul.provisoire === false ? calcul.mark : null
+  return calcul ? calcul.mark : null
 }
 
 /**
