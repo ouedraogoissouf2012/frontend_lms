@@ -53,6 +53,8 @@ vi.mock('@/composables/useAdminSchoolRequests', async () => {
       error: ref(''),
       page: ref(1),
       lastPage: ref(1),
+      total: ref(null),
+      erreurRefus: ref(''),
       estOccupee: () => false,
       peutValider: () => false,
       peutRefuser: () => true,
@@ -62,6 +64,7 @@ vi.mock('@/composables/useAdminSchoolRequests', async () => {
       load: vi.fn(),
       valider: vi.fn(),
       refuser: vi.fn(),
+      effacerErreurRefus: vi.fn(),
       fermerLien: vi.fn()
     })
   }

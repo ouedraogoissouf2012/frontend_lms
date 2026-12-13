@@ -13,7 +13,7 @@ export const studentRoutes = [
     meta: {
       requiresAuth: true,
       roles: ['etudiant'],
-      title: 'Dashboard'
+      title: 'Tableau de bord'
     }
   },
   // Mes Cours - Étudiant

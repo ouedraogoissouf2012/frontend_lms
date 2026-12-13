@@ -2,12 +2,12 @@
   <component :is="variante === 'publique' ? 'div' : 'section'" class="form-page" :class="`form-page--${variante}`">
     <!-- La fente `chapeau` se lit entre le titre et le sous-titre (p. ex. « Votre compte enseignant à l'école X »). -->
     <header v-if="variante === 'publique'" class="form-page__bandeau">
-      <h1 v-if="titre" class="form-page__titre">{{ titre }}</h1>
+      <h1 v-if="titre" ref="titreEl" class="form-page__titre" tabindex="-1">{{ titre }}</h1>
       <div v-if="$slots.chapeau" class="form-page__chapeau"><slot name="chapeau" /></div>
       <p v-if="sousTitre" class="form-page__sous-titre">{{ sousTitre }}</p>
     </header>
     <header v-else-if="titre || sousTitre || $slots.chapeau" class="form-page__entete">
-      <h1 v-if="titre" class="form-page__titre">{{ titre }}</h1>
+      <h1 v-if="titre" ref="titreEl" class="form-page__titre" tabindex="-1">{{ titre }}</h1>
       <div v-if="$slots.chapeau" class="form-page__chapeau"><slot name="chapeau" /></div>
       <p v-if="sousTitre" class="form-page__sous-titre">{{ sousTitre }}</p>
     </header>
@@ -27,6 +27,8 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
+
 /**
  * #778 — le gabarit d'une page de formulaire : il occupe TOUTE la largeur de la page (remarque n° 1 du test de bout en
  * bout du 12/12 : « un formulaire étroit manque de professionnalisme »). Aucune largeur maximale, ici ni chez l'écran
@@ -46,6 +48,11 @@ defineProps({
   titre: { type: String, default: '' },
   sousTitre: { type: String, default: '' },
 })
+
+// #779 (D17) : quand le bouton cliqué disparaît (une demande refusée quitte la liste), le focus revient au titre de la
+// page, jamais sur <body>. `tabindex="-1"` le rend focalisable par script, sans l'ajouter au parcours au clavier.
+const titreEl = ref(null)
+defineExpose({ focaliserTitre: () => titreEl.value?.focus() })
 </script>
 
 <style scoped>

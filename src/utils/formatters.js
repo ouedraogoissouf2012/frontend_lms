@@ -46,6 +46,16 @@ export function formatDateLong(value, opts) {
   return localeDate(value, opts, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
+/**
+ * 12 décembre 2026 à 15 h 34, en heure LOCALE (#779 : la date d'une demande, jamais `2026-12-12T15:34:07.000000Z`).
+ * Composé à la main, comme `formatDateTime` : le séparateur d'heure d'ICU varie d'un moteur à l'autre.
+ */
+export function formatDateHeure(value, opts) {
+  const d = toDate(value)
+  if (!d) return fallbackOf(opts)
+  return `${formatDateLong(d)} à ${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`
+}
+
 /** lundi 15 juin 2026. */
 export function formatDateWeekday(value, opts) {
   return localeDate(value, opts, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })

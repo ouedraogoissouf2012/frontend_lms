@@ -230,6 +230,15 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-formulaires.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
 
+      # #779 : la page des demandes d'ouverture au rendu. Deux demandes FICTIVES sont déposées par l'API publique du
+      # serveur E2E (l'outil refuse une API qui n'est pas locale : jamais en production), puis l'écran est contrôlé
+      # (fil d'Ariane, date, jargon, refus confirmé) et capturé en clair et sombre, au téléphone et en grand écran.
+      - name: Demandes d'ouverture (#779, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-demandes.mjs" http://127.0.0.1:8000/api "$PWD/sortie"
+
       # #797 (lms_backend#1885 lot 2) : l'appel d'une séance TERMINÉE arrive pré-rempli par le temps cumulé en visio.
       # La séance et ses connexions sont des données fictives (la visio réelle ne se joue pas ici), la marque manuelle
       # passe par le service du produit. Captures clair/sombre, grand écran/téléphone, sous les mêmes noms avant/après.
@@ -265,6 +274,7 @@ jobs:
             cat sortie/fonctionnels.md 2>/dev/null || echo "(pas de parcours fonctionnels de l'école LMS)"
             cat sortie/klassci/fonctionnels.md 2>/dev/null || echo "(pas de parcours fonctionnels de l'école KLASSCI)"
             cat sortie/formulaires.md 2>/dev/null || echo "(pas de mesure de la largeur des formulaires)"
+            cat sortie/demandes.md 2>/dev/null || echo "(pas de parcours de la page des demandes d'ouverture)"
             cat sortie/appel-prerempli.md 2>/dev/null || echo "(pas de parcours de l'appel pré-rempli)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -281,6 +291,8 @@ jobs:
             sortie/fonctionnels.md
             sortie/formulaires.json
             sortie/formulaires.md
+            sortie/demandes.json
+            sortie/demandes.md
             sortie/appel-prerempli.json
             sortie/appel-prerempli.md
             sortie/appel-prerempli-seance.json

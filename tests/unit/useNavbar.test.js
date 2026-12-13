@@ -39,6 +39,10 @@ vi.mock('@/composables/useToast', () => ({
   toast: { info: (...a) => toastInfo(...a) }
 }))
 
+// #779 : le fil d'Ariane est calculé par filDAriane, testé sur le VRAI routeur (tests/unit/filDAriane779.test.js).
+const filDAriane = vi.fn(() => [{ label: 'Accueil', to: null }])
+vi.mock('@/router/filDAriane', () => ({ filDAriane: (...a) => filDAriane(...a) }))
+
 import { useNavbar } from '@/composables/useNavbar'
 
 function run(routeOverride) {
@@ -69,10 +73,10 @@ describe('useNavbar (#H12)', () => {
     expect(loadNotifications).toHaveBeenCalled()
   })
 
-  it('retombe sur un titre par défaut sans meta.title', () => {
+  it('#779 : sans meta.title, aucun titre inventé à partir de l’adresse', () => {
     getUser.mockReturnValue({ role: 'enseignant' })
     const { api } = run({ path: '/teacher/stats', meta: {} })
-    expect(api.pageTitle.value).toBe('Statistiques')
+    expect(api.pageTitle.value).toBe('')
   })
 
   it('calcule les initiales (prenom + nom)', () => {
@@ -81,49 +85,17 @@ describe('useNavbar (#H12)', () => {
     expect(api.userInitials.value).toBe('JD')
   })
 
-  it('construit le fil d\'Ariane en ignorant les IDs numériques', () => {
-    getUser.mockReturnValue({ role: 'enseignant' })
-    const { api } = run({ path: '/teacher/lessons/42', meta: {} })
-    const labels = api.breadcrumbs.value.map(c => c.label)
-    expect(labels).toEqual(['Enseignant', 'Leçons'])
-    // l'ID final est ignoré : le crumb 'Leçons' n'est donc pas le dernier segment
-    // et conserve son lien (comportement d'origine préservé)
-    expect(api.breadcrumbs.value.at(-1).to).toBe('/teacher/lessons')
-  })
+  it('#779 : le fil d’Ariane est celui de filDAriane, pour la route, le routeur et l’utilisateur courants', () => {
+    const user = { role: 'supradmin' }
+    getUser.mockReturnValue(user)
+    const route = { path: '/admin/school-requests', meta: { title: "Demandes d'ouverture" } }
+    const attendu = [{ label: 'Accueil', to: '/admin/institutions' }, { label: "Demandes d'ouverture", to: null }]
+    filDAriane.mockReturnValueOnce(attendu)
 
-  it('redirige le breadcrumb admin évaluations vers la page résultats existante', () => {
-    getUser.mockReturnValue({ role: 'coordinateur' })
-    const { api } = run({ path: '/admin/evaluations/2/details', meta: {} })
-    const evaluationsCrumb = api.breadcrumbs.value.find(c => c.label === 'Évaluations')
-    expect(evaluationsCrumb.to).toBe('/admin/evaluations/results')
-  })
+    const { api } = run(route)
 
-  it('redirige le breadcrumb coordinateur vers le dashboard existant', () => {
-    getUser.mockReturnValue({ role: 'coordinateur' })
-    const { api } = run({ path: '/coordinateur/seances', meta: {} })
-    const coordinateurCrumb = api.breadcrumbs.value.find(c => c.label === 'Coordinateur')
-    expect(coordinateurCrumb.to).toBe('/admin/dashboard')
-  })
-
-  // D126 (revue de #510) : /admin/dashboard est fermé au supradmin ; le segment « Admin » de son
-  // fil d'Ariane le renvoyait sans un mot vers son espace.
-  it('supradmin : le segment « Admin » mène à son espace, pas au tableau de bord d’école', () => {
-    getUser.mockReturnValue({ role: 'supradmin' })
-    const { api } = run({ path: '/admin/profile', meta: {} })
-    expect(api.breadcrumbs.value.find(c => c.label === 'Admin').to).toBe('/admin/institutions')
-  })
-
-  it('ne génère pas de liens invalides pour les parents purement structurels', () => {
-    getUser.mockReturnValue({ role: 'coordinateur' })
-    const { api } = run({ path: '/classes/12', meta: {} })
-    const classesCrumb = api.breadcrumbs.value.find(c => c.label === 'Classes')
-    expect(classesCrumb.to).toBe(null)
-  })
-
-  it('front#664 : la fiche d’un élève ne mène pas à une page « Élèves » qui n’existe pas encore', () => {
-    getUser.mockReturnValue({ role: 'admin' })
-    const { api } = run({ path: '/eleves/42', meta: {} })
-    expect(api.breadcrumbs.value).toEqual([{ label: 'Élèves', to: null }])
+    expect(api.breadcrumbs.value).toBe(attendu)
+    expect(filDAriane).toHaveBeenCalledWith(route, expect.objectContaining({ push: pushMock }), user)
   })
 
   it('dérive les URLs profil/paramètres selon le rôle (enseignant)', () => {
