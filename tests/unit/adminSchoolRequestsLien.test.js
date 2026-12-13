@@ -166,7 +166,8 @@ describe('accessibilité et focus (D17 : A3, A4, N2, C3, R5)', () => {
     expect(alerte.exists()).toBe(true)
     expect(alerte.text()).toBe('')
     expect(alerte.classes()).not.toContain('error-banner')
-    expect(w.find('[role="status"]').text()).toBe('')
+    // #780 : la page a deux régions status (le refus réussi sous le titre, le lien dans son encadré) : celle du lien.
+    expect(w.find('.lien-zone [role="status"]').text()).toBe('')
     w.unmount()
   })
 
@@ -184,7 +185,7 @@ describe('accessibilité et focus (D17 : A3, A4, N2, C3, R5)', () => {
     const w = await monter()
     await validerA(w)
     // C43 (renversé, déclaré) : le texte du front, jamais celui du serveur (« École ouverte. »).
-    expect(w.find('[role="status"]').text()).toBe('École ouverte. Transmettez le lien : il ne sera plus affiché.')
+    expect(w.find('.lien-zone [role="status"]').text()).toBe('École ouverte. Transmettez le lien : il ne sera plus affiché.')
     const champ = w.find('input.lien-input[readonly]')
     expect(document.activeElement).toBe(champ.element)
     expect(champ.attributes('aria-label')).toBe("Lien d'activation")

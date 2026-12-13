@@ -54,7 +54,9 @@ vi.mock('@/composables/useAdminSchoolRequests', async () => {
       page: ref(1),
       lastPage: ref(1),
       total: ref(null),
-      erreurRefus: ref(''),
+      // #780 : les erreurs du refus par champ, et le message d'un refus réussi.
+      erreursRefus: ref({ motif: '', general: '' }),
+      messageRefus: ref(''),
       estOccupee: () => false,
       peutValider: () => false,
       peutRefuser: () => true,
