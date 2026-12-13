@@ -50,7 +50,7 @@ export function apiLocale(adresse) {
     return false
   }
 
-  return Boolean(url.hostname)
+  return url.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)
 }
 
 /** @returns {string} le chemin de la capture, relatif au dossier captures/ de la sortie */
