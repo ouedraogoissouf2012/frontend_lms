@@ -1,15 +1,15 @@
 <template>
   <div class="navbar-left">
     <h1 class="page-title">{{ pageTitle }}</h1>
-    <div v-if="breadcrumbs.length" class="breadcrumbs">
+    <nav v-if="breadcrumbs.length" class="breadcrumbs" aria-label="Fil d’Ariane">
       <span v-for="(crumb, index) in breadcrumbs" :key="index" class="breadcrumb-item">
         <span v-if="index > 0" class="separator">/</span>
         <router-link v-if="crumb.to" :to="crumb.to" class="breadcrumb-link">
           {{ crumb.label }}
         </router-link>
-        <span v-else class="breadcrumb-text">{{ crumb.label }}</span>
+        <span v-else class="breadcrumb-text" :aria-current="index === breadcrumbs.length - 1 ? 'page' : undefined">{{ crumb.label }}</span>
       </span>
-    </div>
+    </nav>
   </div>
 </template>
 
