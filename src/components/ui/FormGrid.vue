@@ -36,6 +36,11 @@ const style = computed(() => {
 
 <style scoped>
 .form-grid {
+  /* Valeurs par défaut, définies ICI : les props `colonnes` et `colonneMin` les remplacent par le style en ligne de
+     l'élément, qui l'emporte sur cette règle. Chaque grille définit les siennes : une grille imbriquée n'hérite pas
+     des valeurs de sa parente. */
+  --form-grid-colonnes: 3;
+  --form-grid-colonne-min: 18rem;
   --form-grid-ecart: var(--spacing-lg);
 
   display: grid;
@@ -47,8 +52,8 @@ const style = computed(() => {
       min(
         100%,
         max(
-          var(--form-grid-colonne-min, 18rem),
-          calc((100% - (var(--form-grid-colonnes, 3) - 1) * var(--form-grid-ecart)) / var(--form-grid-colonnes, 3))
+          var(--form-grid-colonne-min),
+          calc((100% - (var(--form-grid-colonnes) - 1) * var(--form-grid-ecart)) / var(--form-grid-colonnes))
         )
       ),
       1fr
