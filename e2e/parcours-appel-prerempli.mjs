@@ -1,0 +1,99 @@
+// #797 (écran de lms_backend#1885 lot 2) — l'appel d'une séance TERMINÉE, ouvert par l'enseignant, arrive pré-rempli
+// par le temps cumulé en visio. Captures en clair et en sombre, grand écran et téléphone, ouvert puis corrigé à la
+// main. Les noms ne dépendent pas du front mesuré : la paire AVANT (frontend_ref=dev) / APRÈS se compare directement
+// (`captures/appel/<étape>_<taille>_<thème>.png`).
+//
+// Entrées : le jeu monté par e2e/ecole-lms.ps1, la séance montée par e2e/appel-prerempli.php, le dossier de sortie.
+// Sorties : appel-prerempli.json, appel-prerempli.md, captures. Code de sortie 1 dès qu'un constat attendu manque.
+//
+// Usage : node e2e/parcours-appel-prerempli.mjs <jeu.json> <appel-prerempli.json> <dossier de sortie>
+import { chromium } from 'playwright'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { connecter } from './connexion.mjs'
+import { TAILLES } from './formulaires.mjs'
+import { CONSTATS_APPEL, constater, resumeAppel } from './appel-prerempli.mjs'
+
+const [fichierJeu, fichierSeance, sortie] = process.argv.slice(2)
+if (!fichierJeu || !fichierSeance || !sortie) {
+  console.error('usage : parcours-appel-prerempli.mjs <jeu.json> <appel-prerempli.json> <sortie>')
+  process.exit(2)
+}
+const BASE = 'http://127.0.0.1:4173'
+const jeu = JSON.parse(readFileSync(fichierJeu, 'utf8'))
+const seance = JSON.parse(readFileSync(fichierSeance, 'utf8'))
+const dossier = join(sortie, 'captures', 'appel')
+mkdirSync(dossier, { recursive: true })
+
+/** Le thème EXACTEMENT comme l'application (`useTheme` : classe `dark` sur <html>, `data-theme`). */
+const basculer = (page, sombre) => page.evaluate((s) => {
+  document.documentElement.classList.toggle('dark', s)
+  document.documentElement.setAttribute('data-theme', s ? 'dark' : 'light')
+}, sombre)
+
+async function capturerLesDeuxThemes(page, etape, taille) {
+  for (const [theme, sombre] of [['clair', false], ['sombre', true]]) {
+    await basculer(page, sombre)
+    await page.waitForTimeout(400)
+    await page.screenshot({ path: join(dossier, `${etape}_${taille.nom}_${theme}.png`) })
+  }
+  await basculer(page, false)
+}
+
+/** Ouvre l'appel de la séance montée depuis sa carte, à une taille ; rend le texte de la fenêtre, ou un échec. */
+async function ouvrirLAppel(page, taille) {
+  await page.setViewportSize({ width: taille.width, height: taille.height })
+  await page.goto(`${BASE}/teacher/seances`, { waitUntil: 'domcontentloaded' })
+  await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {})
+  const carte = page.locator('.seance-card', { hasText: seance.titre }).first()
+  if (!(await carte.waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false))) {
+    return { echec: `carte « ${seance.titre} » introuvable sur /teacher/seances` }
+  }
+  const bouton = carte.getByRole('button', { name: /Faire l.appel/ })
+  if (!(await bouton.count())) return { echec: 'bouton « Faire l’appel » absent de la carte' }
+  await bouton.first().click({ timeout: 5000 }).catch(() => bouton.first().dispatchEvent('click'))
+  const table = page.locator('.appel-table')
+  if (!(await table.waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false))) {
+    return { echec: 'la classe de l’appel ne s’affiche pas' }
+  }
+  await page.waitForTimeout(500)
+  return { echec: null }
+}
+
+const navigateur = await chromium.launch()
+const resultats = []
+try {
+  for (const taille of TAILLES) {
+    const page = await navigateur.newPage()
+    const resultat = { taille: taille.nom, echec: null, constats: [] }
+    try {
+      const { connecte, alerte } = await connecter(page, BASE, jeu.comptes.enseignant, process.env.E2E_MOT_DE_PASSE)
+      resultat.echec = connecte ? (await ouvrirLAppel(page, taille)).echec : `connexion refusée : ${alerte}`
+      if (!resultat.echec) {
+        await capturerLesDeuxThemes(page, 'ouvert', taille)
+        const ouvert = await page.locator('.appel-table').innerText()
+        const pied = (await page.getByRole('button', { name: /Tout valider|Enregistrer l.appel/ }).allInnerTexts()).join(' ')
+        const seuil = (await page.locator('.appel-seuil').allInnerTexts()).join(' ')
+        // La correction à la main : Eleve 3 (absent par le calcul) passe « Présent ».
+        await page.locator('.appel-table tbody tr').nth(2).locator('select').selectOption('present')
+        await page.waitForTimeout(300)
+        await capturerLesDeuxThemes(page, 'corrige', taille)
+        const corrige = await page.locator('.appel-table tbody tr').nth(2).innerText()
+        resultat.constats = constater({ ouvert, pied, seuil, corrige })
+      }
+    } catch (erreur) {
+      resultat.echec = `erreur du parcours : ${String(erreur?.message ?? erreur).split('\n')[0]}`
+    } finally {
+      await page.close()
+    }
+    resultats.push(resultat)
+  }
+} finally {
+  await navigateur.close()
+}
+
+writeFileSync(join(sortie, 'appel-prerempli.json'), JSON.stringify({ seance, attendus: CONSTATS_APPEL, resultats }, null, 2))
+const { markdown, vert } = resumeAppel(resultats)
+writeFileSync(join(sortie, 'appel-prerempli.md'), markdown)
+console.log(markdown)
+process.exit(vert ? 0 : 1)
