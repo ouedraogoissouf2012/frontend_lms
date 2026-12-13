@@ -37,7 +37,7 @@ export function filDAriane(route, router, user) {
   }
 
   const titre = route.meta?.title
-  if (titre) fil.push({ label: titre, to: null })
+  if (titre) fil.push({ label: segments.at(-1) ?? titre, to: null })
 
   return fil
 }
