@@ -184,28 +184,6 @@ onBeforeUnmount(() => {
   flex-direction: column;
 }
 
-.modal-sm {
-  max-width: 400px;
-}
-
-.modal-md {
-  max-width: 500px;
-}
-
-.modal-lg {
-  max-width: 720px;
-}
-
-.modal-xl {
-  max-width: 960px;
-}
-
-/* #778 : un formulaire occupe toute la largeur — celle de la fenêtre, moins la marge de la surimpression. Les
-   dialogues sans champ (confirmation, alerte) gardent une taille étroite. */
-.modal-formulaire {
-  max-width: none;
-}
-
 .modal-header {
   display: flex;
   align-items: center;
@@ -279,7 +257,6 @@ onBeforeUnmount(() => {
   }
 
   .modal-container {
-    max-width: 100%;
     max-height: calc(100vh - 0.75rem);
     border-radius: 0.75rem 0.75rem 0 0;
     margin-top: 0;
@@ -302,3 +279,7 @@ onBeforeUnmount(() => {
   }
 }
 </style>
+
+<!-- Les tailles, chargées APRÈS le bloc principal : elles l'emportent sur la largeur de base, et la largeur au téléphone
+     l'emporte sur elles (même spécificité : l'ordre fait foi). -->
+<style scoped src="./modalTailles.css"></style>
