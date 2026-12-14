@@ -12,6 +12,8 @@ const expectedImports = [
   './mobile/_grids.css',
   './mobile/_cards-buttons.css',
   './mobile/_tables.css',
+  // #786/#787 : la feuille opt-in des tableaux en cartes, APRÈS la règle globale des tableaux qu'elle lève.
+  './mobile/_table-en-cartes.css',
   './mobile/_layout.css',
   './mobile/_forms-modals.css',
   './mobile/_navigation.css',
