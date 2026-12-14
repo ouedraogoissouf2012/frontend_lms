@@ -207,7 +207,7 @@ describe('useAdminUsers (#G1)', () => {
   it('ne signale rien quand tout réussit', async () => {
     const u = await setup()
     expect(u.notices.value).toEqual([])
-    expect(u.counts.value).toEqual({ classes: 1, enseignants: 1, etudiants: 1, classesOk: 1 })
+    expect(u.counts.value).toEqual({ classes: 1, enseignants: 1, etudiants: 1, classesOk: 1, encadrement: 0 })
   })
 
   describe('mesure par ressource et avertissements', () => {
