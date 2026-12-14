@@ -2,6 +2,7 @@ import { computed } from 'vue'
 import { formatDateWeekday } from '@/utils/formatters'
 import { copieRendue } from '@/utils/studentEvaluationStatus'
 import { visioPassee, VISIO_SEANCE_PASSEE } from '@/utils/visioTimeWindow'
+import { ACTIONS_VISIO, PRESENCES_ARRETEES, actionVisio, presencesArretees } from '@/utils/repriseDeVisio'
 
 /**
  * Composable de la modale de détail d'événement (H8 — décomposition
@@ -93,15 +94,18 @@ export function useEventDetail(props, emit) {
     return !(eventData.value.visio?.enabled || eventData.value.visio_enabled)
   })
 
+  // #814 : la règle des quatre écrans (`repriseDeVisio`) : démarrer, ou reprendre une visio terminée.
   const canStartVisio = computed(() => {
     if (!isSeance.value || props.userRole !== 'teacher') return false
-    const visioEnabled = eventData.value.visio?.enabled || eventData.value.visio_enabled
-    const visioStatus = eventData.value.visio?.status || eventData.value.visio_status
-    return visioEnabled && visioStatus !== 'active' && !visioPassee(eventData.value)
+    return [ACTIONS_VISIO.DEMARRER, ACTIONS_VISIO.REPRENDRE].includes(actionVisio(eventData.value))
   })
 
-  // Pourquoi « Démarrer la visio » n'est pas proposé : la fenêtre de la séance est passée (sinon null).
-  const motifVisioFermee = computed(() => (isSeance.value && visioPassee(eventData.value) ? VISIO_SEANCE_PASSEE : null))
+  // Pourquoi « Démarrer la visio » n'est pas proposé : présences arrêtées (#814), ou fenêtre passée (sinon null).
+  const motifVisioFermee = computed(() => {
+    if (!isSeance.value) return null
+    if (presencesArretees(eventData.value)) return PRESENCES_ARRETEES
+    return visioPassee(eventData.value) ? VISIO_SEANCE_PASSEE : null
+  })
 
   const canEndVisio = computed(() => {
     if (!isSeance.value || props.userRole !== 'teacher') return false

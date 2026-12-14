@@ -146,21 +146,19 @@
       </div>
       <!-- Sinon, afficher le bouton de démarrage (enseignant seulement) -->
       <div v-else>
-        <button
-          v-if="visio.window?.can_start"
-          @click="$emit('start')"
-          class="w-full px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition flex items-center justify-center gap-2"
-        >
-          <i class="fa fa-play btn-icon"></i> Démarrer le cours
-        </button>
-        <div v-else class="text-center py-4 text-gray-600">
-          <p v-if="!visio.window?.has_started">
-            Vous pourrez démarrer le cours 15 minutes avant l'heure prévue
-          </p>
-          <p v-else>
-            La fenêtre pour démarrer le cours est fermée
-          </p>
-        </div>
+        <p v-if="avantLaFenetre" class="text-center py-4 text-gray-600">
+          Vous pourrez démarrer le cours 15 minutes avant l'heure prévue
+        </p>
+        <!-- #814 : démarrer, reprendre une visio terminée, ou dire pourquoi pas ; le refus sous le bouton. -->
+        <DemarrerLaVisio
+          v-else
+          :seance="{ visio }"
+          :en-cours="demarrageEnCours"
+          :erreur="erreurDeDemarrage"
+          libelle-demarrer="Démarrer le cours"
+          classe-bouton="w-full px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg transition flex items-center justify-center gap-2"
+          @demarrer="$emit('start')"
+        />
       </div>
     </div>
 
@@ -216,6 +214,8 @@
 import { computed } from 'vue'
 import { normalizeVisioRecording, recordingStatusPresentation } from '@/utils/visioRecording'
 import { VISIO_RECORDING_UNAVAILABLE_MESSAGE } from '@/constants/visio'
+import DemarrerLaVisio from '@/components/visio/DemarrerLaVisio.vue'
+import { presencesArretees } from '@/utils/repriseDeVisio'
 
 /**
  * Section visioconférence de SeanceDetails (#H6 ≤300) : fenêtre temporelle,
@@ -234,8 +234,14 @@ const props = defineProps({
   roomActive: { type: Boolean, default: false },
   joiningVisio: { type: Boolean, default: false },
   recordingActionLoading: { type: Boolean, default: false },
-  recordingPolling: { type: Boolean, default: false }
+  recordingPolling: { type: Boolean, default: false },
+  // #814 : le démarrage en vol, et son refus, lu sous le bouton (R2).
+  demarrageEnCours: { type: Boolean, default: false },
+  erreurDeDemarrage: { type: String, default: null }
 })
+
+// La fenêtre n'est pas encore ouverte : « 15 minutes avant ». Des présences arrêtées se disent toujours.
+const avantLaFenetre = computed(() => !props.visio.window?.has_started && !presencesArretees({ visio: props.visio }))
 
 defineEmits(['start', 'join', 'start-recording', 'stop-recording'])
 

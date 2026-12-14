@@ -13,6 +13,7 @@
       :seance="seance"
       :is-enseignant="isEnseignant"
       :action-loading="actionLoading"
+      :erreur-de-demarrage="erreurDeDemarrage"
       @activate="$emit('activate', $event)"
       @start="$emit('start', $event)"
       @deactivate="$emit('deactivate', $event)"
@@ -39,7 +40,8 @@ defineProps({
   seance: { type: Object, required: true },
   isEnseignant: { type: Boolean, default: false },
   // id de la séance dont une action est en cours (ou null)
-  actionLoading: { type: [Number, String, null], default: null }
+  actionLoading: { type: [Number, String, null], default: null },
+  erreurDeDemarrage: { type: String, default: null }
 })
 
 defineEmits(['activate', 'start', 'deactivate', 'join', 'end', 'updated'])

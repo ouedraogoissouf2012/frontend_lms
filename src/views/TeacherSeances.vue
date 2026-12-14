@@ -54,6 +54,7 @@
             :seance="seance"
             :is-enseignant="isEnseignant"
             :action-loading="actionLoading"
+            :erreur-de-demarrage="erreursDeDemarrage[seance.id] ?? null"
             @activate="handleActivateVisio"
             @start="handleStartVisio"
             @deactivate="handleDeactivateVisio"
@@ -101,7 +102,7 @@ import SeanceCreateAction from '@/components/seances/SeanceCreateAction.vue'
 import { useTeacherSeances } from '@/composables/useTeacherSeances'
 
 const {
-  matieres, loading, error, canRetry, actionLoading, isEnseignant,
+  matieres, loading, error, canRetry, actionLoading, erreursDeDemarrage, isEnseignant,
   filters, filteredSeances, stats,
   loadSeances, applyFilters, resetFilters,
   handleActivateVisio, handleDeactivateVisio, handleStartVisio,
