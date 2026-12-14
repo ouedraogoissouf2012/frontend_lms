@@ -8,11 +8,22 @@ export const AIDE_ENSEIGNANT = 'Rédige ses leçons et ses évaluations, program
 export const EN_EVIDENCE = 'Il est mis en évidence dans la liste.'
 export const SUITE = 'Rattacher cet enseignant à une matière d’une classe'
 
+/** #787 (2e partie) : au téléphone, chaque compte est une carte ; rien ne sort de l'écran, le tri reste offert. */
+const CONSTATS_CARTES = [
+  { libelle: 'au téléphone, la page ne défile pas à l’horizontale', ou: 'cartes.debordePage', attendu: false },
+  { libelle: 'au téléphone, le tableau tient dans son cadre', ou: 'cartes.debordeTableau', attendu: false },
+  { libelle: 'le rôle, le statut et l’action du compte créé sont dans l’écran', ou: 'cartes.actionsDansLEcran', attendu: true },
+  { libelle: 'le tri par nom reste offert au téléphone', ou: 'cartes.triVisible', attendu: true },
+  { libelle: 'les cartes restent un tableau pour un lecteur d’écran (arbre d’accessibilité)', ou: 'cartes.semantique', attendu: true },
+]
+
 /**
  * Ce que l'écran doit montrer ; chaque constat lit une valeur mesurée par le parcours (`ou`).
  * - `liste` : { formulaireVisible, bouton, memeLigne, totalConcorde } au chargement (total affiché == lignes de l'API) ;
  * - `formulaire` : { motDePasse, aideRole, coteACote } après « Nouvel utilisateur » et le choix « Enseignant » ;
- * - `cree` : { annonce, ligneEnEvidence, suite } après la création.
+ * - `cree` : { annonce, ligneEnEvidence, suite } après la création ;
+ * - `cartes` : au téléphone, après la création (e2e/cartes-au-telephone.mjs) : { debordePage, debordeTableau,
+ *   actionsDansLEcran (le rôle, le statut et l'action du compte créé), triVisible, semantique }.
  */
 export function constatsPage(taille) {
   return [
@@ -28,6 +39,7 @@ export function constatsPage(taille) {
     { libelle: 'la réussite dite dans le panneau, avec la mise en évidence', ou: 'cree.annonce', contient: EN_EVIDENCE },
     { libelle: 'la ligne du compte créé est mise en évidence', ou: 'cree.ligneEnEvidence', attendu: true },
     { libelle: 'l’étape suivante d’un enseignant est proposée', ou: 'cree.suite', contient: SUITE },
+    ...(taille === 'telephone' ? CONSTATS_CARTES : []),
   ].map(Object.freeze)
 }
 
@@ -64,7 +76,7 @@ export function resumePage(resultats) {
     }
     lignes.push('')
   }
-  lignes.push('Captures : `captures/utilisateurs/{liste,formulaire,cree}_{grand,telephone}_{clair,sombre}.png`. Verdict : '
+  lignes.push('Captures : `captures/utilisateurs/{liste,formulaire,cree,liste-cartes}_{grand,telephone}_{clair,sombre}.png`. Verdict : '
     + (vert ? 'VERT' : 'ROUGE') + '.')
   return { markdown: `${lignes.join('\n')}\n`, vert }
 }

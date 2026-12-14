@@ -16,6 +16,7 @@ import { join } from 'node:path'
 import { connecter } from './connexion.mjs'
 import { TAILLES } from './formulaires.mjs'
 import { NOUVELLE, constater, constatsPage, enCapitales, resumePage } from './page-matieres.mjs'
+import { capturerLaListe, mesurerCartes } from './cartes-au-telephone.mjs'
 
 const [fichierJeu, sortie] = process.argv.slice(2)
 if (!fichierJeu || !sortie) {
@@ -100,8 +101,11 @@ async function parcourir(navigateur, taille) {
       annonce: await annonce.innerText().catch(() => ''),
       ligneEnEvidence: await ligne.evaluate((el) => el.classList.contains('ligne-en-evidence')).catch(() => false),
     }
+    // #786 (2e partie) : la carte de la matière créée, AVANT tout défilement ; « Modifier » doit tenir dans l'écran.
+    lectures.cartes = await mesurerCartes(page, { tableau: '.modern-table', cibles: [ligne.locator('[data-test="modifier-matiere"]')] })
     await ligne.scrollIntoViewIfNeeded().catch(() => {})
     await capturerLesDeuxThemes(page, 'creee', taille)
+    await capturerLaListe(page, '.modern-table-container', (theme) => join(dossier, `liste-cartes_${taille.nom}_${theme}.png`))
     return { echec: null, constats: constater(constats, lectures) }
   } finally {
     await contexte.close()

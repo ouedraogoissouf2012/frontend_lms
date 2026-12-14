@@ -14,6 +14,7 @@ import { join } from 'node:path'
 import { connecter } from './connexion.mjs'
 import { TAILLES } from './formulaires.mjs'
 import { OUVRIR, constater, constatsPage, resumePage, totalConcorde } from './page-utilisateurs.mjs'
+import { capturerLaListe, dansLEcran, mesurerCartes } from './cartes-au-telephone.mjs'
 
 const [fichierJeu, sortie] = process.argv.slice(2)
 if (!fichierJeu || !sortie) {
@@ -110,7 +111,17 @@ async function parcourir(navigateur, taille) {
       ligneEnEvidence: await ligne.evaluate((el) => el.classList.contains('ligne-en-evidence')).catch(() => false),
       suite: (await form.innerText().catch(() => '')).replace(/\s+/g, ' '),
     }
+    // #787 (2e partie) : la carte du compte créé ; son rôle, son statut et son action tiennent dans l'écran ; le tri
+    // par nom reste offert (l'en-tête « Nom », barre de tri au téléphone).
+    const cibles = ['.role-badge', '[data-test="statut-activation"]', '.action-btn'].map((s) => ligne.locator(s).first())
+    const tri = await page.locator('th.sortable').first().boundingBox().catch(() => null)
+    lectures.cartes = {
+      ...(await mesurerCartes(page, { tableau: '.users-table', cibles })),
+      triVisible: dansLEcran([tri], taille.width),
+    }
     await capturerLesDeuxThemes(page, 'cree', taille)
+    await ligne.scrollIntoViewIfNeeded().catch(() => {})
+    await capturerLaListe(page, '.users-table-wrapper', (theme) => join(dossier, `liste-cartes_${taille.nom}_${theme}.png`))
     return { echec: null, constats: constater(constats, lectures) }
   } catch (erreur) {
     // Un échec du parcours se VOIT : l'écran au moment de l'erreur, sous un nom fixe.
