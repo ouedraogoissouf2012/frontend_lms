@@ -11,15 +11,30 @@
           </div>
         </div>
         <div class="header-actions">
+          <!-- #786 : une page de liste ; le formulaire s'ouvre en panneau, sous l'en-tête. #654 : seulement dans une
+               école qui tient son catalogue (capacité peutGererCatalogueLocal). -->
+          <BaseButton
+            v-if="auth.peutGererCatalogueLocal"
+            ref="boutonNouvelle"
+            data-test="nouvelle-matiere"
+            :aria-expanded="panneauOuvert ? 'true' : 'false'"
+            :aria-controls="PANNEAU"
+            @click="panneauOuvert = !panneauOuvert"
+          >{{ NOUVELLE }}</BaseButton>
           <button @click="refreshData" class="btn-refresh" title="Actualiser les données">
             <ArrowPathIcon class="w-5 h-5" />
           </button>
         </div>
       </div>
 
-      <!-- #654 : seulement dans une école qui tient son catalogue (capacité peutGererCatalogueLocal). Une création,
-           même incertaine, fait relire la liste sans cache. -->
-      <MatiereCreation v-if="auth.peutGererCatalogueLocal" @creee="loadMatieres(true)" @incertaine="loadMatieres(true)" />
+      <!-- Une création, même incertaine, fait relire la liste sans cache ; la matière créée y est mise en évidence. -->
+      <MatiereCreation
+        v-if="auth.peutGererCatalogueLocal && panneauOuvert"
+        :id="PANNEAU"
+        @creee="apresCreation"
+        @incertaine="loadMatieres(true)"
+        @fermer="fermerPanneau"
+      />
 
       <!-- #660 : modifier une matière locale ; la liste est relue après, que la modification soit faite ou incertaine.
            La région d'annonce est présente dès le montage. -->
@@ -65,6 +80,7 @@
         v-else-if="filteredMatieres.length > 0"
         :matieres="filteredMatieres"
         :modifiable="auth.peutGererCatalogueLocal"
+        :id-en-evidence="idEnEvidence"
         @view="viewMatiereDetails"
         @modifier="(m) => (aModifier = m)"
       />
@@ -98,10 +114,12 @@ import MatieresFilters from '@/components/admin/MatieresFilters.vue'
 import MatieresTable from '@/components/admin/MatieresTable.vue'
 import MatiereCreation from '@/components/admin/MatiereCreation.vue'
 import MatiereModification from '@/components/admin/MatiereModification.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import { ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import ContentLoader from '@/components/common/ContentLoader.vue'
 import { useAdminMatieres } from '@/composables/useAdminMatieres'
+import { useNouvelleMatiere } from '@/composables/useNouvelleMatiere'
 import { BookOpenIcon, ArrowPathIcon } from '@heroicons/vue/24/outline'
 
 const {
@@ -113,6 +131,11 @@ const {
 } = useAdminMatieres()
 
 const auth = useAuthStore()
+
+// #786 : « Nouvelle matière » ouvre le formulaire en panneau (useNouvelleMatiere).
+const NOUVELLE = 'Nouvelle matière'
+const PANNEAU = 'nouvelle-matiere-panneau'
+const { panneauOuvert, boutonNouvelle, idEnEvidence, fermerPanneau, apresCreation } = useNouvelleMatiere({ relire: loadMatieres })
 
 // #660 : la matière dont le formulaire de modification est ouvert (une à la fois).
 const aModifier = ref(null)
