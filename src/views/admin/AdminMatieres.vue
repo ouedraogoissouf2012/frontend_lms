@@ -10,7 +10,8 @@
             <p v-if="statsMesurees" class="page-subtitle">{{ stats.total }} matière(s) · {{ stats.totalHeures }}h au total</p>
           </div>
         </div>
-        <div class="header-actions">
+        <!-- #786 : pas `.header-actions`, que la règle mobile globale (mobile/_navigation.css) étire à 100 %. -->
+        <div class="matieres-actions">
           <!-- #786 : une page de liste ; le formulaire s'ouvre en panneau, sous l'en-tête. #654 : seulement dans une
                école qui tient son catalogue (capacité peutGererCatalogueLocal). -->
           <BaseButton
@@ -21,9 +22,7 @@
             :aria-controls="PANNEAU"
             @click="panneauOuvert = !panneauOuvert"
           >{{ NOUVELLE }}</BaseButton>
-          <button @click="refreshData" class="btn-refresh" title="Actualiser les données">
-            <ArrowPathIcon class="w-5 h-5" />
-          </button>
+          <BoutonActualiser @click="refreshData" />
         </div>
       </div>
 
@@ -121,6 +120,7 @@ import ContentLoader from '@/components/common/ContentLoader.vue'
 import { useAdminMatieres } from '@/composables/useAdminMatieres'
 import { useNouvelleMatiere } from '@/composables/useNouvelleMatiere'
 import { BookOpenIcon, ArrowPathIcon } from '@heroicons/vue/24/outline'
+import BoutonActualiser from '@/components/admin/BoutonActualiser.vue'
 
 const {
   filieres, niveaux, loading, error, canRetry, filters,
@@ -195,24 +195,10 @@ function apresModification(relue) {
   margin: 0.25rem 0 0 0;
 }
 
-.header-actions {
+.matieres-actions {
   display: flex;
+  align-items: center;
   gap: 0.75rem;
-}
-
-.btn-refresh {
-  padding: 0.625rem;
-  background: var(--card-bg);
-  border: 1px solid var(--border-primary);
-  border-radius: 0.5rem;
-  color: var(--text-primary);
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-refresh:hover {
-  background: var(--hover-bg);
-  transform: rotate(180deg);
 }
 
 .empty-state {
