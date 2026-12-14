@@ -6,13 +6,15 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
-  PRESENCES_ARRETEES as ATTENDU_MENTION, REFUS_CONSIGNEE, constater, ecranChargeAvantLArret, resumeReprise,
+  BOUTON_PLEIN, PRESENCES_ARRETEES as ATTENDU_MENTION, REFUS_CONSIGNEE, apparence, constater, ecranChargeAvantLArret,
+  resumeReprise,
 } from '../../e2e/reprise-visio.mjs'
 import { PRESENCES_ARRETEES } from '@/utils/repriseDeVisio'
 import { messageForReason } from '@/services/errorHandler'
 
 const VERTES = {
   reprise: 'Visio terminée Reprendre la visio',
+  apparence: BOUTON_PLEIN,
   arretee: `Visio terminée ${PRESENCES_ARRETEES}`,
   refus: REFUS_CONSIGNEE,
   bandeau: '',
@@ -26,8 +28,8 @@ describe('constats du parcours de la reprise', () => {
   })
 
   it('l’écran d’avant (ni reprise, ni mention, refus en bandeau) est ROUGE, constat par constat', () => {
-    const avant = constater({ reprise: 'Visio terminée', arretee: 'Visio terminée', refus: '', bandeau: REFUS_CONSIGNEE })
-    expect(avant.map((c) => c.vert)).toEqual([false, false, true, false, false])
+    const avant = constater({ reprise: 'Visio terminée', apparence: apparence(null), arretee: 'Visio terminée', refus: '', bandeau: REFUS_CONSIGNEE })
+    expect(avant.map((c) => c.vert)).toEqual([false, false, false, true, false, false])
   })
 
   it('un bouton de reprise sous des présences arrêtées est ROUGE', () => {
@@ -45,6 +47,15 @@ describe('constats du parcours de la reprise', () => {
   it('les textes attendus sont ceux de l’écran (règle et catalogue), pas des textes de l’outil', () => {
     expect(ATTENDU_MENTION).toBe(PRESENCES_ARRETEES)
     expect(REFUS_CONSIGNEE).toBe(messageForReason('visio_consignee'))
+  })
+})
+
+describe('apparence — le bouton se lit au rendu', () => {
+  it('un fond plein est un bouton ; un fond transparent ou absent, un texte nu (le défaut vu sur efc5e963)', () => {
+    expect(apparence('rgb(59, 130, 246)')).toBe(BOUTON_PLEIN)
+    expect(apparence('rgba(0, 0, 0, 0)')).toMatch(/^texte nu/)
+    expect(apparence('transparent')).toMatch(/^texte nu/)
+    expect(apparence(null)).toMatch(/^texte nu/)
   })
 })
 

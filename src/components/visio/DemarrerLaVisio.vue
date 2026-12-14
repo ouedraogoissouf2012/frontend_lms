@@ -44,7 +44,11 @@ const mention = computed(() => MENTIONS[action.value] ?? null)
 const visible = computed(() => !(props.taireLaSeancePassee && action.value === ACTIONS_VISIO.PASSEE) || props.erreur !== null)
 </script>
 
-<style scoped>
+<style scoped lang="scss">
+// L'apparence par défaut (`btn-action btn-primary`) est celle des boutons de la carte de séance : le composant la
+// porte lui-même, car les styles scoped de la carte ne descendent pas dans un composant enfant (#814, vu en E2E).
+@use '../../assets/styles/seance-card-buttons';
+
 .demarrer-la-visio {
   display: flex;
   flex-direction: column;

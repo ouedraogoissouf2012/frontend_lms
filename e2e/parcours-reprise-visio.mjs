@@ -17,7 +17,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { connecter } from './connexion.mjs'
 import { TAILLES } from './formulaires.mjs'
-import { CONSTATS_REPRISE, constater, ecranChargeAvantLArret, resumeReprise } from './reprise-visio.mjs'
+import { CONSTATS_REPRISE, apparence, constater, ecranChargeAvantLArret, resumeReprise } from './reprise-visio.mjs'
 
 const [fichierJeu, fichierSeances, sortie] = process.argv.slice(2)
 if (!fichierJeu || !fichierSeances || !sortie) {
@@ -93,6 +93,8 @@ async function lireLesCartes(navigateur, taille) {
       await capturerLesDeuxThemes(page, etape, taille)
       lectures[cle] = await c.innerText()
     }
+    const reprendre = (await carte(page, seances.reprise))?.getByRole('button', { name: 'Reprendre la visio' })
+    lectures.apparence = apparence(await reprendre?.evaluate((b) => getComputedStyle(b).backgroundColor).catch(() => null))
     return { echec: null, lectures }
   } finally {
     await contexte.close()

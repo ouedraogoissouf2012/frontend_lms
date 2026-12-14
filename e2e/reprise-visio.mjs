@@ -5,16 +5,26 @@
 
 export const PRESENCES_ARRETEES = 'Présences arrêtées. Créez une nouvelle séance pour reprendre le cours.'
 export const REFUS_CONSIGNEE = 'Les présences de cette séance sont déjà arrêtées. Créez une nouvelle séance pour reprendre le cours.'
+/** La lecture d'apparence quand « Reprendre la visio » a un fond plein (pas un texte nu : vu en E2E sur efc5e963). */
+export const BOUTON_PLEIN = 'bouton au fond plein'
+
+/** L'apparence lue au rendu : le texte du DOM ne dit pas si un bouton ressemble à un bouton. */
+export function apparence(fondCalcule) {
+  const fond = String(fondCalcule ?? '').replace(/\s+/g, '')
+  return fond && fond !== 'rgba(0,0,0,0)' && fond !== 'transparent' ? BOUTON_PLEIN : `texte nu (fond « ${fondCalcule ?? ''} »)`
+}
 
 /**
  * Ce que l'écran doit montrer (`ou` : quelle lecture ; `absent` : le texte ne doit PAS paraître).
  * - `reprise` : le texte de la carte « reprise » ;
  * - `arretee` : le texte de la carte « arrêtée » ;
  * - `refus` : le texte de l'alerte DANS la carte, après « Reprendre la visio » sur un écran chargé avant l'arrêt ;
- * - `bandeau` : le texte des bandeaux d'erreur de la page (le refus n'y va plus).
+ * - `bandeau` : le texte des bandeaux d'erreur de la page (le refus n'y va plus) ;
+ * - `apparence` : le fond calculé de « Reprendre la visio », lu au rendu.
  */
 export const CONSTATS_REPRISE = Object.freeze([
   Object.freeze({ libelle: 'visio terminée, présences non arrêtées : « Reprendre la visio »', ou: 'reprise', attendu: 'Reprendre la visio' }),
+  Object.freeze({ libelle: '« Reprendre la visio » a l’apparence d’un bouton', ou: 'apparence', attendu: BOUTON_PLEIN }),
   Object.freeze({ libelle: 'présences arrêtées : la mention dit quoi faire', ou: 'arretee', attendu: PRESENCES_ARRETEES }),
   Object.freeze({ libelle: 'présences arrêtées : aucun bouton de reprise', ou: 'arretee', attendu: 'Reprendre la visio', absent: true }),
   Object.freeze({ libelle: 'le 409 visio_consignee se lit sous le bouton de la séance', ou: 'refus', attendu: REFUS_CONSIGNEE }),
@@ -23,7 +33,7 @@ export const CONSTATS_REPRISE = Object.freeze([
 
 /**
  * Chaque constat, VERT si son texte paraît dans sa lecture (ou, pour `absent`, s'il n'y paraît pas).
- * @param {{ reprise: string, arretee: string, refus: string, bandeau: string }} lectures
+ * @param {{ reprise: string, apparence: string, arretee: string, refus: string, bandeau: string }} lectures
  * @returns {{ libelle: string, attendu: string, vert: boolean }[]}
  */
 export function constater(lectures) {
