@@ -27,7 +27,7 @@ const CYCLE = Object.freeze({
   annulee: 'Annulée : cela ne se défait pas, et aucune inscription n’est retirée. Elle ne peut plus qu’être archivée.',
   archivee: 'Archivée : plus aucune action n’est possible.',
 })
-const PHRASE = 'Créez une formation (son programme), puis ses sessions : chacune porte ses dates (inscriptions, début, fin, attestation) et avance de brouillon à publiée, puis close et archivée.'
+const PHRASE = 'Créez une formation (son programme), puis ses périodes : chacune porte ses dates (inscriptions, début, fin, attestation) et avance de brouillon à publiée, puis close et archivée.'
 
 const periode = (status, extra = {}) => ({
   id: 4, libelle: 'Promo fictive', status, phase: 'a_venir', program_id: 1, starts_on: '2026-11-02', ends_on: null, ...extra,
@@ -60,8 +60,8 @@ describe('#606 — l’écran dit à quoi il sert, et nomme ses deux étapes', (
   const monter = () => {
     etat = {
       periodes: ref([]), loading: ref(false), error: ref(''), notice: ref(''), page: ref(1), lastPage: ref(1),
-      dernierProgrammeId: ref(null), saving: ref(false), estOccupee: () => false,
-      load: vi.fn(), creerProgramme: vi.fn(), creerPeriode: vi.fn(), transitionner: vi.fn(),
+      programmeNouveauId: ref(null), estOccupee: () => false,
+      load: vi.fn(), formationCreee: vi.fn(), periodeCreee: vi.fn(), transitionner: vi.fn(),
       // #606 (2ᵉ PR) : la liste des formations, doublée.
       programmes: ref([]), programmesErreur: ref(''), programmesTronques: ref(false), chargerProgrammes: vi.fn(async () => true),
     }
@@ -76,9 +76,10 @@ describe('#606 — l’écran dit à quoi il sert, et nomme ses deux étapes', (
     expect(w.text()).not.toContain('Programme, puis période datée')
   })
 
+  // #783/#784 : les étapes sont des SECTIONS (le formulaire et ce qui le suit) ; un seul mot, « période ».
   it('les deux formulaires sont deux étapes nommées', () => {
-    const titres = monter().findAll('form h2').map((h) => h.text())
-    expect(titres).toEqual(['1. La formation (son programme)', '2. Une session de cette formation'])
+    const titres = monter().findAll('section.creation > h2').map((h) => h.text())
+    expect(titres).toEqual(['1. La formation (son programme)', '2. Une période de cette formation'])
   })
 
   // #606 (2ᵉ PR), RENVERSÉ et déclaré : lms_backend#1206 est livrée, la formation se CHOISIT dans une liste ; le champ

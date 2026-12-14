@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 
 const list = vi.fn()
 const createProgram = vi.fn()
+const listPrograms = vi.fn()
 const createPeriod = vi.fn()
 const transition = vi.fn()
 const confirmMock = vi.fn()
@@ -9,6 +10,7 @@ vi.mock('@/services/trainingSessions', () => ({
   trainingSessionsService: {
     list: (...a) => list(...a),
     createProgram: (...a) => createProgram(...a),
+    listPrograms: (...a) => listPrograms(...a),
     createPeriod: (...a) => createPeriod(...a),
     transition: (...a) => transition(...a),
   },
@@ -37,11 +39,13 @@ describe('useAdminTrainingSessions (#391)', () => {
     expect(libellePhase('a_venir')).toBe('À venir')
   })
 
-  it('retient l id du programme cree', async () => {
-    createProgram.mockResolvedValue({ data: { id: 12, titre: 'OHADA', version: 1 }, message: 'Programme créé.' })
+  // #783 : la création d'une formation vit dans useCreationDeFormation (formationCreation783.test.js) ; la page
+  // retient la formation créée une fois la liste relue.
+  it('retient l id de la formation creee', async () => {
+    listPrograms.mockResolvedValue({ data: [{ id: 12, titre: 'OHADA', version: 1 }], meta: { current_page: 1, last_page: 1 } })
     const api = useAdminTrainingSessions()
-    await api.creerProgramme('OHADA', '')
-    expect(api.dernierProgrammeId.value).toBe(12)
+    await api.formationCreee({ id: 12, titre: 'OHADA', version: 1 })
+    expect(api.programmeNouveauId.value).toBe(12)
   })
 })
 
@@ -176,17 +180,16 @@ describe('useAdminTrainingSessions — textes de succès du front (C43)', () => 
     createPeriod.mockReset()
   })
 
-  it('programme créé', async () => {
-    createProgram.mockResolvedValue({ data: { id: 12, titre: 'OHADA', version: 1 }, message: 'Texte serveur, jamais affiché' })
+  // #784 : la création vit dans useCreationDePeriode, qui dit le succès DANS sa section (periodeCreation784) ; la page
+  // ne l'annonce plus en haut, elle place la période rendue en tête de sa liste.
+  it('période créée : rien en haut de la page, la période rendue en tête et marquée', async () => {
+    list.mockResolvedValue({ data: [{ id: 1, libelle: 'Promo' }], meta: { current_page: 1, last_page: 2 } })
     const api = useAdminTrainingSessions()
-    await api.creerProgramme('OHADA', '')
-    expect(api.notice.value).toBe('Programme créé.')
-  })
-
-  it('session de formation créée', async () => {
-    createPeriod.mockResolvedValue({ data: { id: 5 }, message: 'Texte serveur, jamais affiché' })
-    const api = useAdminTrainingSessions()
-    await api.creerPeriode({ libelle: 'Promo' })
-    expect(api.notice.value).toBe('Session de formation créée.')
+    await api.periodeCreee({ id: 5, libelle: 'Nouvelle promo' })
+    expect(api.notice.value).toBe('')
+    expect(api.periodes.value.map((p) => p.id)).toEqual([5, 1])
+    expect(api.periodeNouvelleId.value).toBe(5)
+    await api.load(1)
+    expect(api.periodeNouvelleId.value).toBe(null)
   })
 })

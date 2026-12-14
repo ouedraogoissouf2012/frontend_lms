@@ -11,7 +11,9 @@ import { ATTENTE, appel, bouton, refusServeur } from './gestes.mjs'
 export async function creerProgrammeEtSession(page, { programme, session, debut }) {
   await page.fill('#titre', programme)
   const reponseProgramme = appel(page, 'POST', '/programs')
-  await bouton(page, 'Créer le programme').click()
+  // #783 : « Créer le programme » est devenu « Créer la formation ». L'AVANT d'une PR rejoue ces gestes sur `dev` :
+  // les deux libellés sont reconnus, rien d'autre.
+  await page.getByRole('button', { name: /^\s*Créer (?:la formation|le programme)\s*$/ }).first().click()
   const refusProgramme = await refusServeur(page, reponseProgramme, 'la création du programme')
   if (refusProgramme) return refusProgramme
   // La liste est relue après la création : on attend que le programme y figure, puis on le CHOISIT par son titre.

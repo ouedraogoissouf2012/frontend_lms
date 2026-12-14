@@ -1,7 +1,8 @@
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { trainingSessionsService } from '@/services/trainingSessions'
 import { invalidResponseError, normalizeError } from '@/services/errorHandler'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
+import { DATES_DE_PERIODE, defautsDesDates } from '@/utils/ordreDesDates'
 
 /**
  * Modifier une période (#658, lms_backend#1651) : `PUT /training-sessions/{id}`, le libellé et les CINQ
@@ -14,14 +15,8 @@ import { ERROR_MESSAGES } from '@/constants/errorMessages'
  */
 export const MODIFIABLES = Object.freeze(['brouillon', 'publiee'])
 
-/** Les cinq dates, dans l'ordre chronologique (ADR-711-04), et leur libellé à l'écran. */
-export const DATES_DE_PERIODE = Object.freeze([
-  ['enrollment_opens_at', 'Ouverture des inscriptions'],
-  ['enrollment_closes_at', 'Clôture des inscriptions'],
-  ['starts_on', 'Début'],
-  ['ends_on', 'Fin'],
-  ['certificate_available_at', 'Attestation disponible le'],
-])
+// #784 : les cinq dates ont UNE source, pour créer comme pour modifier une période.
+export { DATES_DE_PERIODE } from '@/utils/ordreDesDates'
 
 const CHAMPS = ['libelle', ...DATES_DE_PERIODE.map(([cle]) => cle)]
 
@@ -37,6 +32,12 @@ export function useModificationDePeriode(periode, onModifiee) {
   const occupe = ref(false)
   const incertaine = ref(false)
 
+  // #784 (D5) : l'ordre des dates se juge AVANT l'envoi, par le même module qu'à la création. Le défaut de la saisie en
+  // cours passe avant le refus d'une saisie précédente ; tant qu'il en reste un, rien ne part.
+  const defauts = computed(() => defautsDesDates(champs))
+  const erreurDe = (cle) => defauts.value[cle] || (erreursChamps.value[cle] ?? []).join(' ')
+  const raison = computed(() => (Object.keys(defauts.value).length ? "Pour enregistrer : corrigez l'ordre des dates." : ''))
+
   function ouvrir() {
     for (const cle of CHAMPS) champs[cle] = periode()?.[cle] ?? ''
     erreur.value = ''
@@ -51,7 +52,7 @@ export function useModificationDePeriode(periode, onModifiee) {
   }
 
   async function enregistrer() {
-    if (occupe.value) return false
+    if (occupe.value || raison.value) return false
     occupe.value = true
     erreur.value = ''
     erreursChamps.value = {}
@@ -75,5 +76,5 @@ export function useModificationDePeriode(periode, onModifiee) {
     }
   }
 
-  return { ouvert, champs, erreursChamps, erreur, occupe, incertaine, ouvrir, annuler, enregistrer }
+  return { ouvert, champs, erreursChamps, erreurDe, raison, erreur, occupe, incertaine, ouvrir, annuler, enregistrer }
 }
