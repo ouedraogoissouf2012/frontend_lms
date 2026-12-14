@@ -19,8 +19,8 @@ import { join } from 'node:path'
 import { connecter } from './connexion.mjs'
 import { TAILLES } from './formulaires.mjs'
 import {
-  CHARGEURS, DEMANDES, IDENTIFIANT_HORS_REGLE, MOTIF_TROP_COURT, MOTIF_VALIDE, REGLE_AFFICHEE, REGLE_IDENTIFIANT_AFFICHEE,
-  STABILISATION_MS, THEMES,
+  CHARGEURS, DEFAUT_IDENTIFIANT_AFFICHE, DEMANDES, IDENTIFIANT_HORS_REGLE, MOTIF_TROP_COURT, MOTIF_VALIDE, REGLE_AFFICHEE,
+  REGLE_IDENTIFIANT_AFFICHEE, STABILISATION_MS, THEMES,
   apiLocale, controlerLaCapture, controlerLEncadre, controlerLeFil, controlerLeRefusBloque, controlerLeSucces,
   controlerLeTexte, controlerLIdentifiantBloque, controlerUneTraitee, nomDeCapture, resumeMarkdown,
 } from './demandes.mjs'
@@ -167,6 +167,7 @@ async function parcourir(page) {
     inactif: validerInactif,
     appels: validationsEnvoyees.length - avantValidation,
     regle: (await carte(page, DEMANDES.B).innerText()).includes(REGLE_IDENTIFIANT_AFFICHEE),
+    defaut: (await carte(page, DEMANDES.B).innerText()).includes(DEFAUT_IDENTIFIANT_AFFICHE),
   }))
   await capturer(page, 'identifiant', validerB)
   await champB.fill('')

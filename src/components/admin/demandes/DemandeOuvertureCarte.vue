@@ -29,14 +29,15 @@
       </div>
     </dl>
 
-    <!-- #781 (R1, R2) : la règle du serveur est affichée, et l'erreur de l'identifiant s'écrit SOUS lui. -->
+    <!-- #781 (R1, R2) : la règle du serveur est affichée, et l'erreur de l'identifiant s'écrit SOUS lui : le défaut de
+         la saisie en cours, dès qu'elle sort de la règle, sinon l'erreur rendue par le serveur. -->
     <ChampFormulaire
       :id="ids.identifiant"
       class="demande__identifiant"
       etiquette="Identifiant de l'école"
       :aide="AIDE_IDENTIFIANT"
       :regle="REGLE_IDENTIFIANT"
-      :erreur="erreurs.slug"
+      :erreur="erreurDuChamp"
     >
       <template #default="{ id, decritPar, invalide }">
         <input
@@ -119,13 +120,17 @@ const ids = Object.freeze({ nom: `${base}-nom`, identifiant: `${base}-identifian
 const champ = ref(null)
 
 /**
- * #781 (R1) : un identifiant hors règle ne part pas. « Valider » reste inactif et renvoie à la règle ; la garde du
+ * #781 (R1) : un identifiant hors règle ne part pas. Son défaut précis s'écrit sous le champ dès la saisie, sans
+ * attendre un clic : un « Valider » inactif dit pourquoi. Le bouton renvoie à ce défaut, puis à la règle ; la garde du
  * composable tient même si un écran l'oublie.
  */
-const identifiantTenu = computed(() => !defautDeLIdentifiant(identifiant.value))
+const defautEnDirect = computed(() => defautDeLIdentifiant(identifiant.value))
+const identifiantTenu = computed(() => !defautEnDirect.value)
+/** La saisie en cours passe avant une erreur du serveur, rendue sur une saisie d'avant. */
+const erreurDuChamp = computed(() => defautEnDirect.value || props.erreurs.slug)
 const validable = computed(() => props.peutValider && identifiantTenu.value)
 const raisonDuValider = computed(() => {
-  if (!identifiantTenu.value) return `${ids.identifiant}-regle`
+  if (!identifiantTenu.value) return `${ids.identifiant}-erreur ${ids.identifiant}-regle`
   return props.peutValider ? undefined : props.idRaisonValidation
 })
 

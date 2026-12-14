@@ -105,20 +105,24 @@ export const IDENTIFIANT_HORS_REGLE = 'Ecole Lumiere'
 /** La règle de l'identifiant, affichée sous le champ (#781, R1). */
 export const REGLE_IDENTIFIANT_AFFICHEE = 'Lettres minuscules, chiffres et tirets'
 
+/** Le défaut précis d'IDENTIFIANT_HORS_REGLE, écrit sous le champ dès la saisie (#781, (b) de la supervision). */
+export const DEFAUT_IDENTIFIANT_AFFICHE = 'ne prend que des lettres minuscules'
+
 /**
  * #781 (D5, R1) : avec un identifiant hors règle, « Valider » est inactif, un clic n'envoie AUCUNE validation, et la
- * règle est affichée sous le champ. Un clic qui n'a pas atteint le bouton (pris par un voile) ne prouve rien : « aucun
- * appel » n'est alors qu'un clic perdu.
- * @param {{ atteint: boolean, inactif: boolean, appels: number, regle: boolean }} constat `atteint` : le bouton a reçu
- *   le clic
+ * règle ET le défaut précis sont affichés sous le champ. Un clic qui n'a pas atteint le bouton (pris par un voile) ne
+ * prouve rien : « aucun appel » n'est alors qu'un clic perdu.
+ * @param {{ atteint: boolean, inactif: boolean, appels: number, regle: boolean, defaut: boolean }} constat
+ *   `atteint` : le bouton a reçu le clic
  * @returns {string|null} le défaut, ou null
  */
-export function controlerLIdentifiantBloque({ atteint, inactif, appels, regle }) {
+export function controlerLIdentifiantBloque({ atteint, inactif, appels, regle, defaut }) {
   if (!atteint) return 'le clic n’a pas atteint « Valider » : rien n’est prouvé'
   const defauts = []
   if (!inactif) defauts.push('« Valider » reste actif')
   if (appels > 0) defauts.push(`${appels} validation(s) envoyée(s) au serveur`)
   if (!regle) defauts.push(`aucune règle sous l'identifiant (« ${REGLE_IDENTIFIANT_AFFICHEE} »)`)
+  if (!defaut) defauts.push(`le défaut n'est pas dit (« ${DEFAUT_IDENTIFIANT_AFFICHE} »)`)
 
   return defauts.join(' ; ') || null
 }
