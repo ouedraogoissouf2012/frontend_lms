@@ -19,15 +19,15 @@
         <option :value="ROLES.COORDINATEUR">Coordinateurs</option>
         <option :value="ROLES.ADMIN">Administrateurs</option>
       </select>
+      <select v-model="classe" class="filter-select">
+        <option value="all">Toutes les classes</option>
+        <option v-for="c in classes" :key="c.id" :value="c.id">{{ classeLabel(c) }}</option>
+      </select>
       <!-- #787 : le statut d'activation (#788) ; un statut non mesuré n'est retenu ni par l'un ni par l'autre. -->
       <select v-model="statut" class="filter-select" aria-label="Filtrer par statut" data-test="filtre-statut">
         <option value="all">Tous les statuts</option>
         <option value="actif">Actif</option>
         <option value="en_attente">En attente d’activation</option>
-      </select>
-      <select v-model="classe" class="filter-select">
-        <option value="all">Toutes les classes</option>
-        <option v-for="c in classes" :key="c.id" :value="c.id">{{ classeLabel(c) }}</option>
       </select>
     </div>
   </div>
