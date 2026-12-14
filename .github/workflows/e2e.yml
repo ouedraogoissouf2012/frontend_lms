@@ -239,6 +239,16 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-demandes.mjs" http://127.0.0.1:8000/api "$PWD/sortie"
 
+      # #783, #784, #817 : créer une formation, puis une période, par l'écran. Mesure où se dit la réussite (écart au
+      # bouton), la formation listée, des dates désordonnées bloquées (clic sondé, POST comptés), la bordure d'erreur
+      # (getComputedStyle, clair et sombre), la période créée en tête. Captures sous les mêmes noms avant/après.
+      - name: Créer une formation puis une période (#783/#784/#817, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-sessions-creation.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
       # #797 (lms_backend#1885 lot 2) : l'appel d'une séance TERMINÉE arrive pré-rempli par le temps cumulé en visio.
       # La séance et ses connexions sont des données fictives (la visio réelle ne se joue pas ici), la marque manuelle
       # passe par le service du produit. Captures clair/sombre, grand écran/téléphone, sous les mêmes noms avant/après.
@@ -317,6 +327,8 @@ jobs:
             sortie/formulaires.md
             sortie/demandes.json
             sortie/demandes.md
+            sortie/sessions-creation.json
+            sortie/sessions-creation.md
             sortie/appel-prerempli.json
             sortie/appel-prerempli.md
             sortie/appel-prerempli-seance.json

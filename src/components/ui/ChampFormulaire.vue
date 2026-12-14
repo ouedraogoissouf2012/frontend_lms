@@ -103,4 +103,17 @@ const decritPar = computed(() => [props.aide && ids.value.aide, props.regle && i
 .champ__erreur:empty {
   display: none;
 }
+
+/* #817 : la saisie en erreur se distingue, pas seulement le texte sous elle. --error-text et non --error-border :
+   en clair, --error-border (#fca5a5) sur blanc fait environ 1,9:1, sous le 3:1 de WCAG 1.4.11 pour le bord d'un
+   composant ; --error-text le tient dans les deux thèmes. `.champ` élève la spécificité au-dessus de la classe
+   propre de la saisie, posée par l'écran. */
+.champ :slotted([aria-invalid='true']) {
+  border-color: var(--error-text);
+}
+
+.champ :slotted([aria-invalid='true']:focus-visible) {
+  outline: 2px solid var(--error-text);
+  outline-offset: 1px;
+}
 </style>
