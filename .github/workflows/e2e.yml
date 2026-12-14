@@ -239,6 +239,18 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-demandes.mjs" http://127.0.0.1:8000/api "$PWD/sortie"
 
+      # #797 (lms_backend#1885 lot 2) : l'appel d'une séance TERMINÉE arrive pré-rempli par le temps cumulé en visio.
+      # La séance et ses connexions sont des données fictives (la visio réelle ne se joue pas ici), la marque manuelle
+      # passe par le service du produit. Captures clair/sombre, grand écran/téléphone, sous les mêmes noms avant/après.
+      - name: Appel pré-rempli par la visio (#797, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          # Le parcours ET ses modules : copiés ici aussi, l'étape ne dépend pas d'une étape précédente.
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/appel-prerempli.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/appel-prerempli-seance.json"
+          en_e2e node "$PWD/outils/parcours-appel-prerempli.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/appel-prerempli-seance.json" "$PWD/sortie"
+
       - name: Résumé, sorties réseau et appels à KLASSCI
         if: always()
         run: |
@@ -263,6 +275,7 @@ jobs:
             cat sortie/klassci/fonctionnels.md 2>/dev/null || echo "(pas de parcours fonctionnels de l'école KLASSCI)"
             cat sortie/formulaires.md 2>/dev/null || echo "(pas de mesure de la largeur des formulaires)"
             cat sortie/demandes.md 2>/dev/null || echo "(pas de parcours de la page des demandes d'ouverture)"
+            cat sortie/appel-prerempli.md 2>/dev/null || echo "(pas de parcours de l'appel pré-rempli)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Artefacts (données fictives seulement)
@@ -280,6 +293,9 @@ jobs:
             sortie/formulaires.md
             sortie/demandes.json
             sortie/demandes.md
+            sortie/appel-prerempli.json
+            sortie/appel-prerempli.md
+            sortie/appel-prerempli-seance.json
             sortie/captures/
             sortie/ecole-lms.log
             sortie/faux-klassci.jsonl
