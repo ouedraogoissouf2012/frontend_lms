@@ -315,6 +315,8 @@ jobs:
             sortie/formulaires.md
             sortie/demandes.json
             sortie/demandes.md
+            sortie/sessions-creation.json
+            sortie/sessions-creation.md
             sortie/appel-prerempli.json
             sortie/appel-prerempli.md
             sortie/appel-prerempli-seance.json
