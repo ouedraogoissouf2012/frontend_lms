@@ -22,7 +22,8 @@ describe('UsersFilters (#G1)', () => {
     const w = mountFilters()
     const options = w.findAll('select')[1].findAll('option').map(o => o.text())
     expect(options).toEqual(['Toutes les classes', 'B2 COM'])
-    expect(w.findAll('select')).toHaveLength(2)
+    // #787 : rôle, classe, puis statut d'activation.
+    expect(w.findAll('select')).toHaveLength(3)
   })
 
   it('n’affiche jamais une option vide, même sans libellé exploitable', () => {
@@ -46,6 +47,15 @@ describe('UsersFilters (#G1)', () => {
     await classeSelect.setValue(1)
     expect(w.emitted('update:classe')[0]).toEqual([1])
   })
+  it('#787 : le statut d’activation, en troisième ; il émet sa valeur', async () => {
+    const w = mountFilters()
+    const statut = w.find('[data-test="filtre-statut"]')
+    expect(w.findAll('select')[2].element).toBe(statut.element)
+    expect(statut.findAll('option').map(o => o.text())).toEqual(['Tous les statuts', 'Actif', 'En attente d’activation'])
+    await statut.setValue('en_attente')
+    expect(w.emitted('update:statut')[0]).toEqual(['en_attente'])
+  })
+
   it('propose les rôles d’encadrement, pas seulement les deux populations KLASSCI', async () => {
     const w = mountFilters()
     const options = w.findAll('select')[0].findAll('option')

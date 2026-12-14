@@ -12,6 +12,9 @@ const m = vi.hoisted(() => ({ createSeance: vi.fn(), fetchTeacherMatieres: vi.fn
 vi.mock('@/services/lmsSeances', () => ({ lmsSeancesService: { createSeance: (...a) => m.createSeance(...a) } }))
 vi.mock('@/services/teacherReferentials', () => ({ fetchTeacherMatieres: (...a) => m.fetchTeacherMatieres(...a) }))
 vi.mock('@/services/cache', () => ({ clearCache: vi.fn(), clearCacheByPrefix: vi.fn() }))
+// #794 : l'étape « Séance créée » lit le rôle et la salle ; ses actions sont testées dans seanceCreeeSuite794.test.js.
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { role: 'enseignant' } }) }))
+vi.mock('@/stores/visio', () => ({ useVisioStore: () => ({ joinVisio: vi.fn() }) }))
 
 import SeanceCreateAction from '@/components/seances/SeanceCreateAction.vue'
 
@@ -38,12 +41,12 @@ describe('SeanceCreateAction', () => {
     expect(w.find('button.btn-create').exists()).toBe(true)
   })
 
-  it('le dialogue dit où se pilote la visio (#580) ; une création réussie émet « created »', async () => {
+  // #794 : la suite s'enchaîne dans la fenêtre (seanceCreeeSuite794.test.js) ; « created » part au retour à la liste.
+  it('une création réussie passe à l’étape « Séance créée » ; la fermer émet « created »', async () => {
     m.createSeance.mockResolvedValue({ id: 42 })
     const w = monter({ matieres: LOCAL })
     await flushPromises()
     await w.find('button.btn-create').trigger('click')
-    expect(w.text()).toContain('La visioconférence s’active ensuite depuis la carte de la séance.')
     await w.find('select[name="matiere"]').setValue('5')
     await w.find('select[name="classe"]').setValue('11')
     await w.find('input[name="titre"]').setValue('Révision')
@@ -51,6 +54,8 @@ describe('SeanceCreateAction', () => {
     await w.find('form').trigger('submit')
     await flushPromises()
     expect(m.createSeance).toHaveBeenCalledTimes(1)
+    expect(w.find('[data-test="seance-creee-suite"]').exists()).toBe(true)
+    await w.find('button.modal-close-btn').trigger('click')
     expect(w.emitted('created')?.[0]).toEqual([{ id: 42 }])
   })
 })

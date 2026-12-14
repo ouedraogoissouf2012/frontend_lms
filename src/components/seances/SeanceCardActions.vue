@@ -20,7 +20,7 @@
           <div class="action-content">
             <i class="fa fa-dot-circle-o action-icon-programmed"></i>
             <p class="action-subtitle-room">
-              Salle: <span class="room-id">{{ seance.visio.room_id }}</span>
+              <span class="visio-statut">{{ statutDeLaVisio('programmee') }}</span>
             </p>
             <p v-if="!isEnseignant" class="action-subtitle text-blue-700 font-medium mt-1">
               ⏳ En attente que l'enseignant démarre la séance
@@ -119,6 +119,7 @@ defineProps({
 defineEmits(['activate', 'start', 'deactivate', 'join', 'end'])
 
 import DemarrerLaVisio from '@/components/visio/DemarrerLaVisio.vue'
+import { statutDeLaVisio } from '@/utils/statutDeLaVisio'
 
 // #23 : l'heure délègue au formatter centralisé (repli 'N/A' identique).
 import { formatTime as fmtTime } from '@/utils/formatters'
@@ -251,8 +252,7 @@ function formatTime(dateTimeStr) {
   gap: 0.5rem;
 }
 
-.room-id {
-  font-family: monospace;
+.visio-statut {
   background: var(--card-bg-dark);
   color: white;
   padding: 0.25rem 0.625rem;

@@ -20,7 +20,7 @@ export const DONNEES_CATALOGUE = Object.freeze({
 // Les libellés des composants (MatiereCreation.vue, ProgrammeRattachement.vue, EnrolmentCodeCard.vue), recopiés : l'outil
 // est copié seul en CI. Leur égalité est verrouillée par tests/unit/e2eCatalogue654.test.js.
 export const ETIQUETTES = Object.freeze({
-  libelle: 'Libellé', code: 'Code (facultatif)', coefficient: 'Coefficient', credit: 'Crédit', creerMatiere: 'Créer la matière',
+  libelle: 'Libellé', code: 'Code (facultatif)', coefficient: 'Coefficient', credit: 'Crédit', creerMatiere: 'Créer la matière', nouvelleMatiere: 'Nouvelle matière',
   matiere: 'Matière', enseignant: 'Enseignant', rattacher: 'Rattacher', ouvrir: 'Ouvrir la classe',
 })
 
@@ -97,6 +97,11 @@ export const ETAPES_CATALOGUE = Object.freeze([
         ctx.etat.creer = { klassci: await compterFormulaires(page, FORM_MATIERE, 'h1') }
         return {}
       }
+      // #786 : le formulaire est replié derrière « Nouvelle matière ». Le bouton est cliqué s'il est là (avant #786, le
+      // formulaire était toujours déplié), puis on ATTEND le panneau visible, sans délai fixe.
+      const nouvelle = page.getByRole('button', { name: ETIQUETTES.nouvelleMatiere, exact: true })
+      await nouvelle.or(page.locator(FORM_MATIERE)).first().waitFor({ state: 'visible', timeout: ATTENTE })
+      if (await nouvelle.isVisible()) await nouvelle.click()
       const form = page.locator(FORM_MATIERE)
       await form.waitFor({ state: 'visible', timeout: ATTENTE })
       const d = ctx.donnees.matiere

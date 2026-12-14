@@ -203,10 +203,7 @@
       </div>
     </div>
 
-    <!-- Info Room -->
-    <div v-if="visio.room_id" class="mt-4 p-3 bg-gray-50 rounded text-sm text-gray-600">
-      <p><strong>Room ID:</strong> {{ visio.room_id }}</p>
-    </div>
+    <!-- #794 : l'identifiant technique de la salle (« Room ID ») n'est plus affiché : il ne disait rien à personne. -->
   </div>
 </template>
 

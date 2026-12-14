@@ -26,7 +26,8 @@ export function verifsEcoleKlassci(_jeu) {
       absent: ['Modifier la capacité'],
     },
     'admin /admin/users': {
-      chiffres: [chiffre('Étudiants', 6, 'avant'), chiffre('Classes', 2, 'avant')],
+      // #787 : la carte « Étudiants » s'appelle « Inscrits en classe » (les places occupées, même mesure).
+      chiffres: [chiffre('Inscrits en classe', 6, 'avant'), chiffre('Classes', 2, 'avant')],
       contient: ['Eleve K E2E', 'Eleve K2 Trois E2E'],
     },
     'admin /classes/:id': classeK1,

@@ -10,7 +10,7 @@
             <p class="page-subtitle">Gérez vos cours et visioconférences</p>
           </div>
         </div>
-        <SeanceCreateAction :matieres="matieres" @created="loadSeances" />
+        <SeanceCreateAction :matieres="matieres" @created="mettreEnEvidence($event, loadSeances)" />
       </div>
 
       <!-- Loading State -->
@@ -55,6 +55,7 @@
             :is-enseignant="isEnseignant"
             :action-loading="actionLoading"
             :erreur-de-demarrage="erreursDeDemarrage[seance.id] ?? null"
+            :en-evidence="idEnEvidence === seance.id"
             @activate="handleActivateVisio"
             @start="handleStartVisio"
             @deactivate="handleDeactivateVisio"
@@ -99,6 +100,7 @@ import SeanceCard from '@/components/seances/SeanceCard.vue'
 import TeacherSeancesFilters from '@/components/seances/TeacherSeancesFilters.vue'
 import TeacherSeancesStats from '@/components/seances/TeacherSeancesStats.vue'
 import SeanceCreateAction from '@/components/seances/SeanceCreateAction.vue'
+import { useSeanceMiseEnEvidence } from '@/composables/useSeanceMiseEnEvidence'
 import { useTeacherSeances } from '@/composables/useTeacherSeances'
 
 const {
@@ -108,6 +110,8 @@ const {
   handleActivateVisio, handleDeactivateVisio, handleStartVisio,
   handleJoinVisio, handleEndVisio,
 } = useTeacherSeances()
+// #794 : au retour de la création, la séance créée est mise en évidence.
+const { idEnEvidence, mettreEnEvidence } = useSeanceMiseEnEvidence()
 </script>
 
 <style scoped>
@@ -260,11 +264,8 @@ const {
   transform: translateY(-1px);
 }
 
-/* Responsive
-   NB (#H6) : les règles .seance-header/.seance-info-grid/.action-info/
-   .action-buttons/.btn-action ci-dessous ciblent des éléments désormais
-   internes à SeanceCard (extrait #28) ; inertes via le scoping. Dette
-   pré-existante conservée à l'identique. */
+/* Responsive. #794 : les règles .seance-header, .seance-info-grid, .action-info, .action-buttons et .btn-action, inertes
+   depuis l'extraction de SeanceCard (#28 : éléments internes à la carte, hors du scoping), sont retirées. */
 @media (max-width: 768px) {
   .seances-container {
     padding: 0;
@@ -272,29 +273,6 @@ const {
 
   .page-title {
     font-size: 1.5rem;
-  }
-
-  .seance-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .seance-info-grid {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-  }
-
-  .action-info {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .action-buttons {
-    flex-direction: column;
-  }
-
-  .btn-action {
-    width: 100%;
   }
 }
 </style>

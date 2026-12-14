@@ -3,7 +3,7 @@
     <div class="seances-container">
       <!-- Header + bascule de vue -->
       <CoordinatorSeanceHeader v-model:view-mode="viewMode" />
-      <SeanceCreateAction @created="loadSeances(); calendarRef?.refreshEvents?.()" />
+      <SeanceCreateAction @created="mettreEnEvidence($event, () => { calendarRef?.refreshEvents?.(); return loadSeances() })" />
 
       <!-- Calendar View -->
       <div v-if="viewMode === 'calendar'" class="calendar-section">
@@ -49,6 +49,7 @@
             v-for="seance in seances"
             :key="seance.id"
             :seance="seance"
+            :en-evidence="idEnEvidence === seance.id"
             @toggle="toggleSeanceVisio"
             @show-participants="showParticipants"
             @join="handleJoinVisio"
@@ -97,6 +98,7 @@ import CoordinatorSeanceFilters from '@/components/seances/CoordinatorSeanceFilt
 import CoordinatorSeanceCard from '@/components/seances/CoordinatorSeanceCard.vue'
 import CoordinatorSeanceStats from '@/components/seances/CoordinatorSeanceStats.vue'
 import SeanceCreateAction from '@/components/seances/SeanceCreateAction.vue'
+import { useSeanceMiseEnEvidence } from '@/composables/useSeanceMiseEnEvidence'
 import { useSeanceManagement } from '@/composables/useSeanceManagement'
 
 const {
@@ -104,6 +106,8 @@ const {
   showParticipantsModal, selectedSeanceId, viewMode, calendarRef,
   toggleSeanceVisio, showParticipants, handleJoinVisio, handleCalendarAction,
 } = useSeanceManagement()
+// #794 : au retour de la création, la séance créée est mise en évidence.
+const { idEnEvidence, mettreEnEvidence } = useSeanceMiseEnEvidence()
 </script>
 
 <style scoped>
