@@ -47,7 +47,7 @@ export function annonceDeLaValidation({ ecole, adresse, envoi, demandeur }) {
 function ceQuiEstDit(adresse, envoi, demandeur) {
   if (!adresse) {
     return {
-      ligne: `Lien d'activation envoyé par courriel à ${demandeur.email}.`,
+      ligne: `Aucun courriel n'est envoyé. Transmettez vous-même le lien ci-dessous à ${demandeur.nom} (${demandeur.email}).`,
       conseil: '',
     }
   }
