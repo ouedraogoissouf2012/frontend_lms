@@ -262,6 +262,16 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/reprise-visio.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/reprise-visio-seances.json"
           en_e2e node "$PWD/outils/parcours-reprise-visio.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/reprise-visio-seances.json" "$PWD/sortie"
 
+      # #787 (remarque n° 9) : la page des utilisateurs au rendu. Une page de liste dont le total concorde avec la liste ;
+      # « Nouvel utilisateur » ouvre le formulaire en grille, sans mot de passe ; un enseignant FICTIF créé est dit dans
+      # le panneau, mis en évidence, avec l'étape suivante. Grand écran et téléphone, clair et sombre.
+      - name: La page des utilisateurs (#787, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-page-utilisateurs.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
       - name: Résumé, sorties réseau et appels à KLASSCI
         if: always()
         run: |
@@ -288,6 +298,7 @@ jobs:
             cat sortie/demandes.md 2>/dev/null || echo "(pas de parcours de la page des demandes d'ouverture)"
             cat sortie/appel-prerempli.md 2>/dev/null || echo "(pas de parcours de l'appel pré-rempli)"
             cat sortie/reprise-visio.md 2>/dev/null || echo "(pas de parcours de la reprise de la visio)"
+            cat sortie/page-utilisateurs.md 2>/dev/null || echo "(pas de parcours de la page des utilisateurs)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Artefacts (données fictives seulement)
@@ -311,6 +322,8 @@ jobs:
             sortie/reprise-visio.json
             sortie/reprise-visio.md
             sortie/reprise-visio-seances.json
+            sortie/page-utilisateurs.json
+            sortie/page-utilisateurs.md
             sortie/captures/
             sortie/ecole-lms.log
             sortie/faux-klassci.jsonl
