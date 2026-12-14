@@ -66,12 +66,12 @@ describe('#606 — le composable charge TOUS les programmes', () => {
     expect(api.programmesErreur.value).toBe(ERROR_MESSAGES.server)
   })
 
-  it('après « Créer le programme », la liste est relue et le nouveau programme est retenu', async () => {
-    post.mockResolvedValue({ success: true, data: { id: 12, titre: 'OHADA', version: 1 } })
+  // #783 : la création vit dans useCreationDeFormation ; la page relit puis retient la formation créée.
+  it('après la création d’une formation, la liste est relue et la nouvelle est retenue', async () => {
     get.mockResolvedValue(page([P(12, 'OHADA')]))
     const api = useAdminTrainingSessions()
-    expect(await api.creerProgramme('OHADA', '')).toBe(true)
-    expect(api.dernierProgrammeId.value).toBe(12)
+    expect(await api.formationCreee({ id: 12, titre: 'OHADA', version: 1 })).toBe(true)
+    expect(api.programmeNouveauId.value).toBe(12)
     expect(get).toHaveBeenCalledWith('/programs', { params: { page: 1, per_page: 100 } })
     expect(api.programmes.value.map((p) => p.id)).toEqual([12])
   })
