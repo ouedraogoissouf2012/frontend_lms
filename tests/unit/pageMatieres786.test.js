@@ -65,6 +65,17 @@ beforeEach(() => {
 })
 
 describe('#786 — une page de liste ; « Nouvelle matière » ouvre le formulaire', () => {
+  it('l’actualisation : un bouton nommé « Actualiser la liste », sur la ligne de « Nouvelle matière », hors de la règle mobile qui étire', () => {
+    capacite(true)
+    const w = monterPage()
+    const actualiser = w.get('button[aria-label="Actualiser la liste"]')
+    // `src/assets/styles/mobile/_navigation.css` met chaque enfant de `.header-actions` à 100 % de large au téléphone
+    // (`!important`) : le bouton carré y devenait un long rectangle vide. Ses deux boutons vivent ailleurs.
+    expect(actualiser.element.parentElement).toBe(boutonNouvelle(w).element.parentElement)
+    expect(actualiser.element.parentElement.classList.contains('header-actions')).toBe(false)
+    w.unmount()
+  })
+
   it('au chargement : aucun formulaire, un bouton « Nouvelle matière » replié', () => {
     capacite(true)
     const w = monterPage()

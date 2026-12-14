@@ -7,10 +7,12 @@ export const NOUVELLE = 'Nouvelle matière'
 export const AIDE_COEFFICIENT = 'Poids de la matière dans la moyenne générale (1 à 20).'
 export const AIDE_CREDIT = 'Crédits ECTS de la matière (1 à 60).'
 export const EN_EVIDENCE = 'Elle est mise en évidence dans la liste.'
+/** Le bouton d'actualisation est un bouton carré, à côté de « Nouvelle matière », aux deux tailles. */
+export const LARGEUR_ACTUALISER_MAX = 48
 
 /**
  * Ce que l'écran doit montrer. Chaque constat lit une valeur mesurée par le parcours (`ou`) et la compare à `attendu`.
- * - `liste` : { formulaireVisible, bouton } au chargement ;
+ * - `liste` : { formulaireVisible, bouton, largeurActualiser, memeLigne } au chargement ;
  * - `formulaire` : { aides, colonnesCoefCredit } après « Nouvelle matière » ;
  * - `creee` : { annonce, ligneEnEvidence } après la création ;
  * - `tableau` : { entetes }.
@@ -19,6 +21,8 @@ export function constatsPage(taille) {
   return [
     { libelle: 'au chargement, aucun formulaire déplié', ou: 'liste.formulaireVisible', attendu: false },
     { libelle: '« Nouvelle matière » est offert', ou: 'liste.bouton', attendu: true },
+    { libelle: 'l’actualisation est un bouton carré, jamais étiré', ou: 'liste.largeurActualiser', auPlus: LARGEUR_ACTUALISER_MAX },
+    { libelle: '« Nouvelle matière » et l’actualisation sur une même ligne', ou: 'liste.memeLigne', attendu: true },
     { libelle: 'l’aide dit ce qu’est un coefficient', ou: 'formulaire.aides', contient: AIDE_COEFFICIENT },
     { libelle: 'l’aide dit ce qu’est un crédit', ou: 'formulaire.aides', contient: AIDE_CREDIT },
     taille === 'grand'
@@ -34,10 +38,14 @@ const lire = (lectures, chemin) => chemin.split('.').reduce((o, k) => (o == null
 
 /** Chaque constat, VERT si la valeur lue est l'attendue (ou contient le texte attendu). */
 export function constater(constats, lectures) {
-  return constats.map(({ libelle, ou, attendu, contient }) => {
+  return constats.map(({ libelle, ou, attendu, contient, auPlus }) => {
     const lu = lire(lectures, ou)
-    const vert = contient !== undefined ? String(lu ?? '').includes(contient) : lu === attendu
-    return { libelle, attendu: contient ?? attendu, vert, ...(vert ? {} : { lu: String(lu).slice(0, 160) }) }
+    let vert
+    if (contient !== undefined) vert = String(lu ?? '').includes(contient)
+    else if (auPlus !== undefined) vert = typeof lu === 'number' && Number.isFinite(lu) && lu <= auPlus
+    else vert = lu === attendu
+    const attenduLu = contient ?? (auPlus !== undefined ? `≤ ${auPlus} px` : attendu)
+    return { libelle, attendu: attenduLu, vert, ...(vert ? {} : { lu: String(lu).slice(0, 160) }) }
   })
 }
 

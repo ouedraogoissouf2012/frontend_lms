@@ -6,13 +6,14 @@ import { describe, it, expect } from 'vitest'
 import { AIDE_COEFFICIENT, AIDE_CREDIT, EN_EVIDENCE, constater, constatsPage, enCapitales, resumePage } from '../../e2e/page-matieres.mjs'
 
 const APRES = (coteACote) => ({
-  liste: { formulaireVisible: false, bouton: true },
+  liste: { formulaireVisible: false, bouton: true, largeurActualiser: 44, memeLigne: true },
   formulaire: { aides: `Coefficient ${AIDE_COEFFICIENT} Crédit ${AIDE_CREDIT}`, coteACote },
   creee: { annonce: `Matière « X » créée (coefficient 1, crédit 1). ${EN_EVIDENCE}`, ligneEnEvidence: true },
   tableau: { capitales: false },
 })
 const AVANT = {
-  liste: { formulaireVisible: true, bouton: false },
+  // Au téléphone, l'actualisation était étirée à toute la largeur (règle mobile globale de `.header-actions`).
+  liste: { formulaireVisible: true, bouton: false, largeurActualiser: 334, memeLigne: false },
   formulaire: { aides: 'Coefficient Un entier de 1 à 20. Crédit Un entier de 1 à 60.', coteACote: false },
   creee: { annonce: 'Matière « X » créée (coefficient 1, crédit 1).', ligneEnEvidence: false },
   tableau: { capitales: true },
@@ -30,6 +31,16 @@ describe('#786 — constats du parcours E2E', () => {
 
   it('grand écran, l’écran d’avant : chaque constat est ROUGE', () => {
     expect(constater(constatsPage('grand'), AVANT).every((c) => !c.vert)).toBe(true)
+  })
+
+  it('l’actualisation : 44 px est carré ; 49 px, 334 px ou introuvable (null) ne le sont pas', () => {
+    const [carre] = constatsPage('telephone').filter((c) => c.ou === 'liste.largeurActualiser')
+    const vu = (largeurActualiser) => constater([carre], { liste: { largeurActualiser } })[0].vert
+    expect(vu(44)).toBe(true)
+    expect(vu(48)).toBe(true)
+    expect(vu(49)).toBe(false)
+    expect(vu(334)).toBe(false)
+    expect(vu(null)).toBe(false)
   })
 
   it('enCapitales : « MATIÈRE » oui, « Matière » non, « - » ignoré', () => {

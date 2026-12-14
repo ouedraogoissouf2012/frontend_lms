@@ -64,7 +64,16 @@ async function parcourir(navigateur, taille) {
     await page.goto(`${BASE}/admin/matieres`, { waitUntil: 'domcontentloaded' })
     await page.locator('.modern-table, .empty-state').first().waitFor({ timeout: ATTENTE }).catch(() => {})
     const bouton = page.getByRole('button', { name: NOUVELLE, exact: true })
-    lectures.liste = { formulaireVisible: await page.locator(FORM).isVisible(), bouton: await bouton.isVisible() }
+    // L'actualisation, par son nom accessible (avant #786 : son `title`, « Actualiser les données »).
+    const actualiser = page.getByRole('button', { name: /^Actualiser/ }).first()
+    const [boiteNouvelle, boiteActualiser] = await Promise.all([bouton, actualiser].map((b) => b.boundingBox().catch(() => null)))
+    lectures.liste = {
+      formulaireVisible: await page.locator(FORM).isVisible(),
+      bouton: await bouton.isVisible(),
+      largeurActualiser: boiteActualiser ? Math.round(boiteActualiser.width) : null,
+      memeLigne: Boolean(boiteNouvelle && boiteActualiser)
+        && Math.abs((boiteNouvelle.y + boiteNouvelle.height / 2) - (boiteActualiser.y + boiteActualiser.height / 2)) < 4,
+    }
     lectures.tableau = { capitales: enCapitales(await entetes(page)) }
     await capturerLesDeuxThemes(page, 'liste', taille)
 
