@@ -10,6 +10,8 @@
     <!-- #606 : la formation par son titre (TrainingSessionView.program), jamais par un numéro. -->
     <p class="period-programme">Formation : {{ periode.program?.titre || '—' }}</p>
     <p v-if="periode.starts_on || periode.ends_on">{{ periode.starts_on || '—' }} → {{ periode.ends_on || '—' }}</p>
+    <!-- #784 : ce qui se saisit se revoit. Sans tarif, rien (jamais « 0 », jamais « gratuit »). -->
+    <p v-if="tarif" class="period-tarif">{{ tarif }}</p>
 
     <div v-if="actions.length" class="period-actions">
       <span v-for="action in actions" :key="action" class="period-action">
@@ -52,6 +54,7 @@ import { computed } from 'vue'
 import PeriodeModification from '@/components/admin/PeriodeModification.vue'
 import { descriptionStatut, libellePhase, libelleStatut } from '@/composables/useAdminTrainingSessions'
 import { MODIFIABLES } from '@/composables/useModificationDePeriode'
+import { tarifDeLaPeriode } from '@/utils/tarifDeLaPeriode'
 import {
   IRREVERSIBLES,
   LIBELLES_TRANSITION,
@@ -69,6 +72,7 @@ defineEmits(['transition', 'modifiee', 'supprimer', 'en-cours'])
 
 const actions = computed(() => transitionsPermises(props.periode))
 const cycle = computed(() => descriptionStatut(props.periode.status))
+const tarif = computed(() => tarifDeLaPeriode(props.periode))
 // #658 : seule une période PUBLIÉE devient la période en cours ; celle qui l'est déjà n'offre plus le geste.
 const peutDevenirEnCours = computed(() => props.periode.status === 'publiee' && props.periode.en_cours !== true)
 </script>

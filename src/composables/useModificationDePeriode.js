@@ -2,6 +2,7 @@ import { reactive, ref } from 'vue'
 import { trainingSessionsService } from '@/services/trainingSessions'
 import { invalidResponseError, normalizeError } from '@/services/errorHandler'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
+import { DATES_DE_PERIODE } from '@/utils/ordreDesDates'
 
 /**
  * Modifier une période (#658, lms_backend#1651) : `PUT /training-sessions/{id}`, le libellé et les CINQ
@@ -14,14 +15,8 @@ import { ERROR_MESSAGES } from '@/constants/errorMessages'
  */
 export const MODIFIABLES = Object.freeze(['brouillon', 'publiee'])
 
-/** Les cinq dates, dans l'ordre chronologique (ADR-711-04), et leur libellé à l'écran. */
-export const DATES_DE_PERIODE = Object.freeze([
-  ['enrollment_opens_at', 'Ouverture des inscriptions'],
-  ['enrollment_closes_at', 'Clôture des inscriptions'],
-  ['starts_on', 'Début'],
-  ['ends_on', 'Fin'],
-  ['certificate_available_at', 'Attestation disponible le'],
-])
+// #784 : les cinq dates ont UNE source, pour créer comme pour modifier une période.
+export { DATES_DE_PERIODE } from '@/utils/ordreDesDates'
 
 const CHAMPS = ['libelle', ...DATES_DE_PERIODE.map(([cle]) => cle)]
 
