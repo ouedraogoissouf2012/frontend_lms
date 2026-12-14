@@ -14,8 +14,8 @@
 export const DATES_DE_PERIODE = Object.freeze([
   ['enrollment_opens_at', 'Ouverture des inscriptions'],
   ['enrollment_closes_at', 'Clôture des inscriptions'],
-  ['starts_on', 'Début des cours'],
-  ['ends_on', 'Fin des cours'],
+  ['starts_on', 'Début'], // FALSIFICATION 785 (a retirer)
+  ['ends_on', 'Fin'], // FALSIFICATION 785 (a retirer)
   ['certificate_available_at', 'Mise à disposition de l\'attestation'],
 ])
 
