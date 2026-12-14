@@ -38,7 +38,7 @@ import ClasseDetails from '@/views/classes/ClasseDetails.vue'
 import EnrolmentCodeCard from '@/components/admin/EnrolmentCodeCard.vue'
 
 const Fente = defineComponent({ setup: (_, { slots }) => () => h('div', slots.default?.()) })
-const MatiereCreationFactice = defineComponent({ name: 'MatiereCreation', emits: ['creee', 'incertaine'], setup: () => () => h('form') })
+const MatiereCreationFactice = defineComponent({ name: 'MatiereCreation', emits: ['creee', 'incertaine', 'fermer'], setup: () => () => h('form') })
 const ProgrammeFactice = defineComponent({ name: 'ProgrammeRattachement', props: ['classeId', 'programme'], emits: ['rattachee', 'incertaine'], setup: () => () => h('form') })
 
 function capacite(valeur) {
@@ -48,6 +48,11 @@ function capacite(valeur) {
 const monterMatieres = () => mount(AdminMatieres, { global: { stubs: {
   DashboardLayout: Fente, MatiereCreation: MatiereCreationFactice, MatiereModals: true, MatieresFilters: true, MatieresTable: true, ContentLoader: true,
 } } })
+// #786 : le formulaire est replié derrière « Nouvelle matière » ; ces tests l'ouvrent d'abord.
+async function ouvrirNouvelleMatiere(w) {
+  await w.find('[data-test="nouvelle-matiere"]').trigger('click')
+  return w
+}
 
 const monterClasse = () => mount(ClasseDetails, { global: { stubs: {
   DashboardLayout: Fente, ProgrammeRattachement: ProgrammeFactice, ClasseDetailsHeader: true, ContentLoader: true, ClasseTabsNav: true,
@@ -62,19 +67,21 @@ beforeEach(() => {
 })
 
 describe('#654 — « Nouvelle matière » suit la capacité de l’école', () => {
-  it('peutGererCatalogueLocal : offert ; sans elle (ou méta absente) : absent', () => {
+  it('peutGererCatalogueLocal : offert ; sans elle (ou méta absente) : absent', async () => {
     capacite(true)
-    expect(monterMatieres().findComponent({ name: 'MatiereCreation' }).exists()).toBe(true)
+    expect((await ouvrirNouvelleMatiere(monterMatieres())).findComponent({ name: 'MatiereCreation' }).exists()).toBe(true)
     for (const v of [false, undefined]) {
       setActivePinia(createPinia())
       capacite(v)
-      expect(monterMatieres().findComponent({ name: 'MatiereCreation' }).exists()).toBe(false)
+      const w = monterMatieres()
+      expect(w.find('[data-test="nouvelle-matiere"]').exists()).toBe(false)
+      expect(w.findComponent({ name: 'MatiereCreation' }).exists()).toBe(false)
     }
   })
 
   it.each([['creee'], ['incertaine']])('`%s` : la liste est relue sans cache', async (evenement) => {
     capacite(true)
-    await monterMatieres().findComponent({ name: 'MatiereCreation' }).vm.$emit(evenement, {})
+    await (await ouvrirNouvelleMatiere(monterMatieres())).findComponent({ name: 'MatiereCreation' }).vm.$emit(evenement, {})
     expect(loadMatieres).toHaveBeenCalledWith(true)
   })
 })
