@@ -67,10 +67,15 @@ async function chargeursVisibles(page) {
   return visibles
 }
 
-/** Les captures d'un état : chaque taille, chaque thème, sans recharger la page (l'état vit dans l'écran). */
-async function capturer(page, etat) {
+/**
+ * Les captures d'un état : chaque taille, chaque thème, sans recharger la page (l'état vit dans l'écran). `cible` (#781) :
+ * ce que l'état montre, amené à l'écran à chaque taille — sinon le téléphone garde le défilement du grand écran et la
+ * capture montre autre chose.
+ */
+async function capturer(page, etat, cible = null) {
   for (const taille of TAILLES) {
     await page.setViewportSize({ width: taille.width, height: taille.height })
+    if (cible) await cible.scrollIntoViewIfNeeded({ timeout: 2000 }).catch(() => {})
     for (const theme of THEMES) {
       await page.evaluate((valeur) => {
         document.documentElement.setAttribute('data-theme', valeur)
@@ -163,7 +168,7 @@ async function parcourir(page) {
     appels: validationsEnvoyees.length - avantValidation,
     regle: (await carte(page, DEMANDES.B).innerText()).includes(REGLE_IDENTIFIANT_AFFICHEE),
   }))
-  await capturer(page, 'identifiant')
+  await capturer(page, 'identifiant', validerB)
   await champB.fill('')
 
   // La validation : l'encadré du lien. #781 (D1, D4) : il dit l'école ouverte, puis l'état réel de l'envoi — ici,
