@@ -132,8 +132,8 @@ describe('#781 — la section « Demandes traitées » de la page (D3)', () => {
 
     expect(envoyee.text()).toContain('Demandeur 11')
     expect(envoyee.text()).toContain(`Validée le ${DATE}`)
-    expect(envoyee.text()).toContain(`Envoyé le ${DATE}`)
-    expect(aLaMain.text()).toContain('Pas de courriel : lien remis à la main')
+    expect(envoyee.find('.traitee__detail').text()).toBe(`Lien d'activation : envoyé le ${DATE}`)
+    expect(aLaMain.find('.traitee__detail').text()).toBe("Lien d'activation : pas de courriel, lien remis à la main")
     for (const l of [envoyee, aLaMain]) expect(l.text()).not.toMatch(/@/)
     w.unmount()
   })

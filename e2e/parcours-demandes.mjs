@@ -207,7 +207,7 @@ async function parcourir(page) {
     lignes: await lignesTraitees(page, DEMANDES.B),
     ecole: DEMANDES.B.nom_ecole,
     decision: 'Validée',
-    detail: 'Pas de courriel : lien remis à la main',
+    detail: "Lien d'activation : pas de courriel, lien remis à la main",
   }))
   await capturer(page, 'refus_reussi')
   await bouton(page.locator('section.traitees'), 'Refusées').click({ timeout: 5000 }).catch(() => {})

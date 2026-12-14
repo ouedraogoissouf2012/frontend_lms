@@ -74,10 +74,10 @@ describe('#781 (D5) — un identifiant hors règle ne part pas', () => {
 })
 
 describe('#781 (D3) — une ligne des demandes traitées', () => {
-  const VALIDEE = `${B.nom_ecole}\n${B.nom_demandeur}\nValidée le 14 décembre 2026 à 1 h 42\nLien d'activation : Pas de courriel : lien remis à la main`
+  const VALIDEE = `${B.nom_ecole}\n${B.nom_demandeur}\nValidée le 14 décembre 2026 à 1 h 42\nLien d'activation : pas de courriel, lien remis à la main`
 
   it('juste : l’école, la décision et sa date, le détail attendu, sans adresse', () => {
-    expect(controlerUneTraitee({ lignes: [VALIDEE], ecole: B.nom_ecole, decision: 'Validée', detail: 'Pas de courriel : lien remis à la main' }))
+    expect(controlerUneTraitee({ lignes: [VALIDEE], ecole: B.nom_ecole, decision: 'Validée', detail: "Lien d'activation : pas de courriel, lien remis à la main" }))
       .toBe(null)
   })
 
@@ -88,10 +88,10 @@ describe('#781 (D3) — une ligne des demandes traitées', () => {
 
   it('une décision sans date, un détail manquant ou une adresse affichée sont des défauts', () => {
     const fautive = `${B.nom_ecole}\n${B.email_demandeur}\nValidée`
-    const defaut = controlerUneTraitee({ lignes: [fautive], ecole: B.nom_ecole, decision: 'Validée', detail: 'Pas de courriel' })
+    const defaut = controlerUneTraitee({ lignes: [fautive], ecole: B.nom_ecole, decision: 'Validée', detail: 'pas de courriel' })
 
     expect(defaut).toContain('« Validée le … » absent')
-    expect(defaut).toContain('« Pas de courriel » absent')
+    expect(defaut).toContain('« pas de courriel » absent')
     expect(defaut).toContain('adresse affichée')
   })
 

@@ -84,21 +84,35 @@ describe('#781 — annonceDeLaValidation : ce que dit l’encadré, selon l’é
 })
 
 describe('#781 — envoiEnListe : l’état de l’envoi sur une ligne des demandes traitées, SANS adresse (D3)', () => {
-  it('chaque état se dit en clair, avec sa date quand le serveur la donne', () => {
-    expect(envoiEnListe({ etat: 'envoye', le: LE })).toBe(`Envoyé le ${DATE}`)
-    expect(envoiEnListe({ etat: 'en_file', le: LE })).toBe("En file d'envoi")
-    expect(envoiEnListe({ etat: 'echec', le: LE })).toBe(`Échec de l'envoi le ${DATE}`)
-    expect(envoiEnListe({ etat: null, le: null })).toBe('Pas de courriel : lien remis à la main')
+  it('chaque état se dit en clair, d’une seule phrase, avec sa date quand le serveur la donne', () => {
+    expect(envoiEnListe({ etat: 'envoye', le: LE })).toBe(`Lien d'activation : envoyé le ${DATE}`)
+    expect(envoiEnListe({ etat: 'en_file', le: LE })).toBe("Lien d'activation : en file d'envoi")
+    expect(envoiEnListe({ etat: 'echec', le: LE })).toBe(`Lien d'activation : échec de l'envoi le ${DATE}`)
+    expect(envoiEnListe({ etat: null, le: null })).toBe("Lien d'activation : pas de courriel, lien remis à la main")
   })
 
   it('sans date, aucune date n’est inventée', () => {
-    expect(envoiEnListe({ etat: 'envoye', le: null })).toBe('Envoyé')
-    expect(envoiEnListe({ etat: 'echec', le: null })).toBe("Échec de l'envoi")
+    expect(envoiEnListe({ etat: 'envoye', le: null })).toBe("Lien d'activation : envoyé")
+    expect(envoiEnListe({ etat: 'echec', le: null })).toBe("Lien d'activation : échec de l'envoi")
   })
 
-  it('un envoi absent ou un état inconnu ne devient jamais « Envoyé »', () => {
-    expect(envoiEnListe(undefined)).toBe('Pas de courriel : lien remis à la main')
-    expect(envoiEnListe({ etat: 'livre', le: LE })).toBe("État de l'envoi inconnu")
+  it('un envoi absent ou un état inconnu ne devient jamais « envoyé »', () => {
+    expect(envoiEnListe(undefined)).toBe("Lien d'activation : pas de courriel, lien remis à la main")
+    expect(envoiEnListe({ etat: 'livre', le: LE })).toBe("Lien d'activation : état de l'envoi inconnu")
+  })
+
+  // Relecture de la supervision : « Pas de courriel : lien… » après « Lien d'activation : » faisait deux deux-points
+  // et une majuscule au milieu de la phrase.
+  it('dans tous les états : un seul deux-points, et la suite en minuscule', () => {
+    const etats = [
+      { etat: 'envoye', le: LE }, { etat: 'envoye', le: null }, { etat: 'en_file', le: LE }, { etat: 'echec', le: LE },
+      { etat: 'echec', le: null }, { etat: null, le: null }, undefined, { etat: 'livre', le: LE },
+    ]
+    for (const envoi of etats) {
+      const ligne = envoiEnListe(envoi)
+      expect(ligne.split(' : ')).toHaveLength(2)
+      expect(ligne.split(' : ')[1]).toMatch(/^[a-zà-ÿ]/)
+    }
   })
 })
 

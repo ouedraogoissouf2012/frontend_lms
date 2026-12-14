@@ -26,7 +26,7 @@
         <p class="traitee__ecole">{{ d.nom_ecole }}</p>
         <p class="traitee__demandeur">{{ d.nom_demandeur }}</p>
         <p class="traitee__decision" :class="`traitee__decision--${d.statut}`">{{ decision(d) }}</p>
-        <p v-if="d.statut === 'validee'" class="traitee__detail">Lien d'activation : {{ envoiEnListe(d.activation_envoi) }}</p>
+        <p v-if="d.statut === 'validee'" class="traitee__detail">{{ envoiEnListe(d.activation_envoi) }}</p>
         <p v-else-if="d.motif_refus" class="traitee__detail">Motif : {{ d.motif_refus }}</p>
       </li>
     </ul>

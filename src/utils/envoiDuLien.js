@@ -73,22 +73,30 @@ function ceQuiEstDit(adresse, envoi, demandeur) {
   }
 }
 
+/** Le libellé de la ligne ; l'état le suit en minuscule, sans second deux-points. */
+const LIBELLE_EN_LISTE = "Lien d'activation : "
+
 /**
- * L'état de l'envoi sur une ligne des demandes traitées. Sans adresse (D3) : le serveur ne l'expose pas sur les lignes.
+ * La ligne entière de l'état de l'envoi, pour une demande validée dans « Demandes traitées » : la phrase se construit
+ * ici, d'un seul tenant, jamais par collage dans la vue. Sans adresse (D3) : le serveur ne l'expose pas sur les lignes.
  * Sans date, aucune date n'est inventée ; un état hors contrat n'est jamais lu comme un envoi.
  */
 export function envoiEnListe(envoi) {
+  return LIBELLE_EN_LISTE + etatEnListe(envoi)
+}
+
+function etatEnListe(envoi) {
   const date = dateDe(envoi)
   switch (envoi?.etat ?? null) {
     case 'envoye':
-      return date ? `Envoyé le ${date}` : 'Envoyé'
+      return date ? `envoyé le ${date}` : 'envoyé'
     case 'en_file':
-      return "En file d'envoi"
+      return "en file d'envoi"
     case 'echec':
-      return date ? `Échec de l'envoi le ${date}` : "Échec de l'envoi"
+      return date ? `échec de l'envoi le ${date}` : "échec de l'envoi"
     case null:
-      return 'Pas de courriel : lien remis à la main'
+      return 'pas de courriel, lien remis à la main'
     default:
-      return "État de l'envoi inconnu"
+      return "état de l'envoi inconnu"
   }
 }
