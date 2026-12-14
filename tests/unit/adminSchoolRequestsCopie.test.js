@@ -70,6 +70,7 @@ vi.mock('@/composables/useAdminSchoolRequests', async () => {
         envoi: { etat: null, le: null },
         demandeur: { nom: 'Awa', email: 'awa@test.com' },
       }),
+      erreursValidation: ref({ id: null, slug: '', general: '' }),
       suiviEpuise: ref(false),
       alerteDuSuivi: ref(''),
       actualiserLEnvoi: vi.fn(),

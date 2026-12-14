@@ -178,13 +178,16 @@ describe('accessibilité et focus (D17 : A3, A4, N2, C3, R5)', () => {
     w.unmount()
   })
 
-  it('une erreur de validation est annoncée dans la région alert, qui prend sa présentation', async () => {
+  // #781 (R2, renversé, déclaré) : l'échec d'une validation se dit dans l'alerte de SA carte, plus dans le bandeau.
+  it('une erreur de validation est annoncée dans l’alerte de sa carte, qui prend sa présentation', async () => {
     const w = await monter()
     validate.mockRejectedValueOnce(Object.assign(new Error('x'), { userMessage: 'Refusé.' }))
     await bouton(w, 1, 'Valider').trigger('click')
     await flushPromises()
-    expect(w.find('[role="alert"]').text()).toBe('Refusé.')
-    expect(w.find('[role="alert"]').classes()).toContain('error-banner')
+    const alerte = carte(w, 1).find('[role="alert"]')
+    expect(alerte.text()).toBe('Refusé.')
+    expect(alerte.classes()).toContain('demande__erreur--visible')
+    expect(w.find('.annonce[role="alert"]').text()).toBe('')
     w.unmount()
   })
 

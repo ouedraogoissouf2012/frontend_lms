@@ -38,6 +38,7 @@
           :peut-valider="peutValider(d.id)"
           :peut-refuser="peutRefuser(d.id)"
           :id-raison-validation="idRaisonValidation"
+          :erreurs="erreursValidation.id === d.id ? erreursValidation : SANS_ERREUR_VALIDATION"
           @valider="onValider(d)"
           @refuser="ouvrirRefus(d)"
         />
@@ -98,11 +99,13 @@ const encadre = ref(null)
 
 const {
   demandes, loading, error, page, lastPage, total, estOccupee, peutValider, peutRefuser, motifRetenue,
-  lienActivation, validation, suiviEpuise, alerteDuSuivi, erreursRefus, messageRefus,
+  lienActivation, validation, erreursValidation, suiviEpuise, alerteDuSuivi, erreursRefus, messageRefus,
   load, valider, refuser, effacerErreurRefus, fermerLien, actualiserLEnvoi,
 } = useAdminSchoolRequests()
 // #781 (D3) : les demandes tranchées, relues après chaque décision.
 const traitees = useDemandesTraitees()
+/** Une carte dont la validation n'a pas échoué n'a rien à dire. */
+const SANS_ERREUR_VALIDATION = Object.freeze({ slug: '', general: '' })
 
 // C1 : quitter l'écran ou recharger ne détruit plus le lien en silence.
 useGardeLienAffiche(motifRetenue)

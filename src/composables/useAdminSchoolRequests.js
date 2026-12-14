@@ -2,6 +2,7 @@ import { computed, ref } from 'vue'
 import { extractList } from '@/utils/apiList'
 import { repartirErreurs } from '@/utils/erreursDuServeur'
 import { longueurCommeLeServeur } from '@/utils/texteCommeLeServeur'
+import { defautDeLIdentifiant } from '@/utils/identifiantEcole'
 import { schoolRequestsService } from '@/services/schoolRequests'
 import { useSuiviDeLEnvoi } from '@/composables/useSuiviDeLEnvoi'
 
@@ -21,8 +22,13 @@ export function defautDuMotif(motif) {
   return ''
 }
 
+// #781 (D5) : la règle de l'identifiant vit dans un module pur ; elle est rendue ici avec les autres règles de l'écran.
+export { REGLE_IDENTIFIANT, defautDeLIdentifiant } from '@/utils/identifiantEcole'
+
 /** Pas d'erreur de refus : un objet figé, remplacé et jamais modifié en place. */
 const SANS_ERREUR = Object.freeze({ motif: '', general: '' })
+/** #781 (R2) : pas d'erreur de validation. Une seule validation à la fois : l'erreur nomme SA demande. */
+const SANS_ERREUR_VALIDATION = Object.freeze({ id: null, slug: '', general: '' })
 
 export function useAdminSchoolRequests() {
   const demandes = ref([])
@@ -42,6 +48,7 @@ export function useAdminSchoolRequests() {
   // #781 (D1) : ce que la validation a RÉELLEMENT produit — l'école, l'adresse et l'état de l'envoi du lien, et le
   // demandeur à qui le transmettre. L'encadré en tire ses textes (utils/envoiDuLien) ; `null` sans encadré.
   const validation = ref(null)
+  const erreursValidation = ref(SANS_ERREUR_VALIDATION)
   const suivi = useSuiviDeLEnvoi(validation)
   // B1 (revue de #449) : le lien n'existe qu'APRÈS l'attente. Une validation EN VOL bloque
   // donc toute autre validation, et chaque demande suit SON état occupé : un identifiant
@@ -118,6 +125,13 @@ export function useAdminSchoolRequests() {
     if (!peutValider(id)) return false
     error.value = ''
     messageRefus.value = ''
+    // #781 (R1) : un identifiant hors règle ne part pas ; ce qui ne va pas est dit sous le champ de CETTE demande.
+    const defaut = defautDeLIdentifiant(slug)
+    if (defaut) {
+      erreursValidation.value = Object.freeze({ id, slug: defaut, general: '' })
+      return false
+    }
+    erreursValidation.value = SANS_ERREUR_VALIDATION
     validationEnVol.value = true
     occuper(id)
     const tranchee = demandes.value.find((d) => d.id === id)
@@ -129,7 +143,14 @@ export function useAdminSchoolRequests() {
       suivi.suivre()
       return true
     } catch (err) {
-      error.value = err.userMessage || 'La validation a échoué.'
+      // #781 (R2) : un 422 sur l'identifiant sous son champ ; tout autre échec dans l'alerte de la carte.
+      const { parChamp, reste } = repartirErreurs(err?.fieldErrors, { slug: 'slug' })
+      const slugFautif = parChamp.slug ?? ''
+      erreursValidation.value = Object.freeze({
+        id,
+        slug: slugFautif,
+        general: reste || (slugFautif ? '' : err?.userMessage || 'La validation a échoué.'),
+      })
       return false
     } finally {
       validationEnVol.value = false
@@ -186,6 +207,7 @@ export function useAdminSchoolRequests() {
     motifRetenue,
     lienActivation,
     validation,
+    erreursValidation,
     suiviEpuise: suivi.suiviEpuise,
     alerteDuSuivi: suivi.alerteDuSuivi,
     actualiserLEnvoi: suivi.actualiser,

@@ -98,8 +98,10 @@ describe('useAdminSchoolRequests — 409 (revue #441)', () => {
     const api = useAdminSchoolRequests()
     api.demandes.value = [{ id: 7 }]
     await api.valider(7, 'atelier')
-    expect(api.error.value).toBe(ERROR_MESSAGES.conflict)
-    expect(api.error.value).not.toMatch(/actualis/i)
+    // #781 (R2) : l'échec d'une validation se dit dans SA carte, plus dans le bandeau de la page.
+    expect(api.erreursValidation.value.general).toBe(ERROR_MESSAGES.conflict)
+    expect(api.erreursValidation.value.general).not.toMatch(/actualis/i)
+    expect(api.error.value).toBe('')
   })
 
   // C43 : le texte du FRONT, jamais celui du serveur (D0). #781 : l'écran tire ses textes des champs STRUCTURÉS de la
