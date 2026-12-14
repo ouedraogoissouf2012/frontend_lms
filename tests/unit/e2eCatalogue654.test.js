@@ -10,7 +10,8 @@ import { DONNEES_CATALOGUE, ETAPES_CATALOGUE, ETIQUETTES, jugerAbsence, jugerMat
 
 const lire = (f) => readFileSync(resolve(process.cwd(), f), 'utf8')
 // #660 : les libellés du formulaire de matière vivent dans useMatiereCreation (partagés avec la modification).
-const COMPOSANTS = ['src/components/admin/MatiereCreation.vue', 'src/composables/useMatiereCreation.js', 'src/components/classes/ProgrammeRattachement.vue', 'src/components/admin/EnrolmentCodeCard.vue'].map(lire).join('\n')
+// #786 : « Nouvelle matière », le bouton qui ouvre le formulaire, vit dans la page (AdminMatieres.vue).
+const COMPOSANTS = ['src/views/admin/AdminMatieres.vue', 'src/components/admin/MatiereCreation.vue', 'src/composables/useMatiereCreation.js', 'src/components/classes/ProgrammeRattachement.vue', 'src/components/admin/EnrolmentCodeCard.vue'].map(lire).join('\n')
 const d = DONNEES_CATALOGUE
 const liste = (matieres) => ({ statut: 200, corps: { success: true, data: { matieres } } })
 const fiche = (programme) => ({ statut: 200, corps: { success: true, data: { matieres_disponibles: programme } } })

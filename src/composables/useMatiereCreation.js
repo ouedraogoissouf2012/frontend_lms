@@ -16,15 +16,20 @@ import { ERROR_MESSAGES } from '@/constants/errorMessages'
  */
 export const CHAMPS_MATIERE = Object.freeze(['libelle', 'code', 'description', 'coefficient', 'credit'])
 
+// Les bornes du serveur : StoreMatiereRequest.php:39-40 et UpdateMatiereRequest.php:38-39 (`min:1`, `max:20` et `max:60`).
 export const BORNES = Object.freeze({ coefficient: [1, 20], credit: [1, 60] })
 
-/** Les champs du formulaire d'une matière, communs à la création et à la modification (#660). Bornes du serveur. */
+/**
+ * Les champs du formulaire d'une matière, communs à la création et à la modification (#660). Bornes du serveur.
+ * #786 : l'aide dit ce que SONT un coefficient et un crédit ; la modification en hérite. `nomAccessible` nomme les
+ * boutons − et + de la création (« Augmenter le coefficient »).
+ */
 export const CHAMPS_DU_FORMULAIRE = Object.freeze([
   { nom: 'libelle', etiquette: 'Libellé', max: 191, exige: true },
   { nom: 'code', etiquette: 'Code (facultatif)', max: 50 },
   { nom: 'description', etiquette: 'Description (facultative)', max: 2000 },
-  { nom: 'coefficient', etiquette: 'Coefficient', entier: true, aide: 'Un entier de 1 à 20.' },
-  { nom: 'credit', etiquette: 'Crédit', entier: true, aide: 'Un entier de 1 à 60.' },
+  { nom: 'coefficient', etiquette: 'Coefficient', entier: true, nomAccessible: 'le coefficient', aide: 'Poids de la matière dans la moyenne générale (1 à 20).' },
+  { nom: 'credit', etiquette: 'Crédit', entier: true, nomAccessible: 'le crédit', aide: 'Crédits ECTS de la matière (1 à 60).' },
 ])
 const initiale = () => ({ libelle: '', code: '', description: '', coefficient: '1', credit: '1' })
 const vide = () => Object.fromEntries(CHAMPS_MATIERE.map((c) => [c, '']))
@@ -101,7 +106,8 @@ export function useMatiereCreation({ onCreee, onIncertaine }) {
     occupe.value = true
     try {
       const response = await localCatalogueService.creerMatiere(valeurs)
-      annonce.value = `Matière « ${response.data.libelle ?? valeurs.libelle} » créée (coefficient ${response.data.coefficient ?? valeurs.coefficient}, crédit ${response.data.credit ?? valeurs.credit}).`
+      // #786 : la page met la matière créée en évidence dans sa liste ; l'annonce le dit, là où le focus continue (R3).
+      annonce.value = `Matière « ${response.data.libelle ?? valeurs.libelle} » créée (coefficient ${response.data.coefficient ?? valeurs.coefficient}, crédit ${response.data.credit ?? valeurs.credit}). Elle est mise en évidence dans la liste.`
       Object.assign(saisie, initiale())
       onCreee(response.data)
       return true
