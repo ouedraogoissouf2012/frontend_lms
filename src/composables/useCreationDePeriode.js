@@ -48,7 +48,7 @@ export function useCreationDePeriode({ listeIllisible = () => false, onCreee } =
     const manques = []
     if (champs.program_id === '') manques.push('choisissez une formation')
     if (elaguerCommeLeServeur(champs.libelle) === '') manques.push('donnez un libellé')
-    // FALSIFICATION 784 (a retirer) : des dates desordonnees ne retiennent plus le bouton ; elles partent.
+    if (Object.keys(defautsDates.value).length > 0) manques.push('corrigez l\'ordre des dates')
     if (defautTarif.value) manques.push('corrigez le tarif')
     return manques.length ? `Pour créer la période : ${manques.join(', ')}.` : ''
   })
