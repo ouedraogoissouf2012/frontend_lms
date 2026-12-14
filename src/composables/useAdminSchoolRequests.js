@@ -139,7 +139,7 @@ export function useAdminSchoolRequests() {
     if (!peutRefuser(id)) return false
     messageRefus.value = ''
     const defaut = defautDuMotif(motif)
-    if (defaut && false) {
+    if (defaut) {
       erreursRefus.value = Object.freeze({ motif: defaut, general: '' })
       return false
     }

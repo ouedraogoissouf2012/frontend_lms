@@ -92,7 +92,7 @@ const motif = ref('')
 const champ = ref(null)
 
 const motifTenu = computed(() => !defautDuMotif(motif.value))
-const bloque = computed(() => props.occupee)
+const bloque = computed(() => props.occupee || !motifTenu.value)
 const compteur = computed(() => {
   const n = longueurCommeLeServeur(motif.value)
   return `${n} caractère${n > 1 ? 's' : ''}`
