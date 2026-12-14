@@ -44,4 +44,4 @@ function caracteresElagues(texte) {
 export const elaguerCommeLeServeur = (texte) => caracteresElagues(texte).join('')
 
 /** @param {unknown} texte @returns {number} sa longueur pour les règles `min`/`max` du serveur */
-export const longueurCommeLeServeur = (texte) => caracteresElagues(texte).length
+export const longueurCommeLeServeur = (texte) => (typeof texte === 'string' ? texte.trim().length : 0)
