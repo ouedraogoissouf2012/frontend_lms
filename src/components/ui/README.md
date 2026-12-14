@@ -108,11 +108,67 @@ traversent jusqu'au `<button>`.
 
 ---
 
+## `ChampFormulaire.vue` (#780)
+
+Un champ de formulaire : libellé, aide, règle, compteur et erreur, tous reliés à
+la saisie (`for`, `aria-describedby`, `aria-invalid`). La saisie (input,
+textarea, select) reste celle de l'écran : la fente par défaut reçoit
+`{ id, decritPar, invalide }`.
+
+| Prop | Rôle |
+|---|---|
+| `etiquette` (requise) | le libellé |
+| `id` | l'id de la saisie ; forgé s'il manque |
+| `aide` | une phrase sous le libellé |
+| `regle` | la règle connue avant l'envoi (« 10 caractères au moins ») |
+| `compteur` | le compte affiché à côté de la règle, calculé par l'écran |
+| `erreur` | l'erreur du champ, affichée SOUS la saisie |
+
+Les descriptions portent les ids `${id}-aide`, `${id}-regle` et `${id}-erreur`.
+Un bouton inactif renvoie à la règle qui le retient par `aria-describedby`.
+
+```vue
+<ChampFormulaire :id="ids.motif" etiquette="Motif du refus" :regle="REGLE" :compteur="compte" :erreur="erreurs.motif">
+  <template #default="{ id, decritPar, invalide }">
+    <textarea :id="id" v-model="motif" :aria-describedby="decritPar" :aria-invalid="invalide ? 'true' : 'false'" />
+  </template>
+</ChampFormulaire>
+```
+
+---
+
+## Le message se lit là où l'action a lieu (#780)
+
+Remarques n° 3, 5 et 6 du test de bout en bout du 12/12 : un refus, une
+formation et une période ont échoué ou réussi **sans que l'utilisateur le voie**.
+Le message était écrit dans un bandeau en haut de la page, hors de vue du
+formulaire. Chaque formulaire suit donc ces quatre règles.
+
+- **R1. Prévenir avant d'envoyer.** Une règle connue (longueur, ordre des dates)
+  est affichée sous le champ (`regle`). Tant qu'elle n'est pas tenue, le bouton
+  reste `aria-disabled` et renvoie à la règle par `aria-describedby`, et aucun
+  appel ne part. La garde vit dans le composable, pas seulement dans la vue.
+- **R2. L'erreur d'un champ s'écrit sous ce champ** (`erreur`). Les erreurs du
+  serveur se rangent avec `repartirErreurs` (`src/utils/erreursDuServeur.js`).
+  Ce qui n'est d'aucun champ va dans l'alerte du conteneur de l'action : la
+  fenêtre, ou la zone `message` de `FormPage`. Jamais dans un bandeau de page.
+- **R3. Le succès se dit là où le focus continue**, dans une région
+  `role="status"` présente dès le montage. Le message nomme l'objet
+  (« Demande de « X » refusée. ») et s'efface au geste suivant.
+- **R4. Le serveur reste l'autorité.** La prévention ne remplace pas son 422,
+  qui s'affiche selon R2. Une règle se compte comme le serveur la comptera :
+  `longueurCommeLeServeur` (`src/utils/texteCommeLeServeur.js`) élague comme
+  `Str::trim` et compte en caractères comme `mb_strlen`.
+
+---
+
 ## Tests
 
 `tests/unit/Modal.test.js` et `tests/unit/BaseButton.test.js`
 (`@vue/test-utils` + Vitest) : slots, événements, états, `size`, Teleport,
-classes internes, traversée `$attrs`. Lancer : `npm run test`.
+classes internes, traversée `$attrs`. `tests/unit/ChampFormulaire780.test.js` :
+liaisons de la saisie, ordre de lecture, région d'erreur présente dès le
+montage. Lancer : `npm run test`.
 
 ---
 
@@ -145,4 +201,8 @@ pas par une modale interactive : elle reste hors dette `#25-FE-1`.
 
 `#25-FE-2` : ne pas créer `BaseCard` ou `BaseInput` avant un besoin répété et
 concret. `BaseButton` pose le pattern actuel ; les autres composants de base se
-créent au moment où ils retirent une vraie duplication.
+créent au moment où ils retirent une vraie duplication. `ChampFormulaire` (#780)
+est né ainsi : le même trio libellé, aide et erreur reliée était réécrit dans
+`admin/CompteChamp.vue`, `PeriodeModification.vue`, `ClasseCreation.vue` et
+`MatiereCreation.vue`. Leur migration, avec celle des 8 composables qui recopient
+la répartition des erreurs du serveur, est la dette `#808`.

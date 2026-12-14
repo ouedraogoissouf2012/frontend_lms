@@ -1,6 +1,27 @@
 import { computed, ref } from 'vue'
 import { extractList } from '@/utils/apiList'
+import { repartirErreurs } from '@/utils/erreursDuServeur'
+import { longueurCommeLeServeur } from '@/utils/texteCommeLeServeur'
 import { schoolRequestsService } from '@/services/schoolRequests'
+
+/**
+ * #780 — la règle du motif de refus, celle du serveur (RefuseSchoolRequestRequest.php:30, `min:10|max:2000`), comptée
+ * comme il la compte : texte élagué, en caractères (R4 de components/ui/README.md).
+ */
+export const MOTIF_REFUS = Object.freeze({ min: 10, max: 2000 })
+export const REGLE_DU_MOTIF = '10 caractères au moins (2 000 au plus).'
+
+/** @returns {string} ce qui ne va pas dans le motif, ou '' s'il tient la règle */
+export function defautDuMotif(motif) {
+  const longueur = longueurCommeLeServeur(motif)
+  if (longueur < MOTIF_REFUS.min) return 'Le motif doit compter 10 caractères au moins.'
+  if (longueur > MOTIF_REFUS.max) return 'Le motif ne doit pas dépasser 2 000 caractères.'
+
+  return ''
+}
+
+/** Pas d'erreur de refus : un objet figé, remplacé et jamais modifié en place. */
+const SANS_ERREUR = Object.freeze({ motif: '', general: '' })
 
 export function useAdminSchoolRequests() {
   const demandes = ref([])
@@ -12,7 +33,10 @@ export function useAdminSchoolRequests() {
   // pas et que la liste tient sur plusieurs pages : l'écran n'affiche alors aucun nombre, jamais un nombre deviné.
   const total = ref(null)
   // #779 (D3) : un refus raté se dit DANS la fenêtre du refus, pas dans le bandeau de la page, caché derrière elle.
-  const erreurRefus = ref('')
+  // #780 (R2) : l'erreur du motif SOUS le champ, le reste dans l'alerte de la fenêtre.
+  const erreursRefus = ref(SANS_ERREUR)
+  // #780 (R3) : le refus réussi est dit près du titre, où va le focus ; il s'efface au geste suivant.
+  const messageRefus = ref('')
   const lienActivation = ref('')
   const messageValidation = ref('')
   // B1 (revue de #449) : le lien n'existe qu'APRÈS l'attente. Une validation EN VOL bloque
@@ -50,6 +74,7 @@ export function useAdminSchoolRequests() {
     if (validationEnVol.value) return false
     loading.value = true
     error.value = ''
+    messageRefus.value = ''
     try {
       const response = await schoolRequestsService.list(cible)
       demandes.value = extractList(response)
@@ -73,7 +98,7 @@ export function useAdminSchoolRequests() {
   }
 
   function effacerErreurRefus() {
-    erreurRefus.value = ''
+    erreursRefus.value = SANS_ERREUR
   }
 
   function fermerLien() {
@@ -89,6 +114,7 @@ export function useAdminSchoolRequests() {
     validationEnVol.value = true
     occuper(id)
     error.value = ''
+    messageRefus.value = ''
     try {
       const response = await schoolRequestsService.validate(id, slug)
       lienActivation.value = response.data?.activation_url || ''
@@ -104,16 +130,34 @@ export function useAdminSchoolRequests() {
     }
   }
 
+  /**
+   * #780 (R1) : un motif qui ne tient pas la règle ne part PAS, et ce qui ne va pas est dit sous le champ. La vue le
+   * prévient déjà (bouton inactif) : cette garde tient même si un écran l'oublie. Le motif part tel que saisi : le
+   * serveur l'élague lui-même.
+   */
   async function refuser(id, motif) {
     if (!peutRefuser(id)) return false
+    messageRefus.value = ''
+    const defaut = defautDuMotif(motif)
+    if (defaut) {
+      erreursRefus.value = Object.freeze({ motif: defaut, general: '' })
+      return false
+    }
     occuper(id)
-    erreurRefus.value = ''
+    erreursRefus.value = SANS_ERREUR
+    const nom = demandes.value.find((d) => d.id === id)?.nom_ecole
     try {
       await schoolRequestsService.refuse(id, motif)
       retirer(id)
+      messageRefus.value = nom ? `Demande de « ${nom} » refusée.` : 'Demande refusée.'
       return true
     } catch (err) {
-      erreurRefus.value = err.userMessage || 'Le refus a échoué.'
+      const { parChamp, reste } = repartirErreurs(err?.fieldErrors, { motif_refus: 'motif' })
+      const motifFautif = parChamp.motif ?? ''
+      erreursRefus.value = Object.freeze({
+        motif: motifFautif,
+        general: reste || (motifFautif ? '' : err?.userMessage || 'Le refus a échoué.'),
+      })
       return false
     } finally {
       liberer(id)
@@ -127,7 +171,8 @@ export function useAdminSchoolRequests() {
     page,
     lastPage,
     total,
-    erreurRefus,
+    erreursRefus,
+    messageRefus,
     estOccupee,
     peutValider,
     peutRefuser,
