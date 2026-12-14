@@ -67,9 +67,14 @@ async function parcourir(navigateur, taille) {
     await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {})
     const bouton = page.getByRole('button', { name: OUVRIR, exact: true })
     const total = await page.locator('.stat-value').first().innerText().catch(() => '')
+    // Au téléphone, la règle mobile globale de `.header-actions` empilait les deux boutons, chacun en pleine largeur.
+    const actualiser = page.getByRole('button', { name: /Actualiser/ }).first()
+    const [boiteNouvel, boiteActualiser] = await Promise.all([bouton, actualiser].map((b) => b.boundingBox().catch(() => null)))
     lectures.liste = {
       formulaireVisible: await page.locator(FORM).isVisible(),
       bouton: await bouton.isVisible(),
+      memeLigne: Boolean(boiteNouvel && boiteActualiser)
+        && Math.abs((boiteNouvel.y + boiteNouvel.height / 2) - (boiteActualiser.y + boiteActualiser.height / 2)) < 4,
       totalConcorde: totalConcorde(total, await lignesDeLaListe(page)),
     }
     await capturerLesDeuxThemes(page, 'liste', taille)

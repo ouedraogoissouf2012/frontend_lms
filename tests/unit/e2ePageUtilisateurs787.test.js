@@ -6,12 +6,12 @@ import { describe, it, expect } from 'vitest'
 import { AIDE_ENSEIGNANT, EN_EVIDENCE, SUITE, constater, constatsPage, resumePage, totalConcorde } from '../../e2e/page-utilisateurs.mjs'
 
 const APRES = (coteACote) => ({
-  liste: { formulaireVisible: false, bouton: true, totalConcorde: true },
+  liste: { formulaireVisible: false, bouton: true, memeLigne: true, totalConcorde: true },
   formulaire: { motDePasse: false, aideRole: `Rôle Enseignant ${AIDE_ENSEIGNANT}`, coteACote },
   cree: { annonce: `Compte « X » créé (Enseignant). ${EN_EVIDENCE}`, ligneEnEvidence: true, suite: `… ${SUITE} …` },
 })
 const AVANT = {
-  liste: { formulaireVisible: true, bouton: false, totalConcorde: false },
+  liste: { formulaireVisible: true, bouton: false, memeLigne: false, totalConcorde: false },
   formulaire: { motDePasse: true, aideRole: 'Rôle Enseignant', coteACote: false },
   cree: { annonce: 'Compte « X » créé (Enseignant).', ligneEnEvidence: false, suite: '' },
 }

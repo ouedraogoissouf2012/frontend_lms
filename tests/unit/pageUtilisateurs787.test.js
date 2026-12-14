@@ -67,6 +67,17 @@ beforeEach(() => {
 })
 
 describe('#787 — une page de liste ; « Nouvel utilisateur » ouvre le formulaire', () => {
+  it('« Nouvel utilisateur » et « Actualiser » côte à côte, hors de la règle mobile qui les étire', () => {
+    capacite(true)
+    const w = monter()
+    const actualiser = w.findAll('button').find((b) => b.text().includes('Actualiser'))
+    // `src/assets/styles/mobile/_navigation.css` met chaque enfant de `.header-actions` en colonne et à 100 % de large
+    // au téléphone (`!important`) : les deux boutons s'empilaient en pleine largeur.
+    expect(actualiser.element.parentElement).toBe(bouton(w).element.parentElement)
+    expect(actualiser.element.parentElement.classList.contains('header-actions')).toBe(false)
+    w.unmount()
+  })
+
   it('au chargement : aucun formulaire ; le bouton est replié', () => {
     capacite(true)
     const w = monter()

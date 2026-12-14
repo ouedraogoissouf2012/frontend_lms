@@ -10,7 +10,7 @@ export const SUITE = 'Rattacher cet enseignant à une matière d’une classe'
 
 /**
  * Ce que l'écran doit montrer ; chaque constat lit une valeur mesurée par le parcours (`ou`).
- * - `liste` : { formulaireVisible, bouton, totalConcorde } au chargement (total affiché == lignes de l'API) ;
+ * - `liste` : { formulaireVisible, bouton, memeLigne, totalConcorde } au chargement (total affiché == lignes de l'API) ;
  * - `formulaire` : { motDePasse, aideRole, coteACote } après « Nouvel utilisateur » et le choix « Enseignant » ;
  * - `cree` : { annonce, ligneEnEvidence, suite } après la création.
  */
@@ -18,6 +18,7 @@ export function constatsPage(taille) {
   return [
     { libelle: 'au chargement, aucun formulaire déplié', ou: 'liste.formulaireVisible', attendu: false },
     { libelle: '« Nouvel utilisateur » est offert', ou: 'liste.bouton', attendu: true },
+    { libelle: '« Nouvel utilisateur » et « Actualiser » sur une même ligne', ou: 'liste.memeLigne', attendu: true },
     { libelle: 'le total des comptes concorde avec la liste servie', ou: 'liste.totalConcorde', attendu: true },
     { libelle: 'aucun champ mot de passe (activation par lien, #788)', ou: 'formulaire.motDePasse', attendu: false },
     { libelle: 'le rôle choisi dit ce qu’il permet', ou: 'formulaire.aideRole', contient: AIDE_ENSEIGNANT },
