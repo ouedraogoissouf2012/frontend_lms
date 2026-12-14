@@ -62,8 +62,6 @@ $seance->forceFill([
     'visio_enabled' => true,
     'visio_active' => false,
     'visio_status' => 'terminee',
-    // Le compteur de la carte, comme une vraie visio le laisse : trois élèves sont venus.
-    'visio_participants_count' => 3,
     'visio_started_at' => $debut,
     'visio_ended_at' => $fin,
 ])->save();
