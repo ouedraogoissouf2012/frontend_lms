@@ -2,7 +2,7 @@
   <div class="modern-table-container">
     <!-- #786 : au téléphone, une carte par matière (mobile/_table-en-cartes.css) ; les rôles explicites gardent la
          sémantique de tableau quand `display` change, `data-libelle` porte le texte de l'en-tête de la colonne. -->
-    <table class="modern-table table-en-cartes" role="table">
+    <table class="modern-table" role="table">
       <thead role="rowgroup">
         <tr role="row">
           <th role="columnheader">Matière</th>
