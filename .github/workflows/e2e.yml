@@ -262,6 +262,17 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/reprise-visio.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/reprise-visio-seances.json"
           en_e2e node "$PWD/outils/parcours-reprise-visio.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/reprise-visio-seances.json" "$PWD/sortie"
 
+      # #796 (remarque n° 12) : « Quitter le cours » ouvre la fenêtre de départ avant toute sortie ; au grand écran,
+      # « Terminer la séance pour tous » puis « Faire l'appel » ; au téléphone, « Quitter seulement ». Deux visios EN
+      # COURS fictives (enseignant 1) ; le vrai `join`, seule la vidéo Jitsi est simulée. Captures avant/après.
+      - name: Quitter le cours propose de terminer (#796, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/depart-visio.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/depart-visio-seances.json"
+          en_e2e node "$PWD/outils/parcours-depart-visio.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/depart-visio-seances.json" "$PWD/sortie"
+
       - name: Résumé, sorties réseau et appels à KLASSCI
         if: always()
         run: |
@@ -288,6 +299,7 @@ jobs:
             cat sortie/demandes.md 2>/dev/null || echo "(pas de parcours de la page des demandes d'ouverture)"
             cat sortie/appel-prerempli.md 2>/dev/null || echo "(pas de parcours de l'appel pré-rempli)"
             cat sortie/reprise-visio.md 2>/dev/null || echo "(pas de parcours de la reprise de la visio)"
+            cat sortie/depart-visio.md 2>/dev/null || echo "(pas de parcours du départ de la salle)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Artefacts (données fictives seulement)
@@ -311,6 +323,9 @@ jobs:
             sortie/reprise-visio.json
             sortie/reprise-visio.md
             sortie/reprise-visio-seances.json
+            sortie/depart-visio.json
+            sortie/depart-visio.md
+            sortie/depart-visio-seances.json
             sortie/captures/
             sortie/ecole-lms.log
             sortie/faux-klassci.jsonl

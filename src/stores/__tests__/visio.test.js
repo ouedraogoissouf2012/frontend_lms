@@ -37,12 +37,10 @@ vi.mock('@/services/lms', () => ({
 
 // La sortie par Beacon touche `fetch` et `navigator.sendBeacon` : hors sujet ici.
 vi.mock('@/services/visioLeave', () => ({ sendVisioLeaveBeacon: vi.fn(async () => true) }))
-vi.mock('@/constants/roles', async (importActual) => ({
-  ...(await importActual()),
-  isTeacher: () => true,
-}))
 
 import { useVisioStore } from '@/stores/visio'
+import { useAuthStore } from '@/stores/auth'
+import { ROLES } from '@/constants/roles'
 import { VISIO_TOKEN_REQUIRED_MESSAGE, VISIO_DOMAIN_REQUIRED_MESSAGE } from '@/constants/visio'
 import { sendVisioLeaveBeacon } from '@/services/visioLeave'
 
@@ -61,6 +59,9 @@ let originalOpen
 
 beforeEach(() => {
   setActivePinia(createPinia())
+  // L'utilisateur connecté est un enseignant, un VRAI compte du store : la fenêtre de départ (#796) part pour qui peut
+  // terminer la séance (peutTerminerLaSeance), plus d'un `isTeacher` remplacé par une doublure.
+  useAuthStore().$patch({ user: { id: 1, role: ROLES.ENSEIGNANT } })
 
   // #327 — Le domaine visio n'a plus de défaut : sans lui, la construction de
   // la salle échoue. Ces tests portent sur la PRÉSENCE, pas sur la
