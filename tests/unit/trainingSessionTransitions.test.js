@@ -43,7 +43,7 @@ describe('publier exige une date de début (ADR-845-01)', () => {
   it('sans starts_on, publier reste listé mais bloqué, avec sa raison', () => {
     const p = periode('brouillon', { starts_on: null })
     expect(transitionsPermises(p)).toContain('publier')
-    expect(raisonBlocage(p, 'publier')).toBe('Ajoutez une date de début pour publier.')
+    expect(raisonBlocage(p, 'publier')).toBe('Ajoutez une date de début des cours pour publier.')
   })
 
   it('avec starts_on, rien ne bloque', () => {

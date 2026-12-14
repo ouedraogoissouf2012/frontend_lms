@@ -5,7 +5,7 @@
         <div class="header-content">
           <h1 class="page-title">Sessions de formation</h1>
           <!-- #606 : à quoi sert l'écran, en une phrase prouvée par le back (les dates, le brouillon, les transitions). -->
-          <p class="page-subtitle">Créez une formation (son programme), puis ses périodes : chacune porte ses dates (inscriptions, début, fin, attestation) et avance de brouillon à publiée, puis close et archivée.</p>
+          <p class="page-subtitle">Créez une formation (son programme), puis ses périodes : chacune porte ses dates (inscriptions, début et fin des cours, attestation) et avance de brouillon à publiée, puis close et archivée.</p>
         </div>
         <button type="button" class="refresh-btn" :disabled="loading" @click="load()">
           Actualiser

@@ -69,6 +69,57 @@ export function controlerLaPeriodeCreee({ idCree, premiere }) {
   return defauts.join(' ; ') || null
 }
 
+// ── #785 (remarque n° 7) : la carte dit de quoi parlent ses dates, son état sans contradiction, ce que fait chaque
+// action ; « Période en cours » est un état ; Clôturer se confirme.
+
+/** Le début des cours posé par le parcours (DEBUT_DANS_L_ORDRE), tel que la carte doit le dire. */
+export const COURS_ATTENDU = 'Cours : à partir du 1er février 2027'
+export const ETAT_BROUILLON = 'Brouillon : pas encore publiée'
+export const CONSEQUENCE_CLOTURE = 'ne pourra plus qu\'être archivée'
+
+/** D2 : des dates libellées et lisibles ; aucune au format technique. */
+export function controlerLesDatesDeLaCarte(texte) {
+  const defauts = []
+  if (!texte.includes(COURS_ATTENDU)) defauts.push(`la carte ne dit pas « ${COURS_ATTENDU} »`)
+  const technique = /\d{4}-\d{2}-\d{2}/.exec(texte)
+  if (technique) defauts.push(`date au format technique sur la carte : « ${technique[0]} »`)
+  return defauts.join(' ; ') || null
+}
+
+/** D3 : un brouillon dit qu'il n'est pas publié, sans phase (elle vient des dates seules). */
+export function controlerLEtatDuBrouillon(texte) {
+  if (!texte.includes(ETAT_BROUILLON)) {
+    const ligne = texte.split('\n').find((l) => l.startsWith('Brouillon')) ?? ''
+    return `un brouillon dit « ${ligne || '—'} », pas « ${ETAT_BROUILLON} »`
+  }
+  return /Brouillon · /.test(texte) ? 'le brouillon dit encore une phase' : null
+}
+
+/** D5 : chaque action de la carte est lue avec sa phrase d'aide. */
+export function controlerLAideDesActions(lectures) {
+  if (lectures.length === 0) return 'aucune action sur la carte'
+  const sans = lectures.filter((l) => !l.aide).map((l) => `« ${l.bouton} »`)
+  return sans.length ? `sans phrase d’aide : ${sans.join(', ')}` : null
+}
+
+/** D4 : « Période en cours » est une pastille, pas dessinée comme un bouton de la carte. */
+export function controlerLaPastille({ texte, rayon, bordure, bordureDesBoutons }) {
+  if (texte !== 'Période en cours') return `pastille absente ou autre texte : « ${texte ?? ''} »`
+  const defauts = []
+  if (!(parseFloat(rayon) >= 999)) defauts.push(`bord arrondi ${rayon}, pas une pastille`)
+  if (bordure === bordureDesBoutons) defauts.push(`même bordure que les boutons (${bordure})`)
+  return defauts.join(' ; ') || null
+}
+
+/** D5 : Clôturer demande confirmation, dit sa conséquence ; « Garder la période » n'envoie rien. */
+export function controlerLaConfirmationDeCloture({ dialogue, appels }) {
+  if (dialogue === null) return `aucune confirmation : ${appels} POST /cloturer envoyé(s) au premier clic`
+  const defauts = []
+  if (!dialogue.includes(CONSEQUENCE_CLOTURE)) defauts.push(`la confirmation ne dit pas « ${CONSEQUENCE_CLOTURE} » : « ${dialogue.slice(0, 160)} »`)
+  if (appels > 0) defauts.push(`${appels} POST /cloturer malgré « Garder la période »`)
+  return defauts.join(' ; ') || null
+}
+
 /** Le résumé lisible du parcours. */
 export function resumeMarkdown(controles, captures, mesures) {
   const lignes = ['# #783, #784, #817 — créer une formation, puis une période', '', '| Contrôle | Verdict | Défaut |', '|---|---|---|']

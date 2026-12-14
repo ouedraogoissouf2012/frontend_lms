@@ -66,7 +66,7 @@ describe('#784 — chaque champ dit ce qu’il attend', () => {
     expect(aide(w, 'libelle')).toBe('Le nom de la période, par exemple « Année 2026-2027 ».')
     expect(w.find('label[for="tarif"]').text()).toBe('Tarif (FCFA)')
     expect(aide(w, 'tarif')).toBe(AIDE_TARIF)
-    expect(w.find('label[for="certificate_available_at"]').text()).toBe('Attestation disponible le')
+    expect(w.find('label[for="certificate_available_at"]').text()).toBe("Mise à disposition de l'attestation")
     expect(aide(w, 'certificate_available_at')).toBe(AIDE_ATTESTATION)
     expect(sectionPeriode(w).find('#periode-regle-dates').text()).toBe(REGLE_DES_DATES)
     w.unmount()
@@ -89,7 +89,7 @@ describe('#784 — R1 : des dates désordonnées ne partent pas, et c’est dit 
     await remplir(w, { ...BASE, enrollment_closes_at: '2027-01-31', starts_on: '2026-12-12' })
 
     const debut = w.find('#starts_on')
-    expect(w.find('#starts_on-erreur').text()).toBe('Le début ne peut pas précéder la clôture des inscriptions.')
+    expect(w.find('#starts_on-erreur').text()).toBe('Le début des cours ne peut pas précéder la clôture des inscriptions.')
     expect(debut.attributes('aria-invalid')).toBe('true')
     expect(debut.attributes('min')).toBe('2027-01-31')
     const creer = bouton(sectionPeriode(w), 'Créer la période')

@@ -195,6 +195,8 @@ describe('#658 — les gestes de la liste', () => {
   it('clôturer la période en cours retire le badge : le serveur a libéré la marque', async () => {
     const { periodes, transitionner } = useAdminTrainingSessions()
     periodes.value = [periode({ status: 'publiee', en_cours: true })]
+    // #785 (D5) : Clôturer se confirme ; la confirmation est acceptée ici.
+    confirmer.mockResolvedValue(true)
     repondre([200, { success: true, data: { id: 5, libelle: 'Session de janvier', status: 'cloturee', phase: 'a_venir' } }])
     await transitionner(periodes.value[0], 'cloturer')
     expect(periodes.value[0].en_cours).toBe(false)
