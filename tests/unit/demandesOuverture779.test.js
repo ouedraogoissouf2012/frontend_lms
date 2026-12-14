@@ -21,7 +21,13 @@ const list = vi.fn()
 const validate = vi.fn()
 const refuse = vi.fn()
 vi.mock('@/services/schoolRequests', () => ({
-  schoolRequestsService: { list: (...a) => list(...a), validate: (...a) => validate(...a), refuse: (...a) => refuse(...a) },
+  schoolRequestsService: {
+    list: (...a) => list(...a),
+    // #781 : la section « Demandes traitées » lit son statut ; elle reste vide ici.
+    traitees: async () => ({ success: true, data: [], meta: { current_page: 1, last_page: 1, total: 0 } }),
+    validate: (...a) => validate(...a),
+    refuse: (...a) => refuse(...a),
+  },
 }))
 
 import AdminSchoolRequests from '@/views/admin/AdminSchoolRequests.vue'
@@ -112,7 +118,9 @@ describe('#779 — une demande se lit d’un coup d’œil', () => {
     expect(w.text()).not.toMatch(/slug|souhait/i)
     expect(c.find(`label[for="${champ.attributes('id')}"]`).text()).toBe("Identifiant de l'école")
     expect(champ.element.value).toBe('ecole-1')
-    expect(c.find(`#${champ.attributes('aria-describedby')}`).text()).toContain('tiré du nom de l’école')
+    // #781 (R1) : le champ est décrit par son aide, puis sa règle et son erreur ; l'aide vient en premier.
+    const [aide] = champ.attributes('aria-describedby').split(' ')
+    expect(c.find(`#${aide}`).text()).toContain('tiré du nom de l’école')
     w.unmount()
   })
 

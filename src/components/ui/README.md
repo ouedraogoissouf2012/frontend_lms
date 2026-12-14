@@ -151,7 +151,8 @@ formulaire. Chaque formulaire suit donc ces quatre règles.
 - **R2. L'erreur d'un champ s'écrit sous ce champ** (`erreur`). Les erreurs du
   serveur se rangent avec `repartirErreurs` (`src/utils/erreursDuServeur.js`).
   Ce qui n'est d'aucun champ va dans l'alerte du conteneur de l'action : la
-  fenêtre, ou la zone `message` de `FormPage`. Jamais dans un bandeau de page.
+  fenêtre, la carte (#781), ou la zone `message` de `FormPage`. Jamais dans un
+  bandeau de page.
 - **R3. Le succès se dit là où le focus continue**, dans une région
   `role="status"` présente dès le montage. Le message nomme l'objet
   (« Demande de « X » refusée. ») et s'efface au geste suivant.
@@ -159,6 +160,12 @@ formulaire. Chaque formulaire suit donc ces quatre règles.
   qui s'affiche selon R2. Une règle se compte comme le serveur la comptera :
   `longueurCommeLeServeur` (`src/utils/texteCommeLeServeur.js`) élague comme
   `Str::trim` et compte en caractères comme `mb_strlen`.
+
+Écrans qui les suivent :
+- le refus d'une demande d'ouverture (#780) : le motif ;
+- la validation d'une demande (#781) : l'identifiant de l'école et l'alerte de
+  sa carte. L'encadré qui suit dit l'état réel de l'envoi du lien, dans une
+  région `role="status"` placée sous son titre, où va le focus.
 
 ---
 

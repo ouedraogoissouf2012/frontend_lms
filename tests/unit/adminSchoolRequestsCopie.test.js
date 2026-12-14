@@ -62,13 +62,42 @@ vi.mock('@/composables/useAdminSchoolRequests', async () => {
       peutRefuser: () => true,
       motifRetenue: ref('lien'),
       lienActivation: ref('https://lms.test/activation/jeton-unique'),
-      messageValidation: ref('École ouverte.'),
+      // #781 : l'encadré tire ses textes de la validation (sans courriel ici : le lien est la voie à suivre).
+      validation: ref({
+        id: 1,
+        ecole: 'Atelier',
+        adresse: null,
+        envoi: { etat: null, le: null },
+        demandeur: { nom: 'Awa', email: 'awa@test.com' },
+      }),
+      erreursValidation: ref({ id: null, slug: '', general: '' }),
+      suiviEpuise: ref(false),
+      alerteDuSuivi: ref(''),
+      actualiserLEnvoi: vi.fn(),
       load: vi.fn(),
       valider: vi.fn(),
       refuser: vi.fn(),
       effacerErreurRefus: vi.fn(),
       fermerLien: vi.fn()
     })
+  }
+})
+
+// #781 : la section « Demandes traitées » est feinte aussi : ce test ne lit rien du serveur.
+vi.mock('@/composables/useDemandesTraitees', async () => {
+  const { ref } = await import('vue')
+
+  return {
+    useDemandesTraitees: () => ({
+      statut: ref('validee'),
+      lignes: ref([]),
+      loading: ref(false),
+      error: ref(''),
+      page: ref(1),
+      lastPage: ref(1),
+      charger: vi.fn(),
+      choisir: vi.fn(),
+    }),
   }
 })
 
