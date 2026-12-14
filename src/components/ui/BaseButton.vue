@@ -62,7 +62,8 @@ const isDisabled = computed(() => props.disabled || props.loading)
   transition: background 0.2s, border-color 0.2s, opacity 0.2s, color 0.2s;
 }
 
-.base-btn:disabled {
+.base-btn:disabled,
+.base-btn[aria-disabled='true'] {
   opacity: 0.6;
   cursor: not-allowed;
 }
@@ -72,7 +73,7 @@ const isDisabled = computed(() => props.disabled || props.loading)
   color: var(--btn-primary-text);
 }
 
-.base-btn--primary:hover:not(:disabled) {
+.base-btn--primary:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--accent-primary-hover, #4338ca);
 }
 
@@ -82,7 +83,7 @@ const isDisabled = computed(() => props.disabled || props.loading)
   border-color: var(--border-primary, #e5e7eb);
 }
 
-.base-btn--secondary:hover:not(:disabled) {
+.base-btn--secondary:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--bg-tertiary, #e5e7eb);
 }
 
@@ -91,7 +92,7 @@ const isDisabled = computed(() => props.disabled || props.loading)
   color: var(--btn-primary-text);
 }
 
-.base-btn--danger:hover:not(:disabled) {
+.base-btn--danger:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--danger-hover, #b91c1c);
 }
 
@@ -100,7 +101,7 @@ const isDisabled = computed(() => props.disabled || props.loading)
   color: var(--text-secondary, #6b7280);
 }
 
-.base-btn--ghost:hover:not(:disabled) {
+.base-btn--ghost:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--bg-secondary, #f3f4f6);
   color: var(--text-primary, #111827);
 }
