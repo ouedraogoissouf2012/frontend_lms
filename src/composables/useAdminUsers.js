@@ -113,7 +113,7 @@ export function useAdminUsers() {
   const totalUsers = computed(() => allUsers.value.length)
   // #787 : le Total est le NOMBRE DE LIGNES de la liste, sans filtre, seulement quand sa dernière lecture est complète ;
   // sinon `null` (« — »), jamais un nombre partiel qui passerait pour le total.
-  const totalComptes = computed(() => (listeComplete.value ? allUsers.value.length : null))
+  const totalComptes = computed(() => (listeComplete.value ? allUsers.value.length - administration.value.length : null))
 
   // Filtrage et tri : fonction pure (utils/filtrerComptes), sur une COPIE de la liste mémoïsée.
   const filteredUsers = computed(() => filtrerComptes(allUsers.value, {
