@@ -14,7 +14,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AxiosError } from 'axios'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import api from '@/services/api'
 import { REASONS } from '@/services/refusalReasons'
@@ -44,9 +44,11 @@ const CREE = { success: true, data: {
 const SECOURS = 'https://lms.test/activation/jeton-de-secours'
 const SAISIE = { nom: 'Awa Fictive', courriel: 'awa@ecole.test', role: 'enseignant' }
 const champ = (w, nom) => w.find(`[data-champ="${nom}"]`)
+// #787 : un enseignant créé reçoit l'étape suivante, un lien du routeur (remplacé ici par sa doublure).
+const AVEC_LIEN = { global: { stubs: { RouterLink: RouterLinkStub } } }
 
 async function remplirEtCreer(valeurs = SAISIE) {
-  const w = mount(CompteCreation)
+  const w = mount(CompteCreation, AVEC_LIEN)
   for (const [nom, valeur] of Object.entries(valeurs)) await champ(w, nom).setValue(valeur)
   await w.find('form').trigger('submit')
   await flushPromises()
@@ -82,7 +84,7 @@ describe('#648 — les rôles offerts : strictement inférieurs à celui de l’
   })
 
   it('le sélecteur du formulaire offre ces rôles, avec leur nom affiché', () => {
-    const w = mount(CompteCreation)
+    const w = mount(CompteCreation, AVEC_LIEN)
     const options = champ(w, 'role').findAll('option').filter((o) => o.attributes('value'))
     expect(options.map((o) => [o.attributes('value'), o.text()])).toEqual([
       ['coordinateur', 'Coordinateur'], ['enseignant', 'Enseignant'], ['etudiant', 'Étudiant'],
@@ -106,7 +108,7 @@ describe('#648 — contrôle local, sans appel réseau', () => {
 
 describe('#788 — aucun mot de passe choisi pour autrui', () => {
   it('le formulaire n’a AUCUN champ de mot de passe, et son aide dit que le lien part par courriel', () => {
-    const w = mount(CompteCreation)
+    const w = mount(CompteCreation, AVEC_LIEN)
     expect(w.findAll('input[type="password"]')).toHaveLength(0)
     expect(w.findAll('[data-champ]').map((c) => c.attributes('data-champ'))).toEqual(['nom', 'courriel', 'role'])
     expect(w.text()).toContain('reçoit par courriel un lien')
@@ -197,7 +199,7 @@ describe('#648 — POST /users', () => {
       requetes.push(config.url)
       return new Promise((r) => { liberer = () => r({ status: 201, statusText: '', data: JSON.stringify(CREE), headers: { 'content-type': 'application/json' }, config }) })
     }
-    const w = mount(CompteCreation)
+    const w = mount(CompteCreation, AVEC_LIEN)
     for (const [nom, valeur] of Object.entries(SAISIE)) await champ(w, nom).setValue(valeur)
     await w.find('form').trigger('submit')
     await w.find('form').trigger('submit')
