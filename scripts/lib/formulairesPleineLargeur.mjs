@@ -30,6 +30,27 @@ export const TAILLE_FORMULAIRE = 'formulaire'
 /** Les feuilles globales, importées par src/main.js (les feuilles de paquets tiers ne bornent aucun formulaire). */
 export const FEUILLES_GLOBALES = Object.freeze(['src/style.css', 'src/assets/styles/themes.css', 'src/assets/styles/mobile-responsive.css'])
 
+/**
+ * Bornes VOULUES, une par une : chaque entrée excepte exactement une violation (fichier, règle, détail) — jamais un
+ * fichier entier, jamais une règle. Toute autre borne sur ces fichiers, ou la même ailleurs, reste une violation.
+ */
+const RAISON_843 = 'décision du user 14/12, #843 : les pages d’accès retrouvent leur interface d’avant #801, une carte blanche (max-w-md) centrée sur un dégradé'
+export const EXCEPTIONS_DECISION_USER_843 = Object.freeze(
+  ['src/views/ActivateAccount.vue', 'src/views/ForgotPassword.vue', 'src/views/Login.vue', 'src/views/SchoolRequest.vue']
+    .map((fichier) => Object.freeze({ fichier, regle: 'classe', detail: '<div> (conteneur) porte « max-w-md »', raison: RAISON_843 })),
+)
+
+/**
+ * Sépare les violations exceptées (égalité exacte du fichier, de la règle et du détail) des autres.
+ * @param {{ fichier: string, regle: string, detail: string }[]} violations
+ * @param {readonly { fichier: string, regle: string, detail: string }[]} exceptions
+ * @returns {{ restantes: object[], exceptees: object[] }}
+ */
+export function appliquerLesExceptions(violations, exceptions = EXCEPTIONS_DECISION_USER_843) {
+  const excepte = (v) => exceptions.some((e) => e.fichier === v.fichier && e.regle === v.regle && e.detail === v.detail)
+  return { restantes: violations.filter((v) => !excepte(v)), exceptees: violations.filter(excepte) }
+}
+
 const ELEMENT = 1
 const ATTRIBUT = 6
 const DIRECTIVE = 7
