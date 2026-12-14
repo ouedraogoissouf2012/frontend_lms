@@ -39,6 +39,8 @@
         :joining-visio="joiningVisio"
         :recording-action-loading="recordingActionLoading"
         :recording-polling="recordingPolling"
+        :demarrage-en-cours="demarrageEnCours"
+        :erreur-de-demarrage="erreurDeDemarrage"
         @start="startVisio"
         @join="joinVisio"
         @start-recording="startRecording"
@@ -112,7 +114,7 @@ const {
   loading, error, canRetry, seance, visio, participants, roomActive, joiningVisio,
   recordingActionLoading, recordingPolling,
   isTeacher, isStudent, canManageRecording, recordingProviderEnabled,
-  loadSeanceDetails, startVisio, joinVisio, startRecording, stopRecording, hideSeance,
+  demarrageEnCours, erreurDeDemarrage, loadSeanceDetails, startVisio, joinVisio, startRecording, stopRecording, hideSeance,
 } = useSeanceDetails()
 </script>
 

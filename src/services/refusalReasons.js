@@ -67,6 +67,8 @@ export const REASONS = Object.freeze({
   // La séance est passée (fin + 30 min, SeanceVisioEnricher::buildVisioWindow) : 409, verrouillée. Reçu au démarrage
   // et à l'entrée d'une visio, et à la modification de la séance (lms_backend#1121).
   seance_past: motif('seancePassee'),
+  // lms_backend#1888 (#814) : 409 de start-visio, les présences de la visio sont arrêtées ; elle ne se rouvre plus.
+  visio_consignee: motif('visioConsignee'),
   // Back #1103 : la classe d'une leçon hors des classes de sa matière (422).
   classe_hors_matiere: motif('lessonClasseHorsMatiere'),
   // lms_backend#1167 : le contenu d'une leçon (créer, modifier, publier, supprimer, chapitres, quiz) est réservé à

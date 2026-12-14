@@ -37,23 +37,17 @@
         Séance programmée: {{ formatTime(seance.programmation.heure_debut) }} - {{ formatTime(seance.programmation.heure_fin) }}
       </div>
 
-      <!-- Séance passée : le bouton n'est plus proposé, l'écran dit pourquoi (même fenêtre que le serveur). -->
-      <p v-if="seance.visio_enabled && !seance.visio_active && visioPassee" class="text-sm text-gray-600">
-        {{ VISIO_SEANCE_PASSEE }}
-      </p>
-      <!-- Bouton Démarrer : actif pour l'enseignant jusqu'à la fin de la fenêtre (fin + 30 min) -->
-      <button
-        v-else-if="seance.visio_enabled && !seance.visio_active"
-        @click="demarrerVisio"
-        :disabled="loading"
-        class="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors duration-200"
-      >
-        <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
-        {{ loading ? 'Démarrage...' : 'Démarrer la visio' }}
-      </button>
+      <!-- #814 : démarrer, reprendre une visio terminée, ou dire pourquoi pas (séance passée, présences arrêtées),
+           jusqu'à la fin de la fenêtre (fin + 30 min) ; le refus du serveur sous le bouton. -->
+      <DemarrerLaVisio
+        v-if="seance.visio_enabled && !seance.visio_active"
+        :seance="seance"
+        :maintenant="currentTime"
+        :en-cours="loading"
+        :erreur="erreurDeDemarrage"
+        classe-bouton="inline-flex items-center px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors duration-200"
+        @demarrer="demarrerVisio"
+      />
 
       <!-- Bouton Terminer pour tous (visible quand visio active) -->
       <button
@@ -144,7 +138,8 @@ import { auth } from '@/services/api'
 import { cleanupExpiredVisioParticipations } from '@/utils/visioParticipationCleanup'
 import ParticipantsModal from './ParticipantsModal.vue'
 import { VISIO_CONFIG } from '@/constants/visio'
-import { formatVisioTime, isInTimeWindow, timeWindowMessage, visioPassee, VISIO_SEANCE_PASSEE } from '@/utils/visioTimeWindow'
+import { formatVisioTime, isInTimeWindow, timeWindowMessage } from '@/utils/visioTimeWindow'
+import DemarrerLaVisio from './DemarrerLaVisio.vue'
 import { useVisioActions } from '@/composables/useVisioActions'
 import { hasRole, isStudent as roleIsStudent, isTeacher as roleIsTeacher, ROLES } from '@/constants/roles'
 
@@ -154,7 +149,8 @@ cleanupExpiredVisioParticipations()
 export default {
   name: 'VisioManager',
   components: {
-    ParticipantsModal
+    ParticipantsModal,
+    DemarrerLaVisio
   },
   props: {
     seance: {
@@ -204,11 +200,7 @@ export default {
     },
     timeWindowMessage() {
       return timeWindowMessage(this.seance, this.currentTime)
-    },
-    visioPassee() {
-      return visioPassee(this.seance, this.currentTime)
-    },
-    VISIO_SEANCE_PASSEE: () => VISIO_SEANCE_PASSEE
+    }
   },
   mounted() {
     // Rafraîchir l'heure actuelle toutes les 30 secondes

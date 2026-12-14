@@ -42,6 +42,9 @@ export function useSeanceDetails() {
   })
   const roomActive = ref(false) // Géré par le LMS (statut room)
   const joiningVisio = ref(false)
+  // #814 : le démarrage en vol (un 2ᵉ clic n'en relance pas un), et son refus, lu sous le bouton (R2).
+  const demarrageEnCours = ref(false)
+  const erreurDeDemarrage = ref(null)
   const { joinTrackedVisio } = useTrackedVisioJoin('Utilisateur')
 
   const seanceId = computed(() => parseInt(route.params.id))
@@ -118,11 +121,14 @@ export function useSeanceDetails() {
   }
 
   async function startVisio() {
+    if (demarrageEnCours.value) return
     if (!user.value) {
       notifyVisioWarning('Vous devez être connecté.')
       return
     }
 
+    demarrageEnCours.value = true
+    erreurDeDemarrage.value = null
     try {
       console.log('🎥 Démarrage visio par enseignant...')
 
@@ -132,7 +138,7 @@ export function useSeanceDetails() {
       console.log('fa-check-circle Visio démarrée:', result)
 
       if (!result.success) {
-        notifyVisioError(null, messageForReason(result?.reason) ?? 'Impossible de démarrer la visioconférence')
+        erreurDeDemarrage.value = messageForReason(result?.reason) ?? 'Impossible de démarrer la visioconférence'
         return
       }
 
@@ -151,7 +157,9 @@ export function useSeanceDetails() {
       notifyVisioSuccess('Visioconférence démarrée. Les étudiants peuvent maintenant rejoindre.')
     } catch (err) {
       console.error('Erreur démarrage visio:', err)
-      notifyVisioError(err, 'Erreur lors du démarrage de la visioconférence')
+      erreurDeDemarrage.value = displayMessage(err, 'Erreur lors du démarrage de la visioconférence')
+    } finally {
+      demarrageEnCours.value = false
     }
   }
 
@@ -236,7 +244,7 @@ export function useSeanceDetails() {
   })
 
   return {
-    loading, error, canRetry, seance, visio, participants, roomActive, joiningVisio,
+    loading, error, canRetry, seance, visio, participants, roomActive, joiningVisio, demarrageEnCours, erreurDeDemarrage,
     recordingActionLoading, recordingPolling,
     seanceId, user, isTeacher, isStudent, canManageRecording, recordingProviderEnabled,
     loadSeanceDetails, startVisio, joinVisio,

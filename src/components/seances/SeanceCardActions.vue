@@ -28,17 +28,11 @@
           </div>
         </div>
         <div v-if="isEnseignant" class="action-buttons">
-          <!-- Fenêtre de démarrage passée (fin + 30 min, la règle du serveur) : l'écran dit pourquoi. -->
-          <p v-if="visioPassee(seance)" class="action-subtitle">{{ VISIO_SEANCE_PASSEE }}</p>
-          <button
-            v-else
-            @click="$emit('start', seance)"
-            :disabled="actionLoading === seance.id"
-            class="btn-action btn-primary"
-          >
-            <i class="fa fa-play btn-icon"></i>
-            {{ actionLoading === seance.id ? 'Démarrage...' : 'Démarrer maintenant' }}
-          </button>
+          <!-- #814 : démarrer, ou dire pourquoi pas (séance passée) ; le refus du serveur sous le bouton. -->
+          <DemarrerLaVisio
+            :seance="seance" :en-cours="actionLoading === seance.id" :erreur="erreurDeDemarrage"
+            libelle-demarrer="Démarrer maintenant" @demarrer="$emit('start', seance)"
+          />
           <button
             @click="$emit('deactivate', seance)"
             :disabled="actionLoading === seance.id"
@@ -98,6 +92,11 @@
           {{ seance.visio.participants_count || 0 }} participant(s) ont rejoint
         </p>
       </div>
+      <!-- #814 : une visio terminée se REPREND tant que ses présences ne sont pas arrêtées (lms_backend#1888). -->
+      <DemarrerLaVisio
+        v-if="isEnseignant" class="action-reprendre" taire-la-seance-passee :seance="seance" :en-cours="actionLoading === seance.id"
+        :erreur="erreurDeDemarrage" @demarrer="$emit('start', seance)"
+      />
     </div>
   </div>
 </template>
@@ -112,12 +111,14 @@ defineProps({
   seance: { type: Object, required: true },
   isEnseignant: { type: Boolean, default: false },
   // id de la séance dont une action est en cours (ou null)
-  actionLoading: { type: [Number, String, null], default: null }
+  actionLoading: { type: [Number, String, null], default: null },
+  // #814 : le refus du dernier démarrage de CETTE séance, affiché sous son bouton (R2).
+  erreurDeDemarrage: { type: String, default: null }
 })
 
 defineEmits(['activate', 'start', 'deactivate', 'join', 'end'])
 
-import { visioPassee, VISIO_SEANCE_PASSEE } from '@/utils/visioTimeWindow'
+import DemarrerLaVisio from '@/components/visio/DemarrerLaVisio.vue'
 
 // #23 : l'heure délègue au formatter centralisé (repli 'N/A' identique).
 import { formatTime as fmtTime } from '@/utils/formatters'
@@ -129,6 +130,11 @@ function formatTime(dateTimeStr) {
 
 <style scoped lang="scss">
 @use '../../assets/styles/seance-card-buttons';
+
+/* #814 : la reprise à droite de « terminée », dessous sur un écran étroit. */
+.action-reprendre {
+  margin-left: auto;
+}
 
 /* Seance Actions */
 .seance-actions {
@@ -180,6 +186,7 @@ function formatTime(dateTimeStr) {
 
 .action-finished {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
   background: var(--bg-secondary);
