@@ -2,7 +2,7 @@
   <div class="users-table-wrapper">
     <!-- #787 : au téléphone, une carte par compte (mobile/_table-en-cartes.css), l'en-tête gardé en barre de tri ; les
          rôles explicites gardent la sémantique de tableau, `data-libelle` porte le texte de l'en-tête de la colonne. -->
-    <table class="users-table table-en-cartes table-en-cartes--tri" role="table">
+    <table class="users-table" role="table">
       <thead role="rowgroup">
         <tr role="row">
           <th @click="$emit('sort', 'name')" class="sortable" role="columnheader">
