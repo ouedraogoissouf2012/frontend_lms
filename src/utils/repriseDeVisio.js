@@ -49,7 +49,6 @@ function fenetreFermee(seance, now) {
 export function actionVisio(seance, now = new Date()) {
   const statut = lire(seance, 'status')
   if (!lire(seance, 'enabled') || statut === 'active' || lire(seance, 'active') === true) return ACTIONS_VISIO.AUCUNE
-  if (presencesArretees(seance)) return ACTIONS_VISIO.ARRETEES
   if (fenetreFermee(seance, now)) return ACTIONS_VISIO.PASSEE
   return statut === 'terminee' ? ACTIONS_VISIO.REPRENDRE : ACTIONS_VISIO.DEMARRER
 }
