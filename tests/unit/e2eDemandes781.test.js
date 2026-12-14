@@ -8,9 +8,10 @@
  */
 import { describe, it, expect } from 'vitest'
 import {
-  DEMANDES, ETATS, IDENTIFIANT_HORS_REGLE, MOTIF_VALIDE, REGLE_IDENTIFIANT_AFFICHEE,
+  DEFAUT_IDENTIFIANT_AFFICHE, DEMANDES, ETATS, IDENTIFIANT_HORS_REGLE, MOTIF_VALIDE, REGLE_IDENTIFIANT_AFFICHEE,
   controlerLEncadre, controlerLIdentifiantBloque, controlerUneTraitee,
 } from '../../e2e/demandes.mjs'
+import { defautDeLIdentifiant } from '../../src/utils/identifiantEcole.js'
 
 const B = DEMANDES.B
 const ENCADRE_JUSTE = Object.freeze({
@@ -52,19 +53,23 @@ describe('#781 (D5) — un identifiant hors règle ne part pas', () => {
     expect(IDENTIFIANT_HORS_REGLE).toMatch(/ /)
   })
 
-  it('juste : le clic a atteint « Valider », inactif, aucune validation envoyée, la règle affichée', () => {
-    expect(controlerLIdentifiantBloque({ atteint: true, inactif: true, appels: 0, regle: true })).toBe(null)
+  it('le défaut cherché à l’écran est celui que l’application dit de cet identifiant', () => {
+    expect(defautDeLIdentifiant(IDENTIFIANT_HORS_REGLE)).toContain(DEFAUT_IDENTIFIANT_AFFICHE)
+  })
+
+  it('juste : le clic a atteint « Valider », inactif, aucune validation envoyée, la règle et le défaut affichés', () => {
+    expect(controlerLIdentifiantBloque({ atteint: true, inactif: true, appels: 0, regle: true, defaut: true })).toBe(null)
   })
 
   it('un clic qui n’atteint pas « Valider » ne prouve rien : défaut, même sans appel', () => {
     // Avant : le voile de la fenêtre de refus, encore en fondu, prenait le clic forcé ; « 0 appel » ne disait rien.
-    expect(controlerLIdentifiantBloque({ atteint: false, inactif: true, appels: 0, regle: true }))
+    expect(controlerLIdentifiantBloque({ atteint: false, inactif: true, appels: 0, regle: true, defaut: true }))
       .toBe('le clic n’a pas atteint « Valider » : rien n’est prouvé')
   })
 
   it('chaque manque est dit', () => {
-    expect(controlerLIdentifiantBloque({ atteint: true, inactif: false, appels: 1, regle: false }))
-      .toBe(`« Valider » reste actif ; 1 validation(s) envoyée(s) au serveur ; aucune règle sous l'identifiant (« ${REGLE_IDENTIFIANT_AFFICHEE} »)`)
+    expect(controlerLIdentifiantBloque({ atteint: true, inactif: false, appels: 1, regle: false, defaut: false }))
+      .toBe(`« Valider » reste actif ; 1 validation(s) envoyée(s) au serveur ; aucune règle sous l'identifiant (« ${REGLE_IDENTIFIANT_AFFICHEE} ») ; le défaut n'est pas dit (« ${DEFAUT_IDENTIFIANT_AFFICHE} »)`)
   })
 })
 

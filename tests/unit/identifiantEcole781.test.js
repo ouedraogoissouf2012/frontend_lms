@@ -146,11 +146,49 @@ describe('#781 — la carte : l’identifiant dit sa règle, et ses erreurs s’
     const valider = bouton(carte(w, 1), 'Valider')
 
     expect(valider.attributes('aria-disabled')).toBe('true')
-    expect(valider.attributes('aria-describedby')).toBe(`${champ.attributes('id')}-regle`)
+    // (b) de la supervision : le bouton renvoie au défaut précis, puis à la règle.
+    expect(valider.attributes('aria-describedby')).toBe(`${champ.attributes('id')}-erreur ${champ.attributes('id')}-regle`)
     await valider.trigger('click')
     await flushPromises()
     expect(validate).not.toHaveBeenCalled()
     expect(bouton(carte(w, 2), 'Valider').attributes('aria-disabled')).toBe('false')
+    w.unmount()
+  })
+
+  // (b) de la supervision : un « Valider » inactif sans raison visible est l'ambiguïté refusée. Le défaut PRÉCIS
+  // s'écrit sous le champ dès que la saisie est non vide et hors règle, sans attendre un clic.
+  it('hors règle, le défaut précis s’écrit sous le champ en direct, et s’efface quand la saisie redevient juste', async () => {
+    const w = await monter()
+    const champ = carte(w, 1).find('input')
+    const erreur = () => carte(w, 1).find(`#${champ.attributes('id')}-erreur`)
+
+    await champ.setValue('Institut Horizon')
+    expect(erreur().text()).toBe(TROP_DE_SIGNES)
+    expect(champ.attributes('aria-invalid')).toBe('true')
+
+    await champ.setValue('x'.repeat(51))
+    expect(erreur().text()).toBe(TROP_LONG)
+
+    await champ.setValue('institut-horizon')
+    expect(erreur().text()).toBe('')
+    expect(champ.attributes('aria-invalid')).toBe('false')
+
+    await champ.setValue('')
+    expect(erreur().text()).toBe('')
+    expect(validate).not.toHaveBeenCalled()
+    expect(carte(w, 2).find('input').attributes('aria-invalid')).toBe('false')
+    w.unmount()
+  })
+
+  it('le défaut de la saisie en cours passe avant une erreur du serveur devenue ancienne', async () => {
+    validate.mockRejectedValue(rejet422({ slug: [PRIS] }))
+    const w = await monter()
+    await bouton(carte(w, 1), 'Valider').trigger('click')
+    await flushPromises()
+    const champ = carte(w, 1).find('input')
+    await champ.setValue('Pris Ailleurs')
+
+    expect(carte(w, 1).find(`#${champ.attributes('id')}-erreur`).text()).toBe(TROP_DE_SIGNES)
     w.unmount()
   })
 
