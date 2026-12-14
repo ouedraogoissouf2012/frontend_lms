@@ -9,6 +9,7 @@
 import { mount, flushPromises } from '@vue/test-utils'
 import { defineComponent } from 'vue'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { exempleMesure } from '../fixtures/klassci/formesMesurees'
 
 const auth = { peutInscrireLocalement: true }
 const impl = {}
@@ -39,11 +40,13 @@ async function setup() {
 }
 
 const ADMIN = { id: 1, name: 'Ada Admin', email: 'ada@e.com', role: 'admin' }
+// Une classe de `GET /classes` à la forme MESURÉE (formes-mesurees.json) ; seules les valeurs utiles sont posées.
+const CLASSE_6E_A = { ...exempleMesure('GET /classes', '$.data[]'), id: 1, name: '6e A', places_occupees: 1 }
 
 beforeEach(() => {
   auth.peutInscrireLocalement = true
   listComptesLocaux.mockReset()
-  impl.getClasses = () => Promise.resolve([{ id: 1, name: '6e A', places_occupees: 1 }])
+  impl.getClasses = () => Promise.resolve([CLASSE_6E_A])
   impl.roster = () => Promise.resolve([{ id: 100, name: 'Aline Inscrite', email: 'aline@e.com' }])
   impl.enseignants = () => Promise.resolve([{ id: 10, nom: 'Zoé Prof', email: 'zoe@e.com' }])
   impl.administration = () => Promise.resolve({ items: [ADMIN], counts: null })
