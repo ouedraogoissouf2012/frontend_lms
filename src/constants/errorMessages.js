@@ -147,7 +147,7 @@ export const ERROR_MESSAGES = Object.freeze({
   periodeTransitionInterdite: "Cette action n'est pas possible dans l'état actuel de la période.",
   // #658 (lms_backend#1651).
   periodeNonModifiable: 'Une période close, annulée ou archivée ne se modifie plus.',
-  periodePublieeSansDebut: 'Une période publiée garde sa date de début.',
+  periodePublieeSansDebut: 'Une période publiée garde sa date de début des cours.',
   periodeNonSupprimable: 'Seul un brouillon sans classe rattachée se supprime ; une période publiée s’annule.',
   periodeNonPubliee: 'Seule une période publiée peut devenir la période en cours.',
   evaluationTentativeNonDemarree: "Aucune tentative n'est en cours pour cette évaluation : démarrez-la avant de la rendre.",

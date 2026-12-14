@@ -21,13 +21,13 @@ import { descriptionStatut } from '@/composables/useAdminTrainingSessions'
 import { transitionsPermises, LIBELLES_TRANSITION } from '@/constants/trainingSessionTransitions'
 
 const CYCLE = Object.freeze({
-  brouillon: 'En préparation. Elle peut être publiée (une date de début est exigée) ou annulée.',
+  brouillon: 'En préparation. Elle peut être publiée (une date de début des cours est exigée) ou annulée.',
   publiee: 'Elle peut être clôturée ou annulée.',
   cloturee: 'Close. Elle ne peut plus qu’être archivée.',
   annulee: 'Annulée : cela ne se défait pas, et aucune inscription n’est retirée. Elle ne peut plus qu’être archivée.',
   archivee: 'Archivée : plus aucune action n’est possible.',
 })
-const PHRASE = 'Créez une formation (son programme), puis ses périodes : chacune porte ses dates (inscriptions, début, fin, attestation) et avance de brouillon à publiée, puis close et archivée.'
+const PHRASE = 'Créez une formation (son programme), puis ses périodes : chacune porte ses dates (inscriptions, début et fin des cours, attestation) et avance de brouillon à publiée, puis close et archivée.'
 
 const periode = (status, extra = {}) => ({
   id: 4, libelle: 'Promo fictive', status, phase: 'a_venir', program_id: 1, starts_on: '2026-11-02', ends_on: null, ...extra,

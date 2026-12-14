@@ -28,7 +28,7 @@ const STATUTS = {
  * (lms_backend#1208). `purgee` n'a aucun texte : aucune route n'y mène.
  */
 const DESCRIPTIONS_STATUT = Object.freeze({
-  brouillon: 'En préparation. Elle peut être publiée (une date de début est exigée) ou annulée.',
+  brouillon: 'En préparation. Elle peut être publiée (une date de début des cours est exigée) ou annulée.',
   publiee: 'Elle peut être clôturée ou annulée.',
   cloturee: 'Close. Elle ne peut plus qu’être archivée.',
   annulee: 'Annulée : cela ne se défait pas, et aucune inscription n’est retirée. Elle ne peut plus qu’être archivée.',

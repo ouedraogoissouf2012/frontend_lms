@@ -13,6 +13,9 @@ vi.mock('@/services/trainingSessions', () => ({ trainingSessionsService: { modif
 import PeriodeCreation from '@/components/admin/sessions/PeriodeCreation.vue'
 import PeriodeModification from '@/components/admin/PeriodeModification.vue'
 import { DATES_DE_PERIODE, REGLE_DES_DATES, defautsDesDates } from '@/utils/ordreDesDates'
+import { descriptionStatut } from '@/composables/useAdminTrainingSessions'
+import { ERROR_MESSAGES } from '@/constants/errorMessages'
+import { AIDES_TRANSITION, raisonBlocage } from '@/constants/trainingSessionTransitions'
 
 const LIBELLES = [
   ['enrollment_opens_at', 'Ouverture des inscriptions'],
@@ -38,6 +41,20 @@ describe('#785 — la source unique des libellés', () => {
     [{ ends_on: '2027-06-30', certificate_available_at: '2027-06-01' }, 'certificate_available_at', 'L\'attestation ne peut pas précéder la fin des cours.'],
   ])('le défaut sous le champ nomme les dates : %o', (valeurs, cle, attendu) => {
     expect(defautsDesDates(valeurs)[cle]).toBe(attendu)
+  })
+})
+
+describe('#785 — aucun autre texte de l’écran ne dit « début » ou « fin » sans dire de quoi', () => {
+  // Relevé sur les captures de l'APRÈS (49315660383) : la description du brouillon disait encore « une date de début ».
+  const NU = /\b(début|fin)\b(?! des cours)/i
+  it.each([
+    ['la description du brouillon', () => descriptionStatut('brouillon')],
+    ['le refus d’une période publiée sans début', () => ERROR_MESSAGES.periodePublieeSansDebut],
+    ['l’aide de Publier', () => AIDES_TRANSITION.publier],
+    ['la raison de Publier désactivé', () => raisonBlocage({ status: 'brouillon', starts_on: null }, 'publier')],
+  ])('%s', (_, texte) => {
+    expect(texte()).toBeTruthy()
+    expect(texte()).not.toMatch(NU)
   })
 })
 
