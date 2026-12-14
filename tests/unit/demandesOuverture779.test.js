@@ -118,7 +118,9 @@ describe('#779 — une demande se lit d’un coup d’œil', () => {
     expect(w.text()).not.toMatch(/slug|souhait/i)
     expect(c.find(`label[for="${champ.attributes('id')}"]`).text()).toBe("Identifiant de l'école")
     expect(champ.element.value).toBe('ecole-1')
-    expect(c.find(`#${champ.attributes('aria-describedby')}`).text()).toContain('tiré du nom de l’école')
+    // #781 (R1) : le champ est décrit par son aide, puis sa règle et son erreur ; l'aide vient en premier.
+    const [aide] = champ.attributes('aria-describedby').split(' ')
+    expect(c.find(`#${aide}`).text()).toContain('tiré du nom de l’école')
     w.unmount()
   })
 
