@@ -21,7 +21,13 @@
         </tr>
       </thead>
       <tbody>
-        <tr v-for="user in users" :key="user._uid" @click="$emit('select', user)" class="user-row">
+        <tr
+          v-for="user in users"
+          :key="user._uid"
+          class="user-row"
+          :class="{ 'ligne-en-evidence': enEvidence(user) }"
+          @click="$emit('select', user)"
+        >
           <td>
             <div class="user-name-cell">
               <div class="user-avatar" :class="'avatar-' + user.role">
@@ -95,14 +101,18 @@ const statutDActivation = (user) => {
 
 const currentPage = defineModel('currentPage', { type: Number, default: 1 })
 
-defineProps({
+const props = defineProps({
   users: { type: Array, default: () => [] },
+  // #787 : le courriel du compte que la page vient de créer (en minuscules), ou '' ; sa ligne est mise en évidence.
+  courrielEnEvidence: { type: String, default: '' },
   sortField: { type: String, default: 'name' },
   sortAsc: { type: Boolean, default: true },
   totalPages: { type: Number, default: 1 },
   filteredCount: { type: Number, default: 0 },
 })
 defineEmits(['sort', 'select'])
+
+const enEvidence = (user) => props.courrielEnEvidence !== '' && String(user.email ?? '').toLowerCase() === props.courrielEnEvidence
 </script>
 
 <style scoped lang="scss">
@@ -164,6 +174,13 @@ defineEmits(['sort', 'select'])
 
 .user-row:hover {
   background: var(--hover-bg);
+}
+
+/* #787 : le compte que la page vient de créer. */
+.user-row.ligne-en-evidence {
+  background: var(--bg-hover);
+  outline: 3px solid var(--primary-color);
+  outline-offset: -3px;
 }
 
 .user-name-cell {

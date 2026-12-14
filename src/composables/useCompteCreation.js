@@ -38,6 +38,8 @@ export function useCompteCreation({ roles, onCree, onIncertain }) {
   // Le lien de secours, quand aucun courriel ne part : l'admin le transmet lui-même (#788).
   const lienDeSecours = ref('')
   const occupe = ref(false)
+  // #787 : le rôle du dernier compte créé, pour proposer l'étape suivante ; vidé à chaque envoi.
+  const roleCree = ref('')
 
   const effacer = (cible) => { for (const c of CHAMPS_COMPTE) cible[c] = '' }
 
@@ -61,9 +63,11 @@ export function useCompteCreation({ roles, onCree, onIncertain }) {
         ? 'Aucun courriel ne part : transmettez-lui le lien d\'activation ci-dessous.'
         : 'Aucun courriel ne part : un administrateur peut lui transmettre son lien d\'activation.'
     // #656 (a) : un élève qu'aucune classe n'inscrit figure dans la liste dès sa création, sans classe.
+    // #787 : la page met le compte en évidence dans sa liste ; l'annonce le dit, là où le focus continue (R3).
+    const evidence = 'Il est mis en évidence dans la liste.'
     return valeurs.role === ROLES.ETUDIANT
-      ? `${base} ${lien} Il figure dès maintenant dans la liste, sans classe, jusqu'à son inscription (code d'inscription ou import).`
-      : `${base} ${lien}`
+      ? `${base} ${lien} Il figure dès maintenant dans la liste, sans classe, jusqu'à son inscription (code d'inscription ou import). ${evidence}`
+      : `${base} ${lien} ${evidence}`
   }
 
   async function creer() {
@@ -72,6 +76,7 @@ export function useCompteCreation({ roles, onCree, onIncertain }) {
     erreur.value = ''
     annonce.value = ''
     lienDeSecours.value = ''
+    roleCree.value = ''
     const valeurs = controler()
     if (!valeurs) return false
     occupe.value = true
@@ -81,6 +86,7 @@ export function useCompteCreation({ roles, onCree, onIncertain }) {
       if (!compte || typeof compte !== 'object') throw Object.assign(new Error('réponse illisible'), { userMessage: ERROR_MESSAGES.unknown })
       annonce.value = annoncer(valeurs, compte)
       lienDeSecours.value = !compte.activation_envoyee_a && typeof compte.activation_url === 'string' ? compte.activation_url : ''
+      roleCree.value = valeurs.role
       effacer(saisie)
       onCree(compte)
       return true
@@ -95,5 +101,5 @@ export function useCompteCreation({ roles, onCree, onIncertain }) {
     }
   }
 
-  return { saisie, erreurs, erreur, annonce, lienDeSecours, occupe, creer }
+  return { saisie, erreurs, erreur, annonce, lienDeSecours, occupe, roleCree, creer }
 }

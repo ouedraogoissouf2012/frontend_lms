@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { DONNEES_COMPTE, ETIQUETTES, ETAPES_COMPTE, cheminDuLien, cheminRelecture, jugerCreation, jugerConnexion } from '../../e2e/parcours-creation-compte.mjs'
+import { DONNEES_COMPTE, ETIQUETTES, OUVRIR, ETAPES_COMPTE, cheminDuLien, cheminRelecture, jugerCreation, jugerConnexion } from '../../e2e/parcours-creation-compte.mjs'
 
 const vue = readFileSync(resolve(process.cwd(), 'src/components/admin/CompteCreation.vue'), 'utf8')
 const registre = readFileSync(resolve(process.cwd(), 'e2e/parcours-fonctionnels.mjs'), 'utf8')
@@ -20,6 +20,10 @@ const LIEN = 'https://front.configure.test/activation/jeton-e2e'
 describe('#648 — l’outil parle la langue de l’écran', () => {
   it('chaque libellé recopié par l’outil est celui du composant', () => {
     for (const texte of Object.values(ETIQUETTES)) expect(vue).toContain(`'${texte}'`)
+  })
+
+  it('#787 : le bouton qui ouvre le formulaire est celui de la page', () => {
+    expect(readFileSync(resolve(process.cwd(), 'src/views/admin/AdminUsers.vue'), 'utf8')).toContain(`'${OUVRIR}'`)
   })
 
   it('#788 : l’outil ne saisit AUCUN mot de passe à la création', () => {

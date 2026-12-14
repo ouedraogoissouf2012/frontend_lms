@@ -34,8 +34,10 @@ export const ECRANS = Object.freeze([
   { id: 'enseignant-evaluation', compte: 'enseignant', chemin: '/teacher/evaluations', ouvrir: [{ bouton: 'Créer une évaluation' }], modale: true },
   { id: 'enseignant-forum', compte: 'enseignant', chemin: '/forum', ouvrir: [{ bouton: 'Nouvelle discussion' }], modale: true },
   { id: 'enseignant-corrections', compte: 'enseignant', chemin: '/teacher/evaluations/:id/corrections', nonTeste: 'la notation ne paraît qu’après le choix d’une copie remise ; le jeu n’en remet aucune' },
-  { id: 'admin-comptes', compte: 'admin', chemin: '/admin/users' },
-  { id: 'admin-matieres', compte: 'admin', chemin: '/admin/matieres' },
+  // #787 : le formulaire s'ouvre en panneau, derrière « Nouvel utilisateur ».
+  { id: 'admin-comptes', compte: 'admin', chemin: '/admin/users', ouvrir: [{ bouton: 'Nouvel utilisateur' }] },
+  // #786 : le formulaire s'ouvre en panneau, derrière « Nouvelle matière ».
+  { id: 'admin-matieres', compte: 'admin', chemin: '/admin/matieres', ouvrir: [{ bouton: 'Nouvelle matière' }] },
   { id: 'admin-reglages', compte: 'admin', chemin: '/admin/settings' },
   { id: 'admin-mot-de-passe', compte: 'admin', chemin: '/admin/settings', ouvrir: [{ bouton: 'Ouvrir le formulaire de changement de mot de passe' }], modale: true },
   { id: 'admin-periodes', compte: 'admin', chemin: '/admin/training-sessions' },
