@@ -19,6 +19,9 @@ export const VISIO_ERROR_MESSAGES = Object.freeze({
   seancePassee: 'Cette séance est passée : elle est verrouillée (ni modification, ni visio).',
   // `visio_consignee` (lms_backend#1888) : le texte du serveur, qui dit quoi faire.
   visioConsignee: 'Les présences de cette séance sont déjà arrêtées. Créez une nouvelle séance pour reprendre le cours.',
+  // #816 : un retour après coupure (`participation_closed`) qui ne tient pas, ou qui échoue sans motif : la salle se
+  // ferme en le disant. Rejoindre de nouveau ouvre une nouvelle session de présence.
+  presenceNonRetablie: "Votre présence n'a pas pu être rétablie dans le cours. Rejoignez de nouveau la visioconférence.",
   visioTeacherNotOwner: "Vous n'êtes pas l'enseignant de cette séance : vous ne pouvez pas en rejoindre la visioconférence.",
   visioRoleRefused: 'Votre rôle ne permet pas de rejoindre cette visioconférence.',
   // tenant_not_resolved : le COMPTE n'a pas d'établissement ; se reconnecter n'y change rien.
