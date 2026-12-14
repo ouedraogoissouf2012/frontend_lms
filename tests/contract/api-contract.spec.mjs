@@ -376,6 +376,14 @@ contractCases.push(
     body: (d) => d?.motif_refus === 'Dossier incomplet pour ouvrir.',
   },
   {
+    name: '#781 — demandes traitées GET /admin/school-requests?statut=validee',
+    _req: '#781',
+    run: () => schoolRequestsService.traitees('validee', 1),
+    method: 'GET',
+    url: '/admin/school-requests',
+    params: (p) => p?.statut === 'validee' && p?.page === 1,
+  },
+  {
     name: 'D126 — journal d’audit GET /admin/audit-log',
     _req: 'D126',
     run: () => auditLogService.list({ page: 2, action: 'login', userId: 4 }),
@@ -441,19 +449,21 @@ export async function runContractAssertions() {
       const methodOk = last.method === c.method
       const urlOk = last.url === c.url
       const bodyOk = c.body ? c.body(last.data) : true
+      const paramsOk = c.params ? c.params(last.params) : true
       const headerOk = c.header
         ? last.headers?.[c.header.name] === c.header.value
         : true
       const headerForbiddenOk = c.headerForbidden
         ? !headerValue(last.headers, c.headerForbidden)
         : true
-      const ok = methodOk && urlOk && bodyOk && headerOk && headerForbiddenOk
+      const ok = methodOk && urlOk && bodyOk && paramsOk && headerOk && headerForbiddenOk
       results.push({
         ...meta(c),
         ok,
         detail: ok ? `${last.method} ${last.url}` :
           `attendu ${c.method} ${c.url}${c.body ? ' + corps conforme' : ''}, reçu ${last.method} ${last.url}` +
-          (c.body && !bodyOk ? ` (corps non conforme: ${JSON.stringify(last.data)})` : ''),
+          (c.body && !bodyOk ? ` (corps non conforme: ${JSON.stringify(last.data)})` : '') +
+          (c.params && !paramsOk ? ` (paramètres non conformes: ${JSON.stringify(last.params)})` : ''),
       })
     } catch (err) {
       results.push({ ...meta(c), ok: false, detail: `exception: ${err.message}` })
