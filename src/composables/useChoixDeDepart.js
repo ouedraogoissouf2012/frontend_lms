@@ -55,7 +55,8 @@ export function useChoixDeDepart() {
 
   /** Le bouton « Quitter le cours » de la salle. */
   async function quitterLeCours() {
-    return visioStore.leaveVisio() // FALSIFICATION D74 : sortie directe, sans la fenetre de depart
+    if (!peutTerminerLaSeance(auth.currentUser) || !visioStore.activeSeanceId) return visioStore.leaveVisio()
+    ouvrir(CHEMINS.BOUTON, visioStore.activeSeanceId)
   }
 
   async function appelEstServi(id) {
