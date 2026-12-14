@@ -111,7 +111,7 @@ function fermer() {
 }
 
 function terminer(seance) {
-  if (seance) { creee.value = seance; fermer() }
+  if (seance) creee.value = seance
 }
 
 async function soumettre() {
