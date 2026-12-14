@@ -107,10 +107,21 @@ async function parcourir(navigateur, taille) {
     }
     await capturerLesDeuxThemes(page, 'cree', taille)
     return { echec: null, constats: constater(constats, lectures) }
+  } catch (erreur) {
+    // Un échec du parcours se VOIT : l'écran au moment de l'erreur, sous un nom fixe.
+    await page.screenshot({ path: join(dossier, `erreur_${taille.nom}.png`), fullPage: true }).catch(() => {})
+    throw erreur
   } finally {
     await contexte.close()
   }
 }
+
+/**
+ * L'erreur et son journal Playwright (« waiting for getByRole(…) », « <nav …> intercepts pointer events ») : la première
+ * ligne seule ne dit ni quel bouton ni pourquoi.
+ */
+const journalDeLErreur = (erreur) => String(erreur?.message ?? erreur).split('\n').map((l) => l.trim()).filter(Boolean)
+  .slice(0, 14).join(' | ').slice(0, 1500)
 
 const navigateur = await chromium.launch()
 const resultats = []
@@ -120,7 +131,7 @@ try {
     try {
       resultat = { taille: taille.nom, ...(await parcourir(navigateur, taille)) }
     } catch (erreur) {
-      resultat = { taille: taille.nom, echec: `erreur du parcours : ${String(erreur?.message ?? erreur).split('\n')[0]}`, constats: [] }
+      resultat = { taille: taille.nom, echec: `erreur du parcours : ${journalDeLErreur(erreur)}`, constats: [] }
     }
     resultats.push(resultat)
   }
