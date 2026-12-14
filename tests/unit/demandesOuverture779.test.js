@@ -21,7 +21,13 @@ const list = vi.fn()
 const validate = vi.fn()
 const refuse = vi.fn()
 vi.mock('@/services/schoolRequests', () => ({
-  schoolRequestsService: { list: (...a) => list(...a), validate: (...a) => validate(...a), refuse: (...a) => refuse(...a) },
+  schoolRequestsService: {
+    list: (...a) => list(...a),
+    // #781 : la section « Demandes traitées » lit son statut ; elle reste vide ici.
+    traitees: async () => ({ success: true, data: [], meta: { current_page: 1, last_page: 1, total: 0 } }),
+    validate: (...a) => validate(...a),
+    refuse: (...a) => refuse(...a),
+  },
 }))
 
 import AdminSchoolRequests from '@/views/admin/AdminSchoolRequests.vue'

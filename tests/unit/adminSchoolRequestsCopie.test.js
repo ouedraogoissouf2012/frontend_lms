@@ -82,6 +82,24 @@ vi.mock('@/composables/useAdminSchoolRequests', async () => {
   }
 })
 
+// #781 : la section « Demandes traitées » est feinte aussi : ce test ne lit rien du serveur.
+vi.mock('@/composables/useDemandesTraitees', async () => {
+  const { ref } = await import('vue')
+
+  return {
+    useDemandesTraitees: () => ({
+      statut: ref('validee'),
+      lignes: ref([]),
+      loading: ref(false),
+      error: ref(''),
+      page: ref(1),
+      lastPage: ref(1),
+      charger: vi.fn(),
+      choisir: vi.fn(),
+    }),
+  }
+})
+
 import AdminSchoolRequests from '@/views/admin/AdminSchoolRequests.vue'
 
 const LIEN = 'https://lms.test/activation/jeton-unique'
