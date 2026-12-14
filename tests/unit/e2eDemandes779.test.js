@@ -101,8 +101,9 @@ describe('#780 — le refus au rendu : prévenir, puis dire le succès près du 
 })
 
 describe('#779 — les captures', () => {
-  it('quatre états, deux thèmes, deux tailles : des noms stables, les mêmes avant et après', () => {
-    expect(ETATS).toEqual(['liste', 'refus', 'lien', 'refus_reussi'])
+  it('des états, deux thèmes, deux tailles : des noms stables, les mêmes avant et après', () => {
+    // #781 : six états (e2eDemandes781.test.js) ; ceux de #779 et #780 restent, dans le même ordre.
+    expect(ETATS.filter((e) => ['liste', 'refus', 'lien', 'refus_reussi'].includes(e))).toEqual(['liste', 'refus', 'lien', 'refus_reussi'])
     expect(THEMES.map((t) => t.valeur)).toEqual(['light', 'dark'])
     expect(nomDeCapture('refus', 'sombre', 'telephone')).toBe('demandes/refus_sombre_telephone.png')
   })

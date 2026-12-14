@@ -1,5 +1,5 @@
-// #779 et #780 — la page « Demandes d'ouverture » au rendu : les parties PURES du parcours (testées dans
-// tests/unit/e2eDemandes779.test.js). Le parcours lui-même est parcours-demandes.mjs.
+// #779, #780 et #781 — la page « Demandes d'ouverture » au rendu : les parties PURES du parcours (testées dans
+// tests/unit/e2eDemandes779.test.js et e2eDemandes781.test.js). Le parcours lui-même est parcours-demandes.mjs.
 
 /** Les deux thèmes de l'application : `data-theme` sur <html>, et la classe `dark` pour Tailwind (useTheme.js). */
 export const THEMES = Object.freeze([
@@ -9,9 +9,11 @@ export const THEMES = Object.freeze([
 
 /**
  * Les états capturés, dans l'ordre du parcours : avant et après portent les mêmes noms. `refus` : la fenêtre avec un
- * motif trop court ; `refus_reussi` (#780) : la page après un refus, son message près du titre.
+ * motif trop court ; `identifiant` (#781) : une carte dont l'identifiant est hors règle ; `lien` : l'encadré après
+ * « Valider » ; `refus_reussi` (#780) : la page après un refus, son message près du titre, et les demandes validées ;
+ * `traitees_refusees` (#781) : la section « Demandes traitées » sur les refusées.
  */
-export const ETATS = Object.freeze(['liste', 'refus', 'lien', 'refus_reussi'])
+export const ETATS = Object.freeze(['liste', 'refus', 'identifiant', 'lien', 'refus_reussi', 'traitees_refusees'])
 
 /**
  * Deux demandes FICTIVES, déposées par l'API publique du serveur E2E. B est validée à l'écran (l'encadré du lien) ;
@@ -97,6 +99,67 @@ export function controlerLeSucces({ partie, message, ecole, ecart }) {
   return defauts.join(' ; ') || null
 }
 
+/** #781 (D5) : un identifiant hors règle (majuscules, espace) : « Valider » reste inactif et RIEN ne part. */
+export const IDENTIFIANT_HORS_REGLE = 'Ecole Lumiere'
+
+/** La règle de l'identifiant, affichée sous le champ (#781, R1). */
+export const REGLE_IDENTIFIANT_AFFICHEE = 'Lettres minuscules, chiffres et tirets'
+
+/**
+ * #781 (D5, R1) : avec un identifiant hors règle, « Valider » est inactif, un clic n'envoie AUCUNE validation, et la
+ * règle est affichée sous le champ.
+ * @param {{ inactif: boolean, appels: number, regle: boolean }} constat
+ * @returns {string|null} le défaut, ou null
+ */
+export function controlerLIdentifiantBloque({ inactif, appels, regle }) {
+  const defauts = []
+  if (!inactif) defauts.push('« Valider » reste actif')
+  if (appels > 0) defauts.push(`${appels} validation(s) envoyée(s) au serveur`)
+  if (!regle) defauts.push(`aucune règle sous l'identifiant (« ${REGLE_IDENTIFIANT_AFFICHEE} »)`)
+
+  return defauts.join(' ; ') || null
+}
+
+/**
+ * #781 (D1, D4) : l'encadré après « Valider », SANS canal de courriel (le serveur E2E tourne en `MAIL_MAILER=log`) :
+ * l'école ouverte en titre, aucun courriel annoncé, le demandeur à qui transmettre le lien, « J'ai transmis le lien »,
+ * ni alarme ni « réémis ».
+ * @param {{ titre: string, statut: string, texte: string, boutons: string[], demande: { nom_ecole: string,
+ *   nom_demandeur: string, email_demandeur: string } }} constat `statut` : la région status de l'encadré ; `texte` :
+ *   tout l'encadré
+ * @returns {string|null} le défaut, ou null
+ */
+export function controlerLEncadre({ titre, statut, texte, boutons, demande }) {
+  const defauts = []
+  const titreAttendu = `École « ${demande.nom_ecole} » ouverte.`
+  if (titre.trim() !== titreAttendu) defauts.push(titre.trim() ? `titre « ${titre.trim()} », attendu « ${titreAttendu} »` : 'aucun titre')
+  const attendu = `Aucun courriel n'est envoyé. Transmettez vous-même le lien ci-dessous à ${demande.nom_demandeur} (${demande.email_demandeur}).`
+  if (statut.trim() !== attendu) defauts.push(`statut « ${statut.trim()} », attendu « ${attendu} »`)
+  if (texte.includes('Copiez-le maintenant')) defauts.push('alarme « Copiez-le maintenant »')
+  if (/réémis/i.test(texte)) defauts.push('« réémis » est dit')
+  if (!boutons.map((b) => b.trim()).includes("J'ai transmis le lien")) defauts.push("aucun bouton « J'ai transmis le lien »")
+
+  return defauts.join(' ; ') || null
+}
+
+/**
+ * #781 (D3) : la ligne d'une demande dans « Demandes traitées » dit la décision et sa date, et le détail attendu
+ * (l'état de l'envoi d'une validée, le motif d'une refusée) — sans adresse.
+ * @param {{ lignes: string[], ecole: string, decision: string, detail: string }} constat `lignes` : le texte de chaque
+ *   ligne de la section
+ * @returns {string|null} le défaut, ou null
+ */
+export function controlerUneTraitee({ lignes, ecole, decision, detail }) {
+  const ligne = lignes.find((l) => l.includes(ecole))
+  if (!ligne) return `« ${ecole} » absente des demandes traitées`
+  const defauts = []
+  if (!ligne.includes(`${decision} le `)) defauts.push(`« ${decision} le … » absent`)
+  if (!ligne.includes(detail)) defauts.push(`« ${detail} » absent`)
+  if (ligne.includes('@')) defauts.push('adresse affichée sur la ligne')
+
+  return defauts.join(' ; ') || null
+}
+
 /**
  * Vrai seulement pour une API LOCALE (le serveur de la CI E2E). L'outil dépose des demandes : il refuse de le faire
  * ailleurs, jamais en production.
@@ -147,7 +210,7 @@ export function controlerLeTexte(texte) {
 export function resumeMarkdown(controles, captures) {
   const rouges = controles.filter((c) => c.verdict === 'ROUGE').length
   return [
-    `### #779 et #780 — page des demandes d'ouverture : ${controles.length - rouges} VERT, ${rouges} ROUGE`,
+    `### #779, #780 et #781 — page des demandes d'ouverture : ${controles.length - rouges} VERT, ${rouges} ROUGE`,
     '',
     '| Contrôle | Verdict | Défaut |',
     '|---|---|---|',
