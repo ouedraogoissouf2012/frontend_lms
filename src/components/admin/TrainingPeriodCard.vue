@@ -3,6 +3,8 @@
   <article class="card period-card" tabindex="-1">
     <h2>{{ periode.libelle }}</h2>
     <!-- #658 : la période en cours de l'école (une seule, publiée), dite en TEXTE, pas par une couleur. -->
+    <!-- #784 : la période qui vient d'être créée se repère, en tête de liste. -->
+    <p v-if="nouvelle" class="period-nouvelle">Nouvelle</p>
     <p v-if="periode.en_cours === true" class="period-en-cours">Période en cours</p>
     <p>{{ libelleStatut(periode.status) }} · {{ libellePhase(periode.phase) }}</p>
     <!-- #606 : où en est la session, et ce qu'on peut en faire (le graphe des transitions). -->
@@ -66,6 +68,8 @@ const props = defineProps({
   periode: { type: Object, required: true },
   // Une transition de cette période est en cours : aucun double envoi.
   busy: { type: Boolean, default: false },
+  /** #784 : la période vient d'être créée. */
+  nouvelle: { type: Boolean, default: false },
 })
 
 defineEmits(['transition', 'modifiee', 'supprimer', 'en-cours'])
@@ -124,6 +128,18 @@ const peutDevenirEnCours = computed(() => props.periode.status === 'publiee' && 
 .period-blocage,
 .period-cycle {
   color: var(--text-secondary);
+}
+
+.period-nouvelle {
+  display: inline-block;
+  margin: 0 var(--spacing-sm) var(--spacing-sm) 0;
+  padding: 0 var(--spacing-sm);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--success-text);
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  border-radius: var(--radius-full);
 }
 
 .period-en-cours {

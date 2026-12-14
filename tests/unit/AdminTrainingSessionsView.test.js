@@ -22,9 +22,9 @@ function double() {
   const occupees = ref(new Set())
   return {
     periodes, loading: ref(false), error: ref(''), notice: ref(''), page: ref(1), lastPage: ref(1),
-    dernierProgrammeId: ref(null), saving: ref(false),
+    programmeNouveauId: ref(null), 
     estOccupee: (id) => occupees.value.has(id), occupees,
-    load: vi.fn(), creerProgramme: vi.fn(), creerPeriode: vi.fn(),
+    load: vi.fn(), formationCreee: vi.fn(), periodeCreee: vi.fn(),
     // #606 (2ᵉ PR) : la liste des formations, doublée.
     programmes: ref([]), programmesErreur: ref(''), programmesTronques: ref(false), chargerProgrammes: vi.fn(async () => true),
     transitionner: vi.fn(async (p) => {

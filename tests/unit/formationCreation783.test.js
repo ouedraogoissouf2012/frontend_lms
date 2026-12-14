@@ -81,7 +81,7 @@ describe('#783 — une formation créée se voit, là où on l’a créée (R3)'
     await creer(w)
 
     const liste = sectionFormation(w).find('.formations')
-    expect(liste.find('h3').text()).toBe('Formations de l’école')
+    expect(liste.find('h3').text()).toBe("Formations de l'école")
     const lignes = liste.findAll('li.formation')
     expect(lignes.map((l) => l.find('.formation__titre').text())).toEqual(['Alpha', 'OHADA'])
     expect(lignes[1].find('.formation__nouvelle').text()).toBe('Nouvelle')
@@ -92,7 +92,7 @@ describe('#783 — une formation créée se voit, là où on l’a créée (R3)'
   it('aucune formation : la liste le dit ; une version au-delà de 1 est dite', async () => {
     listPrograms.mockResolvedValue(page([]))
     let w = await monterLEcran(AdminTrainingSessions)
-    expect(sectionFormation(w).find('.formations').text()).toContain('Aucune formation pour l’instant.')
+    expect(sectionFormation(w).find('.formations').text()).toContain("Aucune formation pour l'instant.")
     w.unmount()
 
     listPrograms.mockResolvedValue(page([P(12, 'OHADA', 2)]))
