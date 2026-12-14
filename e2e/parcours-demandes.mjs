@@ -138,7 +138,11 @@ async function parcourir(page) {
     noter('la règle du motif est affichée', (await fenetre.innerText()).includes(REGLE_AFFICHEE) ? null : 'aucune règle dans la fenêtre')
   }
   await capturer(page, 'refus')
-  if (ouverte) await bouton(fenetre, 'Annuler').click()
+  if (ouverte) {
+    await bouton(fenetre, 'Annuler').click()
+    // #781 : le voile de la fenêtre s'efface en fondu ; tant qu'il est là, il prend les clics de la page.
+    await fenetre.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {})
+  }
 
   // #781 (D5, R1) : un identifiant hors règle laisse « Valider » inactif, la règle est affichée, et RIEN ne part. Le clic
   // est FORCÉ, comme celui d'une personne qui clique quand même.
@@ -148,10 +152,13 @@ async function parcourir(page) {
   await champB.fill(IDENTIFIANT_HORS_REGLE)
   const validerB = bouton(carte(page, DEMANDES.B), 'Valider')
   const validerInactif = (await validerB.getAttribute('aria-disabled')) === 'true'
+  // Le bouton note le clic qu'il reçoit : un clic perdu (pris par un voile) ne prouve pas que rien ne part.
+  await validerB.evaluate((b) => b.addEventListener('click', () => { b.dataset.clicRecu = 'oui' }, { once: true })).catch(() => {})
   const avantValidation = validationsEnvoyees.length
   await validerB.click({ force: true, timeout: 5000 })
   await page.waitForTimeout(1500)
   noter('un identifiant hors règle ne part pas, « Valider » inactif', controlerLIdentifiantBloque({
+    atteint: (await validerB.getAttribute('data-clic-recu').catch(() => null)) === 'oui',
     inactif: validerInactif,
     appels: validationsEnvoyees.length - avantValidation,
     regle: (await carte(page, DEMANDES.B).innerText()).includes(REGLE_IDENTIFIANT_AFFICHEE),

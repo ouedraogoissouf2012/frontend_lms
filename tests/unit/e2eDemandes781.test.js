@@ -52,12 +52,18 @@ describe('#781 (D5) — un identifiant hors règle ne part pas', () => {
     expect(IDENTIFIANT_HORS_REGLE).toMatch(/ /)
   })
 
-  it('juste : « Valider » inactif, aucune validation envoyée, la règle affichée', () => {
-    expect(controlerLIdentifiantBloque({ inactif: true, appels: 0, regle: true })).toBe(null)
+  it('juste : le clic a atteint « Valider », inactif, aucune validation envoyée, la règle affichée', () => {
+    expect(controlerLIdentifiantBloque({ atteint: true, inactif: true, appels: 0, regle: true })).toBe(null)
+  })
+
+  it('un clic qui n’atteint pas « Valider » ne prouve rien : défaut, même sans appel', () => {
+    // Avant : le voile de la fenêtre de refus, encore en fondu, prenait le clic forcé ; « 0 appel » ne disait rien.
+    expect(controlerLIdentifiantBloque({ atteint: false, inactif: true, appels: 0, regle: true }))
+      .toBe('le clic n’a pas atteint « Valider » : rien n’est prouvé')
   })
 
   it('chaque manque est dit', () => {
-    expect(controlerLIdentifiantBloque({ inactif: false, appels: 1, regle: false }))
+    expect(controlerLIdentifiantBloque({ atteint: true, inactif: false, appels: 1, regle: false }))
       .toBe(`« Valider » reste actif ; 1 validation(s) envoyée(s) au serveur ; aucune règle sous l'identifiant (« ${REGLE_IDENTIFIANT_AFFICHEE} »)`)
   })
 })
