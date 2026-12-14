@@ -313,6 +313,16 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/depart-visio.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/depart-visio-seances.json"
           en_e2e node "$PWD/outils/parcours-depart-visio.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/depart-visio-seances.json" "$PWD/sortie"
 
+      # #843 (décision du user, 14/12) : les 4 pages d'accès retrouvent l'interface d'avant #801, une carte blanche
+      # centrée sur un dégradé. Sans compte ; thèmes du SYSTÈME clair et sombre (prefers-color-scheme), grand écran et
+      # téléphone : la carte (fond, largeur, centrage, dégradé) et le contraste de chaque texte (≥ 4,5:1). Captures.
+      - name: Les pages d'accès, interface d'avant #801 (#843, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-pages-acces.mjs" "$PWD/sortie"
+
       - name: Résumé, sorties réseau et appels à KLASSCI
         if: always()
         run: |
@@ -343,6 +353,7 @@ jobs:
             cat sortie/page-utilisateurs.md 2>/dev/null || echo "(pas de parcours de la page des utilisateurs)"
             cat sortie/page-matieres.md 2>/dev/null || echo "(pas de parcours de la page des matieres)"
             cat sortie/depart-visio.md 2>/dev/null || echo "(pas de parcours du départ de la salle)"
+            cat sortie/pages-acces.md 2>/dev/null || echo "(pas de parcours des pages d'accès)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Artefacts (données fictives seulement)
@@ -377,6 +388,8 @@ jobs:
             sortie/depart-visio.json
             sortie/depart-visio.md
             sortie/depart-visio-seances.json
+            sortie/pages-acces.json
+            sortie/pages-acces.md
             sortie/captures/
             sortie/ecole-lms.log
             sortie/faux-klassci.jsonl

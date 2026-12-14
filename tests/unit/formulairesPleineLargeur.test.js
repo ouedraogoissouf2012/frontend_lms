@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { execSync } from 'node:child_process'
 import { resolve } from 'node:path'
-import { controlerLesFormulaires } from '../../scripts/lib/formulairesPleineLargeur.mjs'
+import { EXCEPTIONS_DECISION_USER_843, appliquerLesExceptions, controlerLesFormulaires } from '../../scripts/lib/formulairesPleineLargeur.mjs'
 import { borneQuiBride, composeFinal, largeurImposee } from '../../scripts/lib/formulairesStyles.mjs'
 
 const RACINE = resolve(__dirname, '../..')
@@ -170,14 +170,45 @@ describe('#778 — lecture des valeurs et des sélecteurs', () => {
   })
 })
 
+// #843 : décision du user (14/12) — les 4 pages d'accès retrouvent leur carte d'avant #801 (`max-w-md`). L'exception
+// est EXACTE (fichier, règle, détail) : toute autre borne sur ces pages, ou la même borne ailleurs, reste rouge.
+const PAGES_ACCES_843 = ['src/views/ActivateAccount.vue', 'src/views/ForgotPassword.vue', 'src/views/Login.vue', 'src/views/SchoolRequest.vue']
+const CARTE_843 = '<div> (conteneur) porte « max-w-md »'
+
+describe('#843 — l’exception de la décision du user', () => {
+  it('exactement les 4 cartes des pages d’accès, figées, chacune avec sa raison', () => {
+    expect(Object.isFrozen(EXCEPTIONS_DECISION_USER_843)).toBe(true)
+    expect(EXCEPTIONS_DECISION_USER_843.map((e) => [e.fichier, e.regle, e.detail])).toEqual(PAGES_ACCES_843.map((f) => [f, 'classe', CARTE_843]))
+    expect(EXCEPTIONS_DECISION_USER_843.every((e) => Object.isFrozen(e) && /décision du user 14\/12, #843/.test(e.raison))).toBe(true)
+  })
+
+  it('n’excepte que la borne exacte : une autre règle, un autre détail ou un autre fichier restent', () => {
+    const carte = { fichier: 'src/views/Login.vue', ligne: 3, regle: 'classe', detail: CARTE_843 }
+    const autres = [
+      { ...carte, detail: '<input> (champ) porte « w-48 »' },
+      { ...carte, regle: 'style' },
+      { ...carte, fichier: 'src/views/Forum.vue' },
+    ]
+    expect(appliquerLesExceptions([carte, ...autres])).toEqual({ restantes: autres, exceptees: [carte] })
+  })
+
+  it('sans exception à appliquer, tout reste', () => {
+    const v = [{ fichier: 'src/views/A.vue', ligne: 2, regle: 'classe', detail: CARTE_843 }]
+    expect(appliquerLesExceptions(v, [])).toEqual({ restantes: v, exceptees: [] })
+  })
+})
+
 describe('#778 — le dépôt', () => {
-  it('aucun formulaire bridé', () => {
+  it('aucun formulaire bridé, hors l’exception exacte de #843', () => {
     const fichiers = execSync('git ls-files -- "src/*.vue"', { cwd: RACINE, encoding: 'utf8' }).split('\n').filter(Boolean)
     const lire = (f) => readFileSync(resolve(RACINE, f), 'utf8')
     const { violations, porteurs, inspectes } = controlerLesFormulaires(fichiers, lire, (f) => existsSync(resolve(RACINE, f)))
     // Anti faux vert : la garde a bien lu le dépôt (384 composants et 50 porteurs mesurés le 12/12).
     expect(inspectes).toBeGreaterThan(300)
     expect(porteurs).toBeGreaterThan(40)
-    expect(violations.map((v) => `${v.fichier}:${v.ligne} [${v.regle}] ${v.detail}`)).toEqual([])
+    const { restantes, exceptees } = appliquerLesExceptions(violations)
+    expect(restantes.map((v) => `${v.fichier}:${v.ligne} [${v.regle}] ${v.detail}`)).toEqual([])
+    // Une exception qui ne sert plus (la carte retirée) ou qui couvre autre chose fait rougir ici.
+    expect(exceptees.map((v) => v.fichier).sort()).toEqual(PAGES_ACCES_843)
   })
 })

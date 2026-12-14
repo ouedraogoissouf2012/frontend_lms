@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { ECRANS, TAILLES, cheminConcret, nomDeCapture, resumeMarkdown, verdictDeMesure } from '../../e2e/formulaires.mjs'
+import { ECRANS, TAILLES, cheminConcret, nomDeCapture, resumeMarkdown, verdictDeMesure, verdictSansMesure } from '../../e2e/formulaires.mjs'
 
 const RACINE = resolve(__dirname, '../..')
 const ROUTES = readdirSync(resolve(RACINE, 'src/router/routes')).map((f) => readFileSync(resolve(RACINE, 'src/router/routes', f), 'utf8')).join('\n')
@@ -76,5 +76,30 @@ describe('#778 — verdict d’une mesure', () => {
       { ecran: 'enseignant-forum', taille: 'telephone', verdict: 'VERT', parts: '100', remarque: 'bouton « Nouvelle discussion » couvert par nav.bottom-nav : ouvert par événement' },
     ])
     expect(md).toContain('remarque : bouton « Nouvelle discussion » couvert par nav.bottom-nav : ouvert par événement')
+  })
+})
+
+// #843 : décision du user (14/12) — les pages d'accès retrouvent leur carte d'avant #801 ; leur largeur n'est plus jugée
+// ici (l'E2E e2e/parcours-pages-acces.mjs mesure leur interface). Une liste EXPLICITE, jamais un affaiblissement général.
+describe('#843 — les écrans exclus par décision du user', () => {
+  it('exactement les 3 pages d’accès mesurées ; l’activation reste NON TESTÉE pour sa propre raison', () => {
+    expect(ECRANS.filter((e) => 'exclu' in e).map((e) => e.id)).toEqual(['connexion', 'mot-de-passe-oublie', 'ouvrir-une-ecole'])
+    expect(ECRANS.filter((e) => 'exclu' in e).every((e) => /décision du user 14\/12, #843/.test(e.exclu))).toBe(true)
+    expect(ECRANS.find((e) => e.id === 'activation')).toEqual(expect.objectContaining({ nonTeste: expect.any(String) }))
+    expect(ECRANS.find((e) => e.id === 'activation')).not.toHaveProperty('exclu')
+  })
+
+  it('un écran exclu est EXCLU, jamais VERT, avec sa raison ; un non testé est NON TESTÉ ; un écran mesuré : null', () => {
+    expect(verdictSansMesure({ exclu: 'décision du user 14/12, #843 : carte d’avant' })).toEqual({ verdict: 'EXCLU', defaut: 'décision du user 14/12, #843 : carte d’avant' })
+    expect(verdictSansMesure({ nonTeste: 'jeton à usage unique' })).toEqual({ verdict: 'NON TESTÉ', defaut: 'jeton à usage unique' })
+    expect(verdictSansMesure({ id: 'admin-reglages' })).toBeNull()
+  })
+
+  it('le résumé compte les EXCLU à part', () => {
+    const md = resumeMarkdown([
+      { ecran: 'connexion', taille: 'grand', verdict: 'EXCLU', defaut: 'décision du user 14/12, #843' },
+      { ecran: 'admin-reglages', taille: 'grand', verdict: 'VERT', parts: '100' },
+    ])
+    expect(md).toContain('1 VERT, 0 ROUGE, 0 NON TESTÉ, 1 EXCLU')
   })
 })
