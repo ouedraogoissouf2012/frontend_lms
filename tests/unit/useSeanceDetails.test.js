@@ -172,7 +172,10 @@ describe('useSeanceDetails (#H6)', () => {
     await u.startVisio()
 
     expect(storeJoinVisio).not.toHaveBeenCalled()
-    expect(toast.error).toHaveBeenCalledWith('Identifiant de salle visio introuvable dans la réponse API.', 'Visio')
+    // #814 : le refus d'un démarrage se lit SOUS le bouton (R2), plus dans un toast.
+    expect(u.erreurDeDemarrage.value).toBe('Identifiant de salle visio introuvable dans la réponse API.')
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(u.demarrageEnCours.value).toBe(false)
   })
 
   it('joinVisio : refuse une visio active sans room API', async () => {

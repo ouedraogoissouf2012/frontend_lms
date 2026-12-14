@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { userError } from '@/utils/userError'
 import { messageForReason } from '@/services/errorHandler'
+import { displayMessage } from '@/services/displayMessage'
 import lmsService from '@/services/lms'
 import attendanceExportService from '@/services/attendanceExport'
 import { useVisioStore } from '@/stores/visio'
@@ -28,6 +29,8 @@ export function useVisioActions(props, emit) {
   const visioStore = useVisioStore()
 
   const loading = ref(false)
+  // #814 : le refus du dernier démarrage (409 `visio_consignee`, `seance_past`…), lu sous le bouton (R2).
+  const erreurDeDemarrage = ref(null)
 
   /**
    * Coordinateur: Programmer la visio
@@ -88,6 +91,7 @@ export function useVisioActions(props, emit) {
    */
   async function demarrerVisio() {
     loading.value = true
+    erreurDeDemarrage.value = null
     try {
       console.log('🎥 Démarrage visio par enseignant...')
 
@@ -95,7 +99,7 @@ export function useVisioActions(props, emit) {
       const result = await lmsService.startVisio(props.seance.id)
 
       if (!result.success) {
-        notifyVisioError(null, messageForReason(result?.reason) ?? 'Impossible de démarrer la visio')
+        erreurDeDemarrage.value = messageForReason(result?.reason) ?? 'Impossible de démarrer la visio'
         return
       }
 
@@ -114,7 +118,7 @@ export function useVisioActions(props, emit) {
 
     } catch (error) {
       console.error('[VisioManager] Erreur démarrage visio:', error)
-      notifyVisioError(error, 'Erreur lors du démarrage de la visio')
+      erreurDeDemarrage.value = displayMessage(error, 'Erreur lors du démarrage de la visio')
     } finally {
       loading.value = false
     }
@@ -206,6 +210,7 @@ export function useVisioActions(props, emit) {
 
   return {
     loading,
+    erreurDeDemarrage,
     programmerVisio,
     desactiverVisio,
     demarrerVisio,

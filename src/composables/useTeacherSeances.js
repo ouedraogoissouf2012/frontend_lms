@@ -31,6 +31,8 @@ export function useTeacherSeances() {
   // lève pas en réessayant (lot « retour honnête », 10/11).
   const canRetry = ref(true)
   const actionLoading = ref(null)
+  // #814 : le refus d'un démarrage, PAR séance, lu sous son bouton (R2) et non dans le bandeau de la page.
+  const erreursDeDemarrage = ref({})
 
   const { joinTrackedVisio } = useTrackedVisioJoin('Enseignant')
 
@@ -201,6 +203,7 @@ export function useTeacherSeances() {
     if (actionLoading.value) return
 
     actionLoading.value = seance.id
+    erreursDeDemarrage.value = { ...erreursDeDemarrage.value, [seance.id]: null }
 
     try {
       console.log('[VISIO] Démarrage visio pour séance:', seance.id)
@@ -213,9 +216,10 @@ export function useTeacherSeances() {
       await loadSeances()
     } catch (err) {
       console.error('[ERREUR] Démarrage visio:', err)
-      // Une action en échec : son motif ; Réessayer ne relancerait que la liste, pas l'action.
-      error.value = displayMessage(err, 'Erreur lors du démarrage de la visio')
-      canRetry.value = false
+      // Le motif sous le bouton de CETTE séance (409 `visio_consignee`, `seance_past`…), pas dans le bandeau.
+      erreursDeDemarrage.value = {
+        ...erreursDeDemarrage.value, [seance.id]: displayMessage(err, 'Erreur lors du démarrage de la visio'),
+      }
     } finally {
       actionLoading.value = null
     }
@@ -279,7 +283,7 @@ export function useTeacherSeances() {
   })
 
   return {
-    seances, matieres, loading, error, canRetry, actionLoading, isEnseignant,
+    seances, matieres, loading, error, canRetry, actionLoading, erreursDeDemarrage, isEnseignant,
     filters, filteredSeances, stats,
     loadSeances, applyFilters, resetFilters,
     handleActivateVisio, handleDeactivateVisio, handleStartVisio,

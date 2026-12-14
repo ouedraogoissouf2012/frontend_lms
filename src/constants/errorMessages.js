@@ -8,6 +8,8 @@
  *
  * Aucun de ces messages ne contient de détail technique d'infrastructure (§1.2).
  */
+import { VISIO_ERROR_MESSAGES } from './visioErrorMessages.js'
+
 export const ERROR_MESSAGES = Object.freeze({
   auth: 'Votre session a expiré. Veuillez vous reconnecter.',
   forbidden: "Vous n'avez pas les droits nécessaires pour effectuer cette action.",
@@ -75,26 +77,11 @@ export const ERROR_MESSAGES = Object.freeze({
   // 429 : plafond quotidien de codes ERRONÉS pour tout l'établissement (anti-devinette,
   // RejoindreParCodeService), pas un plafond d'inscriptions.
   institutionCapReached: "Trop de codes erronés ont été saisis aujourd'hui dans votre établissement. Réessayez demain.",
-  // #429 : refus d'entrée en visio (POST /lms/seances/{id}/join, ParticipantValidationService).
-  // Chaque message suit la CONDITION serveur, et son recours change vraiment quelque chose.
-  // not_enrolled : l'élève n'est pas parmi les élèves ACTIFS de la classe de la séance.
-  visioNotEnrolled: "Vous ne figurez pas parmi les élèves actifs de la classe de cette séance. Adressez-vous à votre établissement.",
-  // no_classe_id : la séance n'a pas de classe (toute séance locale aujourd'hui) ; le
-  // formateur ne peut pas la rattacher depuis l'écran : seul l'établissement le peut.
-  visioNoClasse: "Cette séance n'est rattachée à aucune classe : la visioconférence n'est pas accessible. Adressez-vous à votre établissement.",
-  visioNotEnabled: "La visioconférence n'est pas activée pour cette séance.",
-  visioNotStarted: "La visioconférence n'a pas encore commencé. Attendez que l'enseignant la démarre.",
-  visioEnded: 'La visioconférence est terminée.',
-  // `seance_past` : la séance passée est VERROUILLÉE (#1107, lms_backend#1121). Un texte juste dans tous les
-  // contextes du motif : démarrer ou rejoindre la visio, modifier la séance.
-  seancePassee: 'Cette séance est passée : elle est verrouillée (ni modification, ni visio).',
+  // La visio (#429, lms_backend#1121, #1888) : son propre module, étalé ici (taille, D72-a).
+  ...VISIO_ERROR_MESSAGES,
   lessonClasseHorsMatiere: 'Cette classe n’est pas une classe de la matière.',
   lessonContentTeacherOnly: "Le contenu d'une leçon est réservé à son enseignant : vous pouvez la consulter.",
   evaluationLocked: 'Cette évaluation est verrouillée : des copies ont déjà été remises. Elle ne peut plus être modifiée ni supprimée.',
-  visioTeacherNotOwner: "Vous n'êtes pas l'enseignant de cette séance : vous ne pouvez pas en rejoindre la visioconférence.",
-  visioRoleRefused: 'Votre rôle ne permet pas de rejoindre cette visioconférence.',
-  // tenant_not_resolved : le COMPTE n'a pas d'établissement ; se reconnecter n'y change rien.
-  visioNoInstitution: "Votre compte n'est rattaché à aucun établissement : la visioconférence n'est pas accessible. Adressez-vous à votre administration.",
   // 404 de la porte « rejoindre » : le message générique (ressource introuvable)
   // n'aide pas l'élève ; c'est le CODE qui ne correspond à rien.
   codeInconnu: 'Ce code ne correspond à aucune classe. Vérifiez-le auprès de votre formateur.',

@@ -65,7 +65,7 @@
           @click="$emit('action', 'startVisio')"
           class="action-btn success"
         >
-          Démarrer la visio
+          {{ libelleDemarrer }}
         </button>
         <p v-if="motifVisioFermee" class="motif-visio-fermee">{{ motifVisioFermee }}</p>
         <button
@@ -124,7 +124,10 @@
  * capacités (props calculées par le composable useEventDetail) ; chaque bouton émet
  * `action` avec son type. CSS verbatim.
  */
-defineProps({
+import { computed } from 'vue'
+import { actionVisio, libelleDuBouton, LIBELLE_DEMARRER } from '@/utils/repriseDeVisio'
+
+const props = defineProps({
   userRole: { type: String, required: true },
   isSeance: { type: Boolean, default: false },
   eventData: { type: Object, required: true },
@@ -132,12 +135,15 @@ defineProps({
   canStartEvaluation: { type: Boolean, default: false },
   canActivateVisio: { type: Boolean, default: false },
   canStartVisio: { type: Boolean, default: false },
-  // Pourquoi « Démarrer la visio » n'est pas proposé (séance passée), ou null.
+  // Pourquoi « Démarrer la visio » n'est pas proposé (séance passée, présences arrêtées #814), ou null.
   motifVisioFermee: { type: String, default: null },
   canEndVisio: { type: Boolean, default: false }
 })
 
 defineEmits(['action'])
+
+// #814 : « Reprendre la visio » pour une visio terminée dont les présences ne sont pas arrêtées.
+const libelleDemarrer = computed(() => libelleDuBouton(actionVisio(props.eventData)) ?? LIBELLE_DEMARRER)
 </script>
 
 <style scoped>

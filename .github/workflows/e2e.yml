@@ -261,6 +261,17 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/appel-prerempli.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/appel-prerempli-seance.json"
           en_e2e node "$PWD/outils/parcours-appel-prerempli.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/appel-prerempli-seance.json" "$PWD/sortie"
 
+      # #814 (lms_backend#1888) : la carte d'une visio TERMINÉE propose « Reprendre la visio » tant que les présences ne
+      # sont pas arrêtées ; arrêtées, la mention à la place du bouton ; le 409 `visio_consignee` lu sous le bouton. Les
+      # séances sont des données fictives ; le 409 vient du VRAI serveur (seule la liste est réécrite, voir le parcours).
+      - name: Reprendre la visio, présences arrêtées (#814, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/reprise-visio.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/reprise-visio-seances.json"
+          en_e2e node "$PWD/outils/parcours-reprise-visio.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/reprise-visio-seances.json" "$PWD/sortie"
+
       - name: Résumé, sorties réseau et appels à KLASSCI
         if: always()
         run: |
@@ -286,6 +297,7 @@ jobs:
             cat sortie/formulaires.md 2>/dev/null || echo "(pas de mesure de la largeur des formulaires)"
             cat sortie/demandes.md 2>/dev/null || echo "(pas de parcours de la page des demandes d'ouverture)"
             cat sortie/appel-prerempli.md 2>/dev/null || echo "(pas de parcours de l'appel pré-rempli)"
+            cat sortie/reprise-visio.md 2>/dev/null || echo "(pas de parcours de la reprise de la visio)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Artefacts (données fictives seulement)
@@ -306,6 +318,9 @@ jobs:
             sortie/appel-prerempli.json
             sortie/appel-prerempli.md
             sortie/appel-prerempli-seance.json
+            sortie/reprise-visio.json
+            sortie/reprise-visio.md
+            sortie/reprise-visio-seances.json
             sortie/captures/
             sortie/ecole-lms.log
             sortie/faux-klassci.jsonl
