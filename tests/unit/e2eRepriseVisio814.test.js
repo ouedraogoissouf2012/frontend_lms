@@ -6,8 +6,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import {
-  BOUTON_PLEIN, PRESENCES_ARRETEES as ATTENDU_MENTION, REFUS_CONSIGNEE, apparence, constater, ecranChargeAvantLArret,
-  resumeReprise,
+  BOUTON_A_SA_TAILLE, BOUTON_PLEIN, PRESENCES_ARRETEES as ATTENDU_MENTION, REFUS_CONSIGNEE, apparence, constater,
+  ecranChargeAvantLArret, largeur, resumeReprise,
 } from '../../e2e/reprise-visio.mjs'
 import { PRESENCES_ARRETEES } from '@/utils/repriseDeVisio'
 import { messageForReason } from '@/services/errorHandler'
@@ -15,6 +15,7 @@ import { messageForReason } from '@/services/errorHandler'
 const VERTES = {
   reprise: 'Visio terminée Reprendre la visio',
   apparence: BOUTON_PLEIN,
+  largeur: BOUTON_A_SA_TAILLE,
   arretee: `Visio terminée ${PRESENCES_ARRETEES}`,
   refus: REFUS_CONSIGNEE,
   bandeau: '',
@@ -28,8 +29,10 @@ describe('constats du parcours de la reprise', () => {
   })
 
   it('l’écran d’avant (ni reprise, ni mention, refus en bandeau) est ROUGE, constat par constat', () => {
-    const avant = constater({ reprise: 'Visio terminée', apparence: apparence(null), arretee: 'Visio terminée', refus: '', bandeau: REFUS_CONSIGNEE })
-    expect(avant.map((c) => c.vert)).toEqual([false, false, false, true, false, false])
+    const avant = constater({
+      reprise: 'Visio terminée', apparence: apparence(null), arretee: 'Visio terminée', refus: '', largeur: largeur(0, 0), bandeau: REFUS_CONSIGNEE,
+    })
+    expect(avant.map((c) => c.vert)).toEqual([false, false, false, true, false, false, false])
   })
 
   it('un bouton de reprise sous des présences arrêtées est ROUGE', () => {
@@ -56,6 +59,14 @@ describe('apparence — le bouton se lit au rendu', () => {
     expect(apparence('rgba(0, 0, 0, 0)')).toMatch(/^texte nu/)
     expect(apparence('transparent')).toMatch(/^texte nu/)
     expect(apparence(null)).toMatch(/^texte nu/)
+  })
+})
+
+describe('largeur — le bouton ne s’étire pas sous le refus', () => {
+  it('plus étroit que le refus : à sa taille ; aussi large, ou rien de mesuré : étiré (le défaut vu sur dba99b8c)', () => {
+    expect(largeur(175, 640)).toBe(BOUTON_A_SA_TAILLE)
+    expect(largeur(640, 640)).toMatch(/^bouton étiré/)
+    expect(largeur(0, 0)).toMatch(/^bouton étiré/)
   })
 })
 

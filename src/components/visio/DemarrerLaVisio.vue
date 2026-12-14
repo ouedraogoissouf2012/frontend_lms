@@ -52,6 +52,8 @@ const visible = computed(() => !(props.taireLaSeancePassee && action.value === A
 .demarrer-la-visio {
   display: flex;
   flex-direction: column;
+  // Le bouton garde sa largeur : sans cela, il s'étire à celle du refus affiché dessous (#814, vu en E2E).
+  align-items: flex-start;
   gap: 0.375rem;
 }
 

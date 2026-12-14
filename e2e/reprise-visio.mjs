@@ -8,6 +8,14 @@ export const REFUS_CONSIGNEE = 'Les présences de cette séance sont déjà arr�
 /** La lecture d'apparence quand « Reprendre la visio » a un fond plein (pas un texte nu : vu en E2E sur efc5e963). */
 export const BOUTON_PLEIN = 'bouton au fond plein'
 
+/** La lecture de largeur quand le bouton garde sa taille sous le refus (il s'étirait à sa largeur : vu sur dba99b8c). */
+export const BOUTON_A_SA_TAILLE = 'bouton à sa taille'
+
+/** Sous le refus, le bouton reste plus étroit que le texte du refus ; sinon il s'est étiré à sa largeur. */
+export function largeur(bouton, refus) {
+  return bouton > 0 && refus > 0 && bouton < refus ? BOUTON_A_SA_TAILLE : `bouton étiré (${bouton ?? 0} px sous un refus de ${refus ?? 0} px)`
+}
+
 /** L'apparence lue au rendu : le texte du DOM ne dit pas si un bouton ressemble à un bouton. */
 export function apparence(fondCalcule) {
   const fond = String(fondCalcule ?? '').replace(/\s+/g, '')
@@ -20,7 +28,8 @@ export function apparence(fondCalcule) {
  * - `arretee` : le texte de la carte « arrêtée » ;
  * - `refus` : le texte de l'alerte DANS la carte, après « Reprendre la visio » sur un écran chargé avant l'arrêt ;
  * - `bandeau` : le texte des bandeaux d'erreur de la page (le refus n'y va plus) ;
- * - `apparence` : le fond calculé de « Reprendre la visio », lu au rendu.
+ * - `apparence` : le fond calculé de « Reprendre la visio », lu au rendu ;
+ * - `largeur` : le bouton face au refus affiché dessous, en pixels rendus.
  */
 export const CONSTATS_REPRISE = Object.freeze([
   Object.freeze({ libelle: 'visio terminée, présences non arrêtées : « Reprendre la visio »', ou: 'reprise', attendu: 'Reprendre la visio' }),
@@ -28,12 +37,13 @@ export const CONSTATS_REPRISE = Object.freeze([
   Object.freeze({ libelle: 'présences arrêtées : la mention dit quoi faire', ou: 'arretee', attendu: PRESENCES_ARRETEES }),
   Object.freeze({ libelle: 'présences arrêtées : aucun bouton de reprise', ou: 'arretee', attendu: 'Reprendre la visio', absent: true }),
   Object.freeze({ libelle: 'le 409 visio_consignee se lit sous le bouton de la séance', ou: 'refus', attendu: REFUS_CONSIGNEE }),
+  Object.freeze({ libelle: 'sous le refus, le bouton garde sa taille', ou: 'largeur', attendu: BOUTON_A_SA_TAILLE }),
   Object.freeze({ libelle: 'le refus ne part pas dans le bandeau de la page', ou: 'bandeau', attendu: REFUS_CONSIGNEE, absent: true }),
 ])
 
 /**
  * Chaque constat, VERT si son texte paraît dans sa lecture (ou, pour `absent`, s'il n'y paraît pas).
- * @param {{ reprise: string, apparence: string, arretee: string, refus: string, bandeau: string }} lectures
+ * @param {{ reprise: string, apparence: string, arretee: string, refus: string, largeur: string, bandeau: string }} lectures
  * @returns {{ libelle: string, attendu: string, vert: boolean }[]}
  */
 export function constater(lectures) {

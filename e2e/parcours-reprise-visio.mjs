@@ -17,7 +17,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { connecter } from './connexion.mjs'
 import { TAILLES } from './formulaires.mjs'
-import { CONSTATS_REPRISE, apparence, constater, ecranChargeAvantLArret, resumeReprise } from './reprise-visio.mjs'
+import { CONSTATS_REPRISE, apparence, constater, ecranChargeAvantLArret, largeur, resumeReprise } from './reprise-visio.mjs'
 
 const [fichierJeu, fichierSeances, sortie] = process.argv.slice(2)
 if (!fichierJeu || !fichierSeances || !sortie) {
@@ -111,7 +111,7 @@ async function lireLeRefus(navigateur, taille) {
     const bouton = c.getByRole('button', { name: 'Reprendre la visio' })
     if (await bouton.count() === 0) {
       await capturerLesDeuxThemes(page, 'refus', taille)
-      return { echec: null, lectures: { refus: '', bandeau: '' } }
+      return { echec: null, lectures: { refus: '', largeur: '', bandeau: '' } }
     }
     const depart = page.waitForResponse((r) => r.url().includes(`/seances/${seances.arretee.id}/start-visio`), { timeout: 15000 }).catch(() => null)
     await bouton.click({ timeout: 5000 })
@@ -121,8 +121,10 @@ async function lireLeRefus(navigateur, taille) {
     await c.scrollIntoViewIfNeeded().catch(() => {})
     await capturerLesDeuxThemes(page, 'refus', taille)
     const refus = (await c.locator('[role="alert"]').allInnerTexts().catch(() => [])).join(' ')
+    const mesure = (l) => l.first().evaluate((e) => e.getBoundingClientRect().width).catch(() => 0)
+    const largeurs = largeur(await mesure(bouton), await mesure(c.locator('[role="alert"]')))
     const bandeau = (await page.locator('.error-state, .toast, [class*="toast"]').allInnerTexts().catch(() => [])).join(' ')
-    return { echec: statut === 409 ? null : `start-visio a répondu ${statut}, 409 attendu`, lectures: { refus, bandeau } }
+    return { echec: statut === 409 ? null : `start-visio a répondu ${statut}, 409 attendu`, lectures: { refus, largeur: largeurs, bandeau } }
   } finally {
     await contexte.close()
   }
