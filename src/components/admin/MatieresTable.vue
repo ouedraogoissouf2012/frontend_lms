@@ -1,27 +1,30 @@
 <template>
   <div class="modern-table-container">
-    <table class="modern-table">
-      <thead>
-        <tr>
-          <th>Matière</th>
-          <th v-if="avecFilieres">Filière(s)</th>
-          <th v-if="avecNiveaux">Niveaux d’étude</th>
-          <th>Coefficient</th>
-          <th>Actions</th>
+    <!-- #786 : au téléphone, une carte par matière (mobile/_table-en-cartes.css) ; les rôles explicites gardent la
+         sémantique de tableau quand `display` change, `data-libelle` porte le texte de l'en-tête de la colonne. -->
+    <table class="modern-table table-en-cartes" role="table">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th role="columnheader">Matière</th>
+          <th v-if="avecFilieres" role="columnheader">Filière(s)</th>
+          <th v-if="avecNiveaux" role="columnheader">Niveaux d’étude</th>
+          <th role="columnheader">Coefficient</th>
+          <th role="columnheader">Actions</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody role="rowgroup">
         <tr
           v-for="matiere in matieres"
           :key="matiere.id"
           :data-matiere-id="matiere.id"
           :class="{ 'ligne-en-evidence': idEnEvidence != null && matiere.id === idEnEvidence }"
+          role="row"
         >
-          <td class="matiere-cell">
+          <td class="matiere-cell" role="cell">
             <div class="matiere-indicator" :style="{ backgroundColor: matiere.couleur || '#6366f1' }"></div>
             <span class="matiere-text">{{ matiere.nom }}</span>
           </td>
-          <td v-if="avecFilieres">
+          <td v-if="avecFilieres" role="cell" data-libelle="Filière(s)">
             <div class="text-content">
               <span v-for="(filiere, idx) in getMatiereFilieres(matiere)" :key="idx" class="list-item">
                 {{ filiere }}
@@ -29,7 +32,7 @@
               <span v-if="getMatiereFilieres(matiere).length === 0" class="empty-value">-</span>
             </div>
           </td>
-          <td v-if="avecNiveaux">
+          <td v-if="avecNiveaux" role="cell" data-libelle="Niveaux d’étude">
             <div class="text-content">
               <span v-for="(niveau, idx) in getMatiereNiveaux(matiere)" :key="idx" class="list-item">
                 {{ niveau }}
@@ -37,8 +40,8 @@
               <span v-if="getMatiereNiveaux(matiere).length === 0" class="empty-value">-</span>
             </div>
           </td>
-          <td class="centered-cell">{{ matiere.coefficient || '-' }}</td>
-          <td class="actions-cell">
+          <td class="centered-cell" role="cell" data-libelle="Coefficient">{{ matiere.coefficient || '-' }}</td>
+          <td class="actions-cell" role="cell">
             <button @click="$emit('view', matiere)" class="icon-btn" title="Voir détails">
               <EyeIcon class="icon" />
             </button>
