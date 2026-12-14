@@ -55,3 +55,14 @@ body {
     max-width: none;
   }
 }
+
+/*
+ * #794 : la carte de la séance qu'on vient de créer, au retour à la liste (useSeanceMiseEnEvidence).
+ * Global : les trois écrans de séances la portent sur des cartes de composants différents. `!important` est
+ * nécessaire pour l'emporter sur la bordure scoped de chaque carte, plus spécifique.
+ */
+.seance-en-evidence {
+  outline: 3px solid var(--primary-color) !important;
+  outline-offset: 2px;
+  scroll-margin: 6rem;
+}

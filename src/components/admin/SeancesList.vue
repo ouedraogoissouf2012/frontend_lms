@@ -1,6 +1,10 @@
 <template>
   <div class="seances-grid">
-    <div v-for="seance in seances" :key="seance.id" class="seance-card">
+    <!-- #794 : la séance qu'on vient de créer porte le repère (style global) ; `data-seance-id` la fait retrouver. -->
+    <div
+      v-for="seance in seances" :key="seance.id" class="seance-card"
+      :class="{ 'seance-en-evidence': seance.id === idEnEvidence }" :data-seance-id="seance.id"
+    >
       <div class="seance-header">
         <div class="seance-title-group">
           <VideoCameraIcon class="seance-icon" />
@@ -94,6 +98,8 @@ import SeanceAppelAction from '@/components/seances/SeanceAppelAction.vue'
 
 defineProps({
   seances: { type: Array, default: () => [] },
+  // #794 : la séance qu'on vient de créer, mise en évidence au retour à la liste.
+  idEnEvidence: { type: [Number, String], default: null },
 })
 
 // `updated` : une séance modifiée (lms_backend#1121), la séance relue.

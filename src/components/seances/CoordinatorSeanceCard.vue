@@ -1,5 +1,6 @@
 <template>
-  <div class="seance-card">
+  <div class="seance-card" :class="{ 'seance-en-evidence': enEvidence }" :data-seance-id="seance.id">
+    <!-- #794 : la séance qu'on vient de créer porte le repère (style global) ; `data-seance-id` la fait retrouver. -->
     <div class="seance-header">
       <!-- Infos séance -->
       <div class="seance-info">
@@ -90,7 +91,9 @@ import SeanceAppelAction from '@/components/seances/SeanceAppelAction.vue'
 import SeanceTypeBadge from '@/components/seances/SeanceTypeBadge.vue'
 
 defineProps({
-  seance: { type: Object, required: true }
+  seance: { type: Object, required: true },
+  // #794 : la séance qu'on vient de créer, mise en évidence au retour à la liste.
+  enEvidence: { type: Boolean, default: false }
 })
 
 defineEmits(['toggle', 'show-participants', 'join', 'updated'])

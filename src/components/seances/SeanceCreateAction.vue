@@ -4,10 +4,11 @@
       <i class="fa fa-plus" aria-hidden="true"></i> Nouvelle séance
     </button>
 
-    <Modal v-model="ouvert" title="Nouvelle séance" size="formulaire" @close="fermer">
-      <form class="seance-create-form" novalidate @submit.prevent="soumettre">
-        <!-- #580 : le back active la visio d'une séance locale (LocalVisioActivation) ; on dit où elle se pilote. -->
-        <p class="form-hint">La visioconférence s’active ensuite depuis la carte de la séance.</p>
+    <Modal v-model="ouvert" :title="creee ? 'Séance créée' : 'Nouvelle séance'" size="formulaire" @close="fermer">
+      <!-- #794 : après la création, la suite s'enchaîne ici (activer, démarrer), au lieu de renvoyer à la liste. -->
+      <SeanceCreeeSuite v-if="creee" :seance="creee" @terminee="fermer" @demarree="fermer" />
+      <form v-else class="seance-create-form" novalidate @submit.prevent="soumettre">
+        <p class="form-hint">Une fois la séance créée, vous pourrez activer et démarrer sa visio.</p>
 
         <!-- #778 : la modale occupe toute la largeur ; ses champs se rangent en grille. -->
         <FormGrid>
@@ -72,13 +73,17 @@
 /**
  * « Nouvelle séance » : le bouton et son dialogue, UNIQUES, montés sur les trois écrans de séances
  * (enseignant, coordinateur, gestion). Logique dans `useSeanceCreate` ; caché sans catalogue local
- * (D3). L'écran passe son catalogue s'il l'a déjà (`matieres`), sinon il est lu ici. Émet `created`
- * (la séance) : l'écran recharge sa liste, dont le cache a été purgé.
+ * (D3). L'écran passe son catalogue s'il l'a déjà (`matieres`), sinon il est lu ici.
+ *
+ * #794 : une création réussie ne ferme plus le dialogue ; il passe à l'étape « Séance créée » (`SeanceCreeeSuite`).
+ * `created` (la séance) part au retour à la liste, quelle qu'en soit la voie (« Terminer », la salle ouverte, ou la
+ * fenêtre fermée : la séance existe). L'écran recharge alors sa liste, dont le cache a été purgé, et la met en évidence.
  */
 import { ref, toRef, onMounted } from 'vue'
 import Modal from '@/components/ui/Modal.vue'
 import FormGrid from '@/components/ui/FormGrid.vue'
 import SeanceConflits from '@/components/seances/SeanceConflits.vue'
+import SeanceCreeeSuite from '@/components/seances/SeanceCreeeSuite.vue'
 import { useSeanceCreate } from '@/composables/useSeanceCreate'
 import { TYPES_DE_SEANCE } from '@/constants/typesDeSeance'
 
@@ -88,6 +93,8 @@ const props = defineProps({
 const emit = defineEmits(['created'])
 
 const ouvert = ref(false)
+// #794 : la séance créée, tant que l'étape « Séance créée » est affichée.
+const creee = ref(null)
 const {
   disponible, matieresLocales, classesDisponibles, form, erreurs, erreur, canRetry, envoi, conflits, peutForcer,
   chargerCatalogue, creer, creerQuandMeme, reinitialiser,
@@ -96,15 +103,15 @@ const {
 onMounted(chargerCatalogue)
 
 function fermer() {
+  const seance = creee.value
   ouvert.value = false
+  creee.value = null
   reinitialiser()
+  if (seance) emit('created', seance)
 }
 
 function terminer(seance) {
-  if (seance) {
-    ouvert.value = false
-    emit('created', seance)
-  }
+  if (seance) creee.value = seance
 }
 
 async function soumettre() {

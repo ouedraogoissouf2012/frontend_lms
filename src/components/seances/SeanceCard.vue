@@ -1,5 +1,6 @@
 <template>
-  <div class="seance-card">
+  <div class="seance-card" :class="{ 'seance-en-evidence': enEvidence }" :data-seance-id="seance.id">
+    <!-- #794 : la séance qu'on vient de créer porte le repère (style global) ; `data-seance-id` la fait retrouver. -->
     <SeanceCardHeader :seance="seance" />
 
     <SeanceCardInfo :seance="seance" />
@@ -41,7 +42,9 @@ defineProps({
   isEnseignant: { type: Boolean, default: false },
   // id de la séance dont une action est en cours (ou null)
   actionLoading: { type: [Number, String, null], default: null },
-  erreurDeDemarrage: { type: String, default: null }
+  erreurDeDemarrage: { type: String, default: null },
+  // #794 : la séance qu'on vient de créer, mise en évidence au retour à la liste.
+  enEvidence: { type: Boolean, default: false }
 })
 
 defineEmits(['activate', 'start', 'deactivate', 'join', 'end', 'updated'])

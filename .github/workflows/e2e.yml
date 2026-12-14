@@ -262,6 +262,16 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/reprise-visio.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/reprise-visio-seances.json"
           en_e2e node "$PWD/outils/parcours-reprise-visio.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/reprise-visio-seances.json" "$PWD/sortie"
 
+      # #794 (remarque n° 11) : après « Créer la séance », la suite s'enchaîne dans la même fenêtre (activer, démarrer,
+      # entrer, ou la phrase qui dit à partir de quand) ; « Terminer » met la carte en évidence, sans identifiant de
+      # salle. L'enseignant 2, sur des créneaux à venir. Captures clair/sombre, grand écran/téléphone, avant/après.
+      - name: Après la création, la suite s'enchaîne (#794, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-suite-creation.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
       - name: Résumé, sorties réseau et appels à KLASSCI
         if: always()
         run: |
@@ -288,6 +298,7 @@ jobs:
             cat sortie/demandes.md 2>/dev/null || echo "(pas de parcours de la page des demandes d'ouverture)"
             cat sortie/appel-prerempli.md 2>/dev/null || echo "(pas de parcours de l'appel pré-rempli)"
             cat sortie/reprise-visio.md 2>/dev/null || echo "(pas de parcours de la reprise de la visio)"
+            cat sortie/suite-creation.md 2>/dev/null || echo "(pas de parcours de la suite de la création)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Artefacts (données fictives seulement)
@@ -311,6 +322,8 @@ jobs:
             sortie/reprise-visio.json
             sortie/reprise-visio.md
             sortie/reprise-visio-seances.json
+            sortie/suite-creation.json
+            sortie/suite-creation.md
             sortie/captures/
             sortie/ecole-lms.log
             sortie/faux-klassci.jsonl
