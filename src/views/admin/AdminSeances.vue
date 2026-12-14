@@ -10,7 +10,7 @@
             <p class="page-subtitle">Gérer toutes les séances de visioconférence</p>
           </div>
         </div>
-        <SeanceCreateAction @created="refreshData" />
+        <SeanceCreateAction @created="mettreEnEvidence($event, refreshData)" />
         <button @click="refreshData" class="refresh-btn" title="Actualiser les données">
           <ArrowPathIcon :class="['w-5 h-5', { 'animate-spin': loading }]" />
         </button>
@@ -51,6 +51,7 @@
       <SeancesList
         v-else
         :seances="seancesAffichees"
+        :id-en-evidence="idEnEvidence"
         @view-details="viewSeanceDetails"
         @enable-visio="enableVisio"
         @updated="refreshData"
@@ -76,6 +77,7 @@ import ContentLoader from '@/components/common/ContentLoader.vue'
 import SeancesFilters from '@/components/admin/SeancesFilters.vue'
 import SeancesList from '@/components/admin/SeancesList.vue'
 import SeanceCreateAction from '@/components/seances/SeanceCreateAction.vue'
+import { useSeanceMiseEnEvidence } from '@/composables/useSeanceMiseEnEvidence'
 import FiltreDePeriode from '@/components/admin/FiltreDePeriode.vue'
 import { computed, onMounted } from 'vue'
 import { useAdminSeances } from '@/composables/useAdminSeances'
@@ -90,6 +92,8 @@ const {
   loading, error, canRetry, seances, teachers, classes, filters,
   loadSeances, refreshData, viewSeanceDetails, enableVisio,
 } = useAdminSeances()
+// #794 : au retour de la création, la séance créée est mise en évidence.
+const { idEnEvidence, mettreEnEvidence } = useSeanceMiseEnEvidence()
 
 // #707 : la période (par défaut celle en cours) retient les séances par leur classe.
 const { periodes, choix, charger: chargerPeriodes, seancesRetenues } = useFiltreDePeriode()
