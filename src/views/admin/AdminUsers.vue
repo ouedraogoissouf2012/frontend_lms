@@ -7,7 +7,8 @@
           <h1 class="page-title">Gestion des Utilisateurs</h1>
           <p class="page-subtitle">Enseignants, étudiants et autres utilisateurs de l'institution</p>
         </div>
-        <div class="header-actions">
+        <!-- #787 : pas `.header-actions`, que la règle mobile globale (mobile/_navigation.css) empile et étire à 100 %. -->
+        <div class="utilisateurs-actions">
           <!-- #787 : une page de liste ; le formulaire s'ouvre en panneau. #648 : seulement dans une école qui tient sa
                propre liste (capacité peutInscrireLocalement). -->
           <BaseButton
@@ -169,8 +170,8 @@ function apresActe({ acte }) {
   font-size: 1.25rem;
 }
 
-/* #787 : « Nouvel utilisateur » à côté d'« Actualiser ». */
-.header-actions {
+/* #787 : « Nouvel utilisateur » à côté d'« Actualiser », sur une ligne, aux deux tailles. */
+.utilisateurs-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
