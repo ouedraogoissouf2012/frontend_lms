@@ -116,7 +116,9 @@ async function parcourir(page) {
     const confirmer = bouton(fenetre, 'Refuser la demande')
     const inactif = (await confirmer.getAttribute('aria-disabled')) === 'true'
     const avant = refusEnvoyes.length
-    await confirmer.click()
+    // Playwright tient un bouton aria-disabled pour inactif et n'y clique pas : le clic est FORCÉ, comme celui d'une
+    // personne qui clique quand même. Ce qui compte : rien ne part.
+    await confirmer.click({ force: true, timeout: 5000 })
     await page.waitForTimeout(1500)
     noter('un motif trop court ne part pas, « Refuser la demande » inactif', controlerLeRefusBloque({ inactif, appels: refusEnvoyes.length - avant }))
     noter('la règle du motif est affichée', (await fenetre.innerText()).includes(REGLE_AFFICHEE) ? null : 'aucune règle dans la fenêtre')
