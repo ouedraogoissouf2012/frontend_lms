@@ -38,6 +38,8 @@ describe('constats du parcours de l’appel pré-rempli', () => {
   it('un pourcentage montré à un élève jamais connecté, ou une marque hors de la fenêtre, est ROUGE', () => {
     const rouges = constater({ ...LECTURES_VERTES, ouvert: `${LECTURES_VERTES.ouvert} 0 min sur 60, 0 %`, visibilite: 'hors de la fenêtre : Présence de Eleve 3 E2E' })
     expect(rouges.filter((c) => !c.vert).map((c) => c.libelle)).toEqual(['aucun pourcentage sans connexion', 'chaque marque se voit sans défilement horizontal'])
+    // Le rouge nomme ce qui a été lu : la marque qui déborde.
+    expect(resumeAppel([{ taille: 'telephone', echec: null, constats: rouges }]).markdown).toContain('lu : « hors de la fenêtre : Présence de Eleve 3 E2E »')
   })
 
   it('un échec du parcours, ou aucun résultat, est ROUGE avec sa raison', () => {

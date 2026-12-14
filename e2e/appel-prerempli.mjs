@@ -32,8 +32,11 @@ export const CONSTATS_APPEL = Object.freeze([
  */
 export function constater(lectures) {
   return CONSTATS_APPEL.map(({ libelle, ou, attendu, absent }) => {
-    const parait = String(lectures[ou] ?? '').includes(attendu)
-    return { libelle, attendu: absent ? `sans « ${attendu} »` : attendu, vert: absent ? !parait : parait }
+    const lu = String(lectures[ou] ?? '')
+    const parait = lu.includes(attendu)
+    const vert = absent ? !parait : parait
+    // Un rouge dit ce qui a été lu (borné) : « hors de la fenêtre : Présence de … » nomme les marques qui débordent.
+    return { libelle, attendu: absent ? `sans « ${attendu} »` : attendu, vert, ...(vert ? {} : { lu: lu.slice(0, 160) }) }
   })
 }
 
@@ -53,7 +56,7 @@ export function resumeAppel(resultats) {
     }
     for (const c of r.constats) {
       if (!c.vert) vert = false
-      lignes.push(`- ${c.vert ? 'VERT' : 'ROUGE'} : ${c.libelle} (${c.attendu})`)
+      lignes.push(`- ${c.vert ? 'VERT' : 'ROUGE'} : ${c.libelle} (${c.attendu})${c.lu ? ` — lu : « ${c.lu} »` : ''}`)
     }
     lignes.push('')
   }

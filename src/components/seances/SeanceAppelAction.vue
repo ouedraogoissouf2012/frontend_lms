@@ -175,8 +175,15 @@ async function soumettre() {
 }
 
 /* Au téléphone, chaque élève s'empile : nom et visio à gauche, marque à droite, sans défilement horizontal. Les
-   en-têtes sont masqués à l'œil seulement : le select garde son nom accessible (« Présence de … »). */
+   en-têtes sont masqués à l'œil seulement : le select garde son nom accessible (« Présence de … »).
+   La feuille globale mobile/_tables.css impose `table { min-width: 600px !important }` sous 768 px : sans la levée
+   ci-dessous, le tableau garde 600 px et la marque sort de la fenêtre (E2E 49177896386, mesuré au rendu). Le
+   `!important` répond au sien ; la classe du tableau, plus précise que `table`, l'emporte. */
 @media (max-width: 640px) {
+  .appel-table {
+    min-width: 0 !important;
+  }
+
   .appel-table thead {
     position: absolute;
     width: 1px;
