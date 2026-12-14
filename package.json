@@ -67,7 +67,7 @@
     "qrcode-generator": "^2.0.4",
     "temporal-polyfill": "^1.0.8",
     "vue": "^3.5.47",
-    "vue-router": "^5.6.1",
+    "vue-router": "^5.7.1",
     "vue3-easy-data-table": "^1.5.47",
     "vuedraggable": "^4.1.0"
   },
