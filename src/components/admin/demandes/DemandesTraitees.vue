@@ -107,6 +107,7 @@ function decision(d) {
 
 .traitees__titre {
   font-size: var(--font-size-lg);
+  font-weight: 600;
   color: var(--text-primary);
 }
 

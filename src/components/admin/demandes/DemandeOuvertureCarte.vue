@@ -170,7 +170,12 @@ const statut = computed(() => STATUTS[props.demande.statut] ?? '')
   color: var(--text-primary);
 }
 
-.demande__recue,
+.demande__recue {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
 .demande__erreur {
   margin: 0;
 }
