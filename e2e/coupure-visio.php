@@ -8,15 +8,19 @@
 //   chemin du produit (sa fiche, « Rejoindre le cours ») : sa participation est celle que `join` écrit ;
 // - `couper <id>` : la participation ouverte de l'élève est fermée par le service du produit
 //   (`AttendanceLifecycleService::disconnect`), comme le détecteur d'inactivité la ferme (lms_backend#1886) ;
-// - `terminer <id>` : la visio passe terminée (données fictives, comme #814 : ni l'enseignant ni Jitsi ne jouent ici) ;
-// - `sessions <id>` : le nombre de sessions de présence de l'élève, et celles encore ouvertes (JSON sur la sortie).
+// - `terminer <id>` : la visio est close par le service du produit (`SeanceClosingService::close`, comme quand
+//   l'enseignant est parti) : la visio passe terminée ET les participations ouvertes sont fermées ;
+// - `sessions <id>` : les sessions de présence de l'élève, c'est-à-dire ses intervalles `connexions_visio` (#1885 :
+//   une ligne de présence par élève et par séance, un intervalle par session), et ceux encore ouverts (JSON).
 //
 // Usage : php <ce fichier> <dossier du back> <jeu.json> <fichier de sortie json> <action> [<id de séance>]
 
+use App\Models\ConnexionVisio;
 use App\Models\ESBTPAttendance;
 use App\Models\Institution;
 use App\Models\Seance;
 use App\Models\User;
+use App\Services\Seances\AutoClose\SeanceClosingService;
 use App\Services\TenantManager;
 use App\Services\Visio\AttendanceLifecycleService;
 use Illuminate\Contracts\Console\Kernel;
@@ -78,10 +82,9 @@ if (! $seance instanceof Seance) {
     fwrite(STDERR, "[coupure-visio] séance {$id} introuvable\n");
     exit(1);
 }
-$sessions = fn () => ESBTPAttendance::query()->where('seance_id', $seance->id)->where('user_id', $eleve->id);
 
 if ($action === 'couper') {
-    $ouvertes = $sessions()->where('status', 'connected')->get();
+    $ouvertes = ESBTPAttendance::query()->where('seance_id', $seance->id)->where('user_id', $eleve->id)->where('status', 'connected')->get();
     foreach ($ouvertes as $attendance) {
         app(AttendanceLifecycleService::class)->disconnect($attendance, $attendance->last_seen_at);
     }
@@ -90,12 +93,13 @@ if ($action === 'couper') {
 }
 
 if ($action === 'terminer') {
-    $seance->forceFill(['visio_status' => 'terminee', 'visio_active' => false, 'visio_ended_at' => now()])->save();
+    app(SeanceClosingService::class)->close($seance, 'teacher_disconnected', now());
     fwrite(STDOUT, json_encode(['terminee' => $seance->id])."\n");
     exit(0);
 }
 
+$intervalles = fn () => ConnexionVisio::query()->where('seance_id', $seance->id)->where('user_id', $eleve->id);
 fwrite(STDOUT, json_encode([
-    'sessions' => $sessions()->count(),
-    'ouvertes' => $sessions()->where('status', 'connected')->count(),
+    'sessions' => $intervalles()->count(),
+    'ouvertes' => $intervalles()->whereNull('sortie_at')->count(),
 ])."\n");
