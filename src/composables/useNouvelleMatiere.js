@@ -22,7 +22,7 @@ export function useNouvelleMatiere({ relire }) {
   }
 
   function apresCreation(matiere) {
-    idEnEvidence.value = null // FALSIFICATION D74 : la matiere creee n est plus mise en evidence
+    idEnEvidence.value = matiere?.id ?? null
     relire(true)
   }
 
