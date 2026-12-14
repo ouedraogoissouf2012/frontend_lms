@@ -240,8 +240,12 @@ const props = defineProps({
   erreurDeDemarrage: { type: String, default: null }
 })
 
-// La fenêtre n'est pas encore ouverte : « 15 minutes avant ». Des présences arrêtées se disent toujours.
-const avantLaFenetre = computed(() => !props.visio.window?.has_started && !presencesArretees({ visio: props.visio }))
+// La fenêtre n'est pas encore ouverte (ni démarrage possible, ni début passé) : « 15 minutes avant ». Le serveur
+// ouvre `can_start` 15 min AVANT le début (`has_started` encore faux) : là, le bouton. Des présences arrêtées se disent.
+const avantLaFenetre = computed(() => {
+  const fenetre = props.visio.window ?? {}
+  return !fenetre.can_start && !fenetre.has_started && !presencesArretees({ visio: props.visio })
+})
 
 defineEmits(['start', 'join', 'start-recording', 'stop-recording'])
 
