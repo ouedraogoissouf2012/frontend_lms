@@ -116,6 +116,27 @@ async function demarrer(page, fenetre, id) {
   return lectureDuDemarrage(statuts, relu.corps?.data?.visio?.status ?? null)
 }
 
+/**
+ * Sortir de la salle ouverte par « Démarrer la visio », par les gestes réels : « Ne pas rejoindre » si le choix du
+ * mode est affiché, sinon « Quitter le cours » (puis « Quitter seulement » si la fenêtre de départ de #796 s'ouvre).
+ * Sans cela, la participation reste active au serveur et, à la taille suivante, la reprise R8 (VisioRoom) propose
+ * de la rejoindre par-dessus l'écran : le clic suivant est intercepté. Rend null, ou la raison d'un échec.
+ */
+async function quitterLaSalle(page) {
+  const nePas = page.getByRole('button', { name: 'Ne pas rejoindre' })
+  const quitter = page.getByRole('button', { name: 'Quitter le cours' })
+  await nePas.or(quitter).first().waitFor({ state: 'visible', timeout: ATTENTE }).catch(() => {})
+  if (await nePas.isVisible().catch(() => false)) await nePas.click()
+  else if (await quitter.isVisible().catch(() => false)) {
+    await quitter.click()
+    const seul = page.getByRole('button', { name: 'Quitter seulement' })
+    if (await seul.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) await seul.click()
+  }
+  await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {})
+  const active = (await lireApi(page, '/lms/visio/active')).corps?.data?.seance_id ?? null
+  return active ? `la participation à la séance ${active} reste active après la sortie de la salle` : null
+}
+
 /** Une taille : connexion de l'enseignant 2, puis la séance « plus tard » ; au grand écran, la séance démarrable. */
 async function parcourir(navigateur, taille) {
   const contexte = await navigateur.newContext({ viewport: { width: taille.width, height: taille.height } })
@@ -144,6 +165,8 @@ async function parcourir(navigateur, taille) {
       lectures.suiteDemarrable = await lireLaFenetre(maintenant.fenetre)
       await capturerLesDeuxThemes(page, 'suite-demarrable', taille)
       lectures.demarrage = await demarrer(page, maintenant.fenetre, maintenant.id)
+      const sortie = await quitterLaSalle(page)
+      if (sortie) return { echec: sortie, constats: constater(constats, lectures) }
     }
     return { echec: null, constats: constater(constats, lectures) }
   } catch (erreur) {
