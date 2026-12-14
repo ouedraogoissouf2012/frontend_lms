@@ -15,6 +15,7 @@ import { chromium } from 'playwright'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { connecter } from './connexion.mjs'
+import { bouton } from './gestes.mjs'
 import { lireApi } from './fonctionnels.mjs'
 import { TAILLES } from './formulaires.mjs'
 import { FAUX_JITSI, constater, constatsDepart, lectureDeLIssue, resumeDepart } from './depart-visio.mjs'
@@ -57,7 +58,9 @@ async function entrerDansLaSalle(page, seance) {
   if (!(await carte.waitFor({ state: 'visible', timeout: ATTENTE }).then(() => true, () => false))) {
     return `carte de la visio en cours (${seance.plage}) introuvable sur /teacher/seances`
   }
-  await carte.getByRole('button', { name: 'Rejoindre', exact: true }).click()
+  // Le bouton porte une icône (`fa-dot-circle-o`, sans aria-hidden) : son glyphe entre dans le nom accessible.
+  // `bouton` (gestes.mjs) tolère l'icône, jamais un autre mot.
+  await bouton(carte, 'Rejoindre').click()
   const choix = page.getByRole('dialog', { name: 'Comment souhaitez-vous suivre ?' })
   if (!(await choix.waitFor({ timeout: ATTENTE }).then(() => true, () => false))) return 'le choix du mode n’a pas paru après « Rejoindre »'
   await choix.getByRole('button', { name: 'Rejoindre le cours' }).click()
@@ -87,9 +90,9 @@ async function parcourir(navigateur, taille) {
     await capturerLesDeuxThemes(page, 'fenetre', taille)
 
     const voie = taille.nom === 'grand' ? 'Terminer la séance pour tous' : 'Quitter seulement'
-    const bouton = page.getByRole('button', { name: voie })
-    if (await bouton.isVisible().catch(() => false)) {
-      await bouton.click()
+    const boutonDeLaVoie = page.getByRole('button', { name: voie })
+    if (await boutonDeLaVoie.isVisible().catch(() => false)) {
+      await boutonDeLaVoie.click()
       await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {})
       await page.waitForTimeout(1200)
     }
@@ -99,10 +102,21 @@ async function parcourir(navigateur, taille) {
       await capturerLesDeuxThemes(page, 'terminee', taille)
     }
     return { echec: null, constats: constater(constats, lectures) }
+  } catch (erreur) {
+    // Un échec du parcours se VOIT : l'écran au moment de l'erreur, sous un nom fixe.
+    await page.screenshot({ path: join(dossier, `erreur_${taille.nom}.png`), fullPage: true }).catch(() => {})
+    throw erreur
   } finally {
     await contexte.close()
   }
 }
+
+/**
+ * L'erreur et son journal Playwright (« waiting for getByRole(…) », « <nav …> intercepts pointer events ») : la première
+ * ligne seule ne dit ni quel bouton ni pourquoi.
+ */
+const journalDeLErreur = (erreur) => String(erreur?.message ?? erreur).split('\n').map((l) => l.trim()).filter(Boolean)
+  .slice(0, 14).join(' | ').slice(0, 1500)
 
 const navigateur = await chromium.launch()
 const resultats = []
@@ -112,7 +126,7 @@ try {
     try {
       resultat = { taille: taille.nom, ...(await parcourir(navigateur, taille)) }
     } catch (erreur) {
-      resultat = { taille: taille.nom, echec: `erreur du parcours : ${String(erreur?.message ?? erreur).split('\n')[0]}`, constats: [] }
+      resultat = { taille: taille.nom, echec: `erreur du parcours : ${journalDeLErreur(erreur)}`, constats: [] }
     }
     resultats.push(resultat)
   }
