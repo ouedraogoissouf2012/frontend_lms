@@ -17,14 +17,17 @@
       <LienActivationEncadre
         ref="encadre"
         :lien-activation="lienActivation"
-        :message="messageValidation"
+        :validation="validation"
+        :suivi-epuise="suiviEpuise"
+        :alerte-du-suivi="alerteDuSuivi"
         :validation-en-vol="motifRetenue === 'validation'"
         @transmis="onTransmis"
+        @actualiser="actualiserLEnvoi"
       />
 
       <ContentLoader v-if="loading" text="Chargement des demandes..." />
 
-      <p v-else-if="demandes.length === 0 && !lienActivation" class="demandes-vide">Aucune demande en attente.</p>
+      <p v-else-if="demandes.length === 0 && !validation" class="demandes-vide">Aucune demande en attente.</p>
 
       <div v-else class="demandes-liste">
         <DemandeOuvertureCarte
@@ -35,6 +38,7 @@
           :peut-valider="peutValider(d.id)"
           :peut-refuser="peutRefuser(d.id)"
           :id-raison-validation="idRaisonValidation"
+          :erreurs="erreursValidation.id === d.id ? erreursValidation : SANS_ERREUR_VALIDATION"
           @valider="onValider(d)"
           @refuser="ouvrirRefus(d)"
         />
@@ -45,6 +49,18 @@
         <span>Page {{ page }} / {{ lastPage }}</span>
         <button type="button" class="refresh-btn" :aria-disabled="peutRecharger && page < lastPage ? 'false' : 'true'" @click="peutRecharger && page < lastPage && load(page + 1)">Suivant</button>
       </nav>
+
+      <!-- #781 (D3) : où l'on en est APRÈS la décision. -->
+      <DemandesTraitees
+        :statut="traitees.statut.value"
+        :lignes="traitees.lignes.value"
+        :loading="traitees.loading.value"
+        :error="traitees.error.value"
+        :page="traitees.page.value"
+        :last-page="traitees.lastPage.value"
+        @choisir="traitees.choisir"
+        @page="traitees.charger"
+      />
     </FormPage>
 
     <RefusDemandeModale
@@ -71,7 +87,9 @@ import FormPage from '@/components/ui/FormPage.vue'
 import DemandeOuvertureCarte from '@/components/admin/demandes/DemandeOuvertureCarte.vue'
 import LienActivationEncadre from '@/components/admin/demandes/LienActivationEncadre.vue'
 import RefusDemandeModale from '@/components/admin/demandes/RefusDemandeModale.vue'
+import DemandesTraitees from '@/components/admin/demandes/DemandesTraitees.vue'
 import { useAdminSchoolRequests } from '@/composables/useAdminSchoolRequests'
+import { useDemandesTraitees } from '@/composables/useDemandesTraitees'
 import { useGardeLienAffiche } from '@/composables/useGardeLienAffiche'
 import { formatDateLong } from '@/utils/formatters'
 
@@ -81,9 +99,13 @@ const encadre = ref(null)
 
 const {
   demandes, loading, error, page, lastPage, total, estOccupee, peutValider, peutRefuser, motifRetenue,
-  lienActivation, messageValidation, erreursRefus, messageRefus,
-  load, valider, refuser, effacerErreurRefus, fermerLien,
+  lienActivation, validation, erreursValidation, suiviEpuise, alerteDuSuivi, erreursRefus, messageRefus,
+  load, valider, refuser, effacerErreurRefus, fermerLien, actualiserLEnvoi,
 } = useAdminSchoolRequests()
+// #781 (D3) : les demandes tranchées, relues après chaque décision.
+const traitees = useDemandesTraitees()
+/** Une carte dont la validation n'a pas échoué n'a rien à dire. */
+const SANS_ERREUR_VALIDATION = Object.freeze({ slug: '', general: '' })
 
 // C1 : quitter l'écran ou recharger ne détruit plus le lien en silence.
 useGardeLienAffiche(motifRetenue)
@@ -114,6 +136,7 @@ watch(demandes, (list) => {
 
 onMounted(() => {
   load()
+  traitees.charger()
 })
 
 /*
@@ -126,7 +149,8 @@ async function onValider(d) {
   if (!peutValider(d.id)) return
   if (await valider(d.id, slugs[d.id])) {
     await nextTick()
-    encadre.value?.focaliserLien()
+    encadre.value?.focaliserTitre()
+    traitees.charger(1)
   }
 }
 
@@ -166,6 +190,7 @@ async function onConfirmerRefus(motif) {
     refus.demande = null
     await nextTick()
     focaliserTitre()
+    traitees.charger(1)
   }
 }
 </script>

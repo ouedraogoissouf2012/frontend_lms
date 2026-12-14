@@ -2,7 +2,9 @@ import { computed, ref } from 'vue'
 import { extractList } from '@/utils/apiList'
 import { repartirErreurs } from '@/utils/erreursDuServeur'
 import { longueurCommeLeServeur } from '@/utils/texteCommeLeServeur'
+import { defautDeLIdentifiant } from '@/utils/identifiantEcole'
 import { schoolRequestsService } from '@/services/schoolRequests'
+import { useSuiviDeLEnvoi } from '@/composables/useSuiviDeLEnvoi'
 
 /**
  * #780 — la règle du motif de refus, celle du serveur (RefuseSchoolRequestRequest.php:30, `min:10|max:2000`), comptée
@@ -20,8 +22,13 @@ export function defautDuMotif(motif) {
   return ''
 }
 
+// #781 (D5) : la règle de l'identifiant vit dans un module pur ; elle est rendue ici avec les autres règles de l'écran.
+export { REGLE_IDENTIFIANT, defautDeLIdentifiant } from '@/utils/identifiantEcole'
+
 /** Pas d'erreur de refus : un objet figé, remplacé et jamais modifié en place. */
 const SANS_ERREUR = Object.freeze({ motif: '', general: '' })
+/** #781 (R2) : pas d'erreur de validation. Une seule validation à la fois : l'erreur nomme SA demande. */
+const SANS_ERREUR_VALIDATION = Object.freeze({ id: null, slug: '', general: '' })
 
 export function useAdminSchoolRequests() {
   const demandes = ref([])
@@ -38,7 +45,11 @@ export function useAdminSchoolRequests() {
   // #780 (R3) : le refus réussi est dit près du titre, où va le focus ; il s'efface au geste suivant.
   const messageRefus = ref('')
   const lienActivation = ref('')
-  const messageValidation = ref('')
+  // #781 (D1) : ce que la validation a RÉELLEMENT produit — l'école, l'adresse et l'état de l'envoi du lien, et le
+  // demandeur à qui le transmettre. L'encadré en tire ses textes (utils/envoiDuLien) ; `null` sans encadré.
+  const validation = ref(null)
+  const erreursValidation = ref(SANS_ERREUR_VALIDATION)
+  const suivi = useSuiviDeLEnvoi(validation)
   // B1 (revue de #449) : le lien n'existe qu'APRÈS l'attente. Une validation EN VOL bloque
   // donc toute autre validation, et chaque demande suit SON état occupé : un identifiant
   // unique pour la page réactivait les boutons d'une demande encore en vol.
@@ -102,8 +113,9 @@ export function useAdminSchoolRequests() {
   }
 
   function fermerLien() {
+    suivi.arreter()
     lienActivation.value = ''
-    messageValidation.value = ''
+    validation.value = null
   }
 
   async function valider(id, slug) {
@@ -111,18 +123,34 @@ export function useAdminSchoolRequests() {
     // (ActivationTokenService::emettre n'est appelé qu'à la validation). Valider une
     // autre demande l'effaçait : refusé tant qu'il n'a pas été marqué transmis.
     if (!peutValider(id)) return false
-    validationEnVol.value = true
-    occuper(id)
     error.value = ''
     messageRefus.value = ''
+    // #781 (R1) : un identifiant hors règle ne part pas ; ce qui ne va pas est dit sous le champ de CETTE demande.
+    const defaut = defautDeLIdentifiant(slug)
+    if (defaut) {
+      erreursValidation.value = Object.freeze({ id, slug: defaut, general: '' })
+      return false
+    }
+    erreursValidation.value = SANS_ERREUR_VALIDATION
+    validationEnVol.value = true
+    occuper(id)
+    const tranchee = demandes.value.find((d) => d.id === id)
     try {
       const response = await schoolRequestsService.validate(id, slug)
       lienActivation.value = response.data?.activation_url || ''
-      messageValidation.value = 'École ouverte. Transmettez le lien : il ne sera plus affiché.'
+      validation.value = validationDe(id, response?.data, tranchee)
       retirer(id)
+      suivi.suivre()
       return true
     } catch (err) {
-      error.value = err.userMessage || 'La validation a échoué.'
+      // #781 (R2) : un 422 sur l'identifiant sous son champ ; tout autre échec dans l'alerte de la carte.
+      const { parChamp, reste } = repartirErreurs(err?.fieldErrors, { slug: 'slug' })
+      const slugFautif = parChamp.slug ?? ''
+      erreursValidation.value = Object.freeze({
+        id,
+        slug: slugFautif,
+        general: reste || (slugFautif ? '' : err?.userMessage || 'La validation a échoué.'),
+      })
       return false
     } finally {
       validationEnVol.value = false
@@ -178,12 +206,31 @@ export function useAdminSchoolRequests() {
     peutRefuser,
     motifRetenue,
     lienActivation,
-    messageValidation,
+    validation,
+    erreursValidation,
+    suiviEpuise: suivi.suiviEpuise,
+    alerteDuSuivi: suivi.alerteDuSuivi,
+    actualiserLEnvoi: suivi.actualiser,
     load,
     valider,
     refuser,
     effacerErreurRefus,
     fermerLien,
+  }
+}
+
+/**
+ * #781 (D1) : la validation telle que l'encadré la dit, lue sur les champs structurés de la réponse (lms#1620,
+ * lms#1882), jamais sur son message. Le demandeur vient de la demande tranchée : c'est à lui que le lien revient.
+ */
+function validationDe(id, data, demande) {
+  const envoi = data?.activation_envoi
+  return {
+    id,
+    ecole: data?.institution?.name || demande?.nom_ecole || '',
+    adresse: data?.activation_envoyee_a || null,
+    envoi: { etat: envoi?.etat ?? null, le: envoi?.le ?? null },
+    demandeur: { nom: demande?.nom_demandeur ?? '', email: demande?.email_demandeur ?? '' },
   }
 }
 

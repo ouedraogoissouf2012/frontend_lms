@@ -20,8 +20,15 @@ vi.mock('@/composables/useConfirm', () => ({ useConfirm: () => ({ confirm: (...a
 const list = vi.fn()
 const validate = vi.fn()
 const refuse = vi.fn()
+// #781 : la section « Demandes traitées » lit son statut ; elle reste vide ici.
+const traitees = vi.fn(async () => ({ success: true, data: [], meta: { current_page: 1, last_page: 1, total: 0 } }))
 vi.mock('@/services/schoolRequests', () => ({
-  schoolRequestsService: { list: (...a) => list(...a), validate: (...a) => validate(...a), refuse: (...a) => refuse(...a) },
+  schoolRequestsService: {
+    list: (...a) => list(...a),
+    traitees: (...a) => traitees(...a),
+    validate: (...a) => validate(...a),
+    refuse: (...a) => refuse(...a),
+  },
 }))
 
 import AdminSchoolRequests from '@/views/admin/AdminSchoolRequests.vue'
@@ -171,25 +178,31 @@ describe('accessibilité et focus (D17 : A3, A4, N2, C3, R5)', () => {
     w.unmount()
   })
 
-  it('une erreur de validation est annoncée dans la région alert, qui prend sa présentation', async () => {
+  // #781 (R2, renversé, déclaré) : l'échec d'une validation se dit dans l'alerte de SA carte, plus dans le bandeau.
+  it('une erreur de validation est annoncée dans l’alerte de sa carte, qui prend sa présentation', async () => {
     const w = await monter()
     validate.mockRejectedValueOnce(Object.assign(new Error('x'), { userMessage: 'Refusé.' }))
     await bouton(w, 1, 'Valider').trigger('click')
     await flushPromises()
-    expect(w.find('[role="alert"]').text()).toBe('Refusé.')
-    expect(w.find('[role="alert"]').classes()).toContain('error-banner')
+    const alerte = carte(w, 1).find('[role="alert"]')
+    expect(alerte.text()).toBe('Refusé.')
+    expect(alerte.classes()).toContain('demande__erreur--visible')
+    expect(w.find('.annonce[role="alert"]').text()).toBe('')
     w.unmount()
   })
 
-  it('après « Valider » : la région status annonce, et le focus va au champ du lien, nommé et décrit', async () => {
+  // #781 (renversé, déclaré) : la région status dit l'état RÉEL de l'envoi — ici, aucun courriel (pas d'adresse dans
+  // la réponse) — et le focus va au titre de l'encadré, là où l'action continue (R3).
+  it('après « Valider » : la région status annonce, le focus va au titre de l’encadré, et le champ du lien est nommé et décrit', async () => {
     const w = await monter()
     await validerA(w)
-    // C43 (renversé, déclaré) : le texte du front, jamais celui du serveur (« École ouverte. »).
-    expect(w.find('.lien-zone [role="status"]').text()).toBe('École ouverte. Transmettez le lien : il ne sera plus affiché.')
+    // C43 : le texte du front, jamais celui du serveur (« École ouverte. »).
+    expect(w.find('.lien-zone [role="status"]').text())
+      .toBe("Aucun courriel n'est envoyé. Transmettez vous-même le lien ci-dessous à D (d@x.test).")
+    expect(document.activeElement).toBe(w.find('.lien-titre').element)
     const champ = w.find('input.lien-input[readonly]')
-    expect(document.activeElement).toBe(champ.element)
     expect(champ.attributes('aria-label')).toBe("Lien d'activation")
-    expect(document.getElementById(champ.attributes('aria-describedby')).textContent).toMatch(/ne sera plus affiché/)
+    expect(document.getElementById(champ.attributes('aria-describedby')).textContent).toMatch(/affiché une seule fois/)
     w.unmount()
   })
 

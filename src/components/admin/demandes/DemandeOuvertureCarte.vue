@@ -29,18 +29,33 @@
       </div>
     </dl>
 
-    <div class="demande__identifiant">
-      <label :for="ids.identifiant">Identifiant de l'école</label>
-      <input
-        :id="ids.identifiant"
-        v-model="identifiant"
-        class="demande__champ"
-        autocomplete="off"
-        spellcheck="false"
-        :aria-describedby="ids.aide"
-      >
-      <p :id="ids.aide" class="demande__aide">{{ AIDE_IDENTIFIANT }}</p>
-    </div>
+    <!-- #781 (R1, R2) : la règle du serveur est affichée, et l'erreur de l'identifiant s'écrit SOUS lui : le défaut de
+         la saisie en cours, dès qu'elle sort de la règle, sinon l'erreur rendue par le serveur. -->
+    <ChampFormulaire
+      :id="ids.identifiant"
+      class="demande__identifiant"
+      etiquette="Identifiant de l'école"
+      :aide="AIDE_IDENTIFIANT"
+      :regle="REGLE_IDENTIFIANT"
+      :erreur="erreurDuChamp"
+    >
+      <template #default="{ id, decritPar, invalide }">
+        <input
+          :id="id"
+          ref="champ"
+          v-model="identifiant"
+          class="demande__champ"
+          autocomplete="off"
+          spellcheck="false"
+          :aria-describedby="decritPar"
+          :aria-invalid="invalide ? 'true' : 'false'"
+        >
+      </template>
+    </ChampFormulaire>
+
+    <!-- #781 (R2) : un échec de la validation qui n'est d'aucun champ se dit ICI, dans la carte. Région présente dès
+         le montage. -->
+    <p class="demande__erreur" :class="{ 'demande__erreur--visible': erreurs.general }" role="alert">{{ erreurs.general }}</p>
 
     <!-- aria-disabled, pas disabled : le bouton garde le focus clavier, et la raison du refus est lue avec lui.
          L'action dangereuse est tenue à part, à gauche ; l'action principale ferme la ligne. -->
@@ -56,9 +71,9 @@
       <BaseButton
         variant="primary"
         class="demande__action"
-        :aria-disabled="peutValider ? 'false' : 'true'"
-        :aria-describedby="peutValider ? undefined : idRaisonValidation"
-        @click="$emit('valider')"
+        :aria-disabled="validable ? 'false' : 'true'"
+        :aria-describedby="raisonDuValider"
+        @click="identifiantTenu && $emit('valider')"
       >
         Valider
       </BaseButton>
@@ -74,8 +89,10 @@
  *
  * Présentationnelle : la décision (valider, refuser) appartient à la page, qui tient les règles du composable.
  */
-import { computed, useId } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import ChampFormulaire from '@/components/ui/ChampFormulaire.vue'
+import { defautDeLIdentifiant, REGLE_IDENTIFIANT } from '@/utils/identifiantEcole'
 import { formatDateHeure } from '@/utils/formatters'
 
 /** Les statuts du contrat serveur (lms#1882). Un statut inconnu n'a pas de badge : jamais un libellé brut. */
@@ -89,6 +106,8 @@ const props = defineProps({
   peutRefuser: { type: Boolean, default: false },
   /** L'id du texte qui explique un « Valider » refusé (dans l'encadré du lien). */
   idRaisonValidation: { type: String, default: undefined },
+  /** #781 (R2) : les erreurs de la validation de CETTE demande — sous l'identifiant, ou dans l'alerte de la carte. */
+  erreurs: { type: Object, default: () => ({ slug: '', general: '' }) },
 })
 defineEmits(['valider', 'refuser'])
 
@@ -97,7 +116,30 @@ const identifiant = defineModel('identifiant', { type: String, default: '' })
 
 // Un id utilisable en sélecteur CSS, quel que soit le préfixe de useId.
 const base = `demande-${useId().replace(/[^\w-]/g, '-')}`
-const ids = Object.freeze({ nom: `${base}-nom`, identifiant: `${base}-identifiant`, aide: `${base}-aide` })
+const ids = Object.freeze({ nom: `${base}-nom`, identifiant: `${base}-identifiant` })
+const champ = ref(null)
+
+/**
+ * #781 (R1) : un identifiant hors règle ne part pas. Son défaut précis s'écrit sous le champ dès la saisie, sans
+ * attendre un clic : un « Valider » inactif dit pourquoi. Le bouton renvoie à ce défaut, puis à la règle ; la garde du
+ * composable tient même si un écran l'oublie.
+ */
+const defautEnDirect = computed(() => defautDeLIdentifiant(identifiant.value))
+const identifiantTenu = computed(() => !defautEnDirect.value)
+/** La saisie en cours passe avant une erreur du serveur, rendue sur une saisie d'avant. */
+const erreurDuChamp = computed(() => defautEnDirect.value || props.erreurs.slug)
+const validable = computed(() => props.peutValider && identifiantTenu.value)
+const raisonDuValider = computed(() => {
+  if (!identifiantTenu.value) return `${ids.identifiant}-erreur ${ids.identifiant}-regle`
+  return props.peutValider ? undefined : props.idRaisonValidation
+})
+
+// #781 (R2) : une erreur du serveur sur l'identifiant ramène le focus au champ, où elle est lue.
+watch(() => props.erreurs.slug, async (erreur) => {
+  if (!erreur) return
+  await nextTick()
+  champ.value?.focus()
+})
 
 const recueLe = computed(() => formatDateHeure(props.demande.created_at, { fallback: '' }))
 const statut = computed(() => STATUTS[props.demande.statut] ?? '')
@@ -133,11 +175,22 @@ const statut = computed(() => STATUTS[props.demande.statut] ?? '')
   color: var(--text-primary);
 }
 
-.demande__recue,
-.demande__aide {
+.demande__recue {
   margin: 0;
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
+}
+
+.demande__erreur {
+  margin: 0;
+}
+
+.demande__erreur--visible {
+  padding: var(--spacing-sm) var(--spacing-md);
+  color: var(--error-text);
+  background: var(--error-bg);
+  border: 1px solid var(--error-border);
+  border-radius: var(--radius-md);
 }
 
 .demande__statut {
@@ -210,11 +263,6 @@ const statut = computed(() => STATUTS[props.demande.statut] ?? '')
   gap: var(--spacing-xs);
   padding-block-start: var(--spacing-md);
   border-block-start: 1px solid var(--border-primary);
-}
-
-.demande__identifiant label {
-  font-weight: 600;
-  color: var(--text-primary);
 }
 
 .demande__champ {
