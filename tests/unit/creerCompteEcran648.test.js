@@ -22,7 +22,7 @@ vi.mock('@/composables/useAdminUsers', () => ({
 import AdminUsers from '@/views/admin/AdminUsers.vue'
 
 const Fente = defineComponent({ setup: (_, { slots }) => () => h('div', slots.default?.()) })
-const CompteCreationFactice = defineComponent({ name: 'CompteCreation', emits: ['cree', 'incertain'], setup: () => () => h('form', { class: 'compte-creation' }) })
+const CompteCreationFactice = defineComponent({ name: 'CompteCreation', emits: ['cree', 'incertain', 'fermer'], setup: () => () => h('form', { class: 'compte-creation' }) })
 
 function monter(capacite) {
   useAuthStore().meta = { peut_inscrire_localement: capacite }
@@ -32,6 +32,12 @@ function monter(capacite) {
   } } })
 }
 
+// #787 : le formulaire est replié derrière « Nouvel utilisateur » ; ces tests l'ouvrent d'abord.
+async function ouvert(w) {
+  await w.find('[data-test="nouvel-utilisateur"]').trigger('click')
+  return w
+}
+
 beforeEach(() => {
   setActivePinia(createPinia())
   useAuthStore().user = { id: 1, name: 'Admin fictif', role: 'admin' }
@@ -39,16 +45,18 @@ beforeEach(() => {
 })
 
 describe('#648 — le formulaire suit la capacité de l’école', () => {
-  it('école autonome (peutInscrireLocalement) : « Nouvel utilisateur » est offert', () => {
-    expect(monter(true).findComponent({ name: 'CompteCreation' }).exists()).toBe(true)
+  it('école autonome (peutInscrireLocalement) : « Nouvel utilisateur » est offert', async () => {
+    expect((await ouvert(monter(true))).findComponent({ name: 'CompteCreation' }).exists()).toBe(true)
   })
 
   it.each([[false], [undefined]])('capacité %s (école KLASSCI, ou méta absente) : aucun formulaire', (capacite) => {
-    expect(monter(capacite).findComponent({ name: 'CompteCreation' }).exists()).toBe(false)
+    const w = monter(capacite)
+    expect(w.find('[data-test="nouvel-utilisateur"]').exists()).toBe(false)
+    expect(w.findComponent({ name: 'CompteCreation' }).exists()).toBe(false)
   })
 
   it.each([['cree'], ['incertain']])('`%s` : la liste est relue (rechargement forcé)', async (evenement) => {
-    const w = monter(true)
+    const w = await ouvert(monter(true))
     await w.findComponent({ name: 'CompteCreation' }).vm.$emit(evenement, {})
     expect(loadAllUsers).toHaveBeenCalledWith(true)
   })
