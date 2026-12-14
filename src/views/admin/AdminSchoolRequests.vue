@@ -8,6 +8,9 @@
         </button>
       </div>
 
+      <!-- #780 (R3) : un refus réussi se dit ICI, sous le titre où va le focus. Région présente DÈS le montage. -->
+      <p class="demandes-succes" :class="{ 'demandes-succes--visible': messageRefus }" role="status">{{ messageRefus }}</p>
+
       <!-- Région présente DÈS le montage et jamais masquée : seule la présentation suit l'erreur. -->
       <p class="annonce" :class="{ 'error-banner': error }" role="alert">{{ error }}</p>
 
@@ -47,7 +50,7 @@
     <RefusDemandeModale
       v-model:show="refus.ouvert"
       :demande="refus.demande"
-      :erreur="erreurRefus"
+      :erreurs="erreursRefus"
       :occupee="refus.demande ? estOccupee(refus.demande.id) : false"
       @confirmer="onConfirmerRefus"
     />
@@ -78,7 +81,7 @@ const encadre = ref(null)
 
 const {
   demandes, loading, error, page, lastPage, total, estOccupee, peutValider, peutRefuser, motifRetenue,
-  lienActivation, messageValidation, erreurRefus,
+  lienActivation, messageValidation, erreursRefus, messageRefus,
   load, valider, refuser, effacerErreurRefus, fermerLien,
 } = useAdminSchoolRequests()
 
@@ -180,8 +183,18 @@ async function onConfirmerRefus(motif) {
 
 .demandes-synthese,
 .demandes-vide,
+.demandes-succes,
 .annonce {
   margin: 0;
+}
+
+.demandes-succes--visible {
+  padding: var(--spacing-md) var(--spacing-lg);
+  font-weight: 500;
+  color: var(--success-text);
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  border-radius: var(--radius-lg);
 }
 
 .demandes-synthese,

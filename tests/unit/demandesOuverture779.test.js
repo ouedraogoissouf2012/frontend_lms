@@ -213,29 +213,30 @@ describe('#779 — des actions hiérarchisées, un refus confirmé', () => {
     w.unmount()
   })
 
+  // #780 : un motif trop court ne part plus (R1) ; le refus raté est ici une panne du serveur, motif valide.
   it('un refus raté se dit DANS la fenêtre, qui reste ouverte et garde le motif (le bandeau de la page serait caché)', async () => {
-    refuse.mockRejectedValue(Object.assign(new Error('HTTP 422'), { userMessage: 'Le motif est trop court.' }))
+    refuse.mockRejectedValue(Object.assign(new Error('HTTP 500'), { userMessage: 'Le serveur ne répond pas.' }))
     const w = await monter()
     await bouton(carte(w, 1), 'Refuser').trigger('click')
     await flushPromises()
-    await w.find('textarea').setValue('Court')
+    await w.find('textarea').setValue('Dossier incomplet pour ouvrir.')
     await bouton(w, 'Refuser la demande').trigger('click')
     await flushPromises()
     const fenetre = w.find('[role="dialog"]')
 
-    expect(fenetre.find('[role="alert"]').text()).toBe('Le motif est trop court.')
-    expect(fenetre.find('textarea').element.value).toBe('Court')
+    expect(fenetre.find('[role="alert"]').text()).toBe('Le serveur ne répond pas.')
+    expect(fenetre.find('textarea').element.value).toBe('Dossier incomplet pour ouvrir.')
     expect(carte(w, 1)).toBeDefined()
     expect(w.find('.annonce[role="alert"]').text()).toBe('')
     w.unmount()
   })
 
   it('rouverte pour une AUTRE demande, la fenêtre repart d’un motif vide et sans erreur', async () => {
-    refuse.mockRejectedValue(Object.assign(new Error('HTTP 422'), { userMessage: 'Le motif est trop court.' }))
+    refuse.mockRejectedValue(Object.assign(new Error('HTTP 500'), { userMessage: 'Le serveur ne répond pas.' }))
     const w = await monter()
     await bouton(carte(w, 1), 'Refuser').trigger('click')
     await flushPromises()
-    await w.find('textarea').setValue('Court')
+    await w.find('textarea').setValue('Dossier incomplet pour ouvrir.')
     await bouton(w, 'Refuser la demande').trigger('click')
     await flushPromises()
     await bouton(w.find('[role="dialog"]'), 'Annuler').trigger('click')

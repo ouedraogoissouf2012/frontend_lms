@@ -1,9 +1,12 @@
-// #779 — la page « Demandes d'ouverture » au rendu, avec ses captures (clair et sombre, grand écran et téléphone).
+// #779 et #780 — la page « Demandes d'ouverture » au rendu, avec ses captures (clair et sombre, grand écran et
+// téléphone).
 //
 // 1. Dépose deux demandes FICTIVES par l'API publique du serveur E2E (refusé si l'API n'est pas locale).
 // 2. Se connecte en supradmin par l'écran, ouvre la page, et CONTRÔLE : le fil d'Ariane tiré des titres, aucune date
-//    technique, aucun jargon, le refus dans une fenêtre de confirmation qui DIT le refus du serveur (motif trop court).
-// 3. Capture trois états : la liste, la fenêtre de refus (avec l'erreur du serveur), l'encadré du lien après « Valider ».
+//    technique, aucun jargon, le refus dans une fenêtre de confirmation ; #780 : un motif trop court laisse le bouton
+//    inactif et n'envoie RIEN, la règle est affichée, et un refus réussi se dit près du titre.
+// 3. Capture quatre états : la liste, la fenêtre de refus (motif trop court), l'encadré du lien après « Valider », la
+//    page après un refus réussi.
 //
 // Joué aussi sur dev (workflow_dispatch, frontend_ref=dev) : les captures AVANT portent les mêmes noms, et les
 // contrôles y rougissent (c'est la preuve du défaut).
@@ -15,8 +18,9 @@ import { join } from 'node:path'
 import { connecter } from './connexion.mjs'
 import { TAILLES } from './formulaires.mjs'
 import {
-  CHARGEURS, DEMANDES, MOTIF_TROP_COURT, STABILISATION_MS, THEMES,
-  apiLocale, controlerLaCapture, controlerLeFil, controlerLeTexte, nomDeCapture, resumeMarkdown,
+  CHARGEURS, DEMANDES, MOTIF_TROP_COURT, MOTIF_VALIDE, REGLE_AFFICHEE, STABILISATION_MS, THEMES,
+  apiLocale, controlerLaCapture, controlerLeFil, controlerLeRefusBloque, controlerLeSucces, controlerLeTexte,
+  nomDeCapture, resumeMarkdown,
 } from './demandes.mjs'
 
 const [api, sortie] = process.argv.slice(2)
@@ -99,17 +103,25 @@ async function parcourir(page) {
   noter('ni date technique ni jargon', controlerLeTexte(await page.locator('main, #app').first().innerText()).join(' ; '))
   await capturer(page, 'liste')
 
-  // Le refus passe par une fenêtre ; un motif trop court y est DIT (le serveur répond 422).
+  // Le refus passe par une fenêtre. #780 (R1) : un motif trop court laisse « Refuser la demande » inactif, la règle
+  // est affichée, et un clic n'envoie RIEN au serveur (avant, deux 422 en production, sans un mot à l'écran).
+  const refusEnvoyes = []
+  page.on('request', (r) => { if (r.method() === 'POST' && r.url().includes('/refuse')) refusEnvoyes.push(r.url()) })
   await bouton(carte(page, DEMANDES.A), 'Refuser').click()
   const fenetre = page.getByRole('dialog')
   const ouverte = await fenetre.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false)
   noter('« Refuser » ouvre une fenêtre de confirmation', ouverte ? null : 'aucune fenêtre : le refus part sans confirmation')
   if (ouverte) {
     await fenetre.locator('textarea').fill(MOTIF_TROP_COURT)
-    await bouton(fenetre, 'Refuser la demande').click()
-    const alerte422 = fenetre.locator('[role="alert"]')
-    const dit = await alerte422.filter({ hasText: /\S/ }).waitFor({ state: 'visible', timeout: 8000 }).then(() => true, () => false)
-    noter('un refus rejeté par le serveur est dit dans la fenêtre', dit ? null : 'aucun message dans la fenêtre')
+    const confirmer = bouton(fenetre, 'Refuser la demande')
+    const inactif = (await confirmer.getAttribute('aria-disabled')) === 'true'
+    const avant = refusEnvoyes.length
+    // Playwright tient un bouton aria-disabled pour inactif et n'y clique pas : le clic est FORCÉ, comme celui d'une
+    // personne qui clique quand même. Ce qui compte : rien ne part.
+    await confirmer.click({ force: true, timeout: 5000 })
+    await page.waitForTimeout(1500)
+    noter('un motif trop court ne part pas, « Refuser la demande » inactif', controlerLeRefusBloque({ inactif, appels: refusEnvoyes.length - avant }))
+    noter('la règle du motif est affichée', (await fenetre.innerText()).includes(REGLE_AFFICHEE) ? null : 'aucune règle dans la fenêtre')
   }
   await capturer(page, 'refus')
   if (ouverte) await bouton(fenetre, 'Annuler').click()
@@ -119,6 +131,21 @@ async function parcourir(page) {
   const lien = await bouton(page, 'Copier le lien').waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false)
   noter('la validation affiche l’encadré du lien', lien ? null : 'aucun lien d’activation affiché')
   await capturer(page, 'lien')
+  if (lien) await bouton(page, "J'ai transmis le lien").click()
+
+  // #780 (R3) : un refus réussi retire la carte et se dit près du titre, où va le focus, en nommant l'école.
+  await bouton(carte(page, DEMANDES.A), 'Refuser').click()
+  await fenetre.waitFor({ state: 'visible', timeout: 5000 })
+  await fenetre.locator('textarea').fill(MOTIF_VALIDE)
+  await bouton(fenetre, 'Refuser la demande').click()
+  const partie = await carte(page, DEMANDES.A).waitFor({ state: 'detached', timeout: 10000 }).then(() => true, () => false)
+  const statut = page.locator('[role="status"]').filter({ hasText: /refusée/ }).first()
+  const message = await statut.innerText({ timeout: 5000 }).catch(() => '')
+  const titre = await page.locator('h1').first().boundingBox().catch(() => null)
+  const boite = message ? await statut.boundingBox().catch(() => null) : null
+  const ecart = titre && boite ? Math.round(boite.y - titre.y) : null
+  noter('un refus réussi est dit près du titre', controlerLeSucces({ partie, message, ecole: DEMANDES.A.nom_ecole, ecart }))
+  await capturer(page, 'refus_reussi')
 }
 
 const navigateur = await chromium.launch()
@@ -131,6 +158,6 @@ await navigateur.close()
 writeFileSync(join(sortie, 'demandes.json'), JSON.stringify({ controles, captures }, null, 2))
 writeFileSync(join(sortie, 'demandes.md'), resumeMarkdown(controles, captures))
 const rouges = controles.filter((c) => c.verdict === 'ROUGE')
-console.log(`#779 demandes d'ouverture : ${controles.length} contrôles, ${rouges.length} ROUGE, ${captures.length} captures`)
+console.log(`#779/#780 demandes d'ouverture : ${controles.length} contrôles, ${rouges.length} ROUGE, ${captures.length} captures`)
 for (const r of rouges) console.log(`  ROUGE ${r.controle} : ${r.defaut}`)
 process.exit(rouges.length ? 1 : 0)
