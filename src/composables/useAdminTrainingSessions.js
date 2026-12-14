@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import { extractList } from '@/utils/apiList'
 import { trainingSessionsService } from '@/services/trainingSessions'
 import { useConfirm } from '@/composables/useConfirm'
-import { IRREVERSIBLES, LIBELLES_TRANSITION } from '@/constants/trainingSessionTransitions'
+import { CONSEQUENCES_A_CONFIRMER, IRREVERSIBLES, LIBELLES_TRANSITION } from '@/constants/trainingSessionTransitions'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
 
 const PHASES = {
@@ -28,7 +28,7 @@ const STATUTS = {
  * (lms_backend#1208). `purgee` n'a aucun texte : aucune route n'y mène.
  */
 const DESCRIPTIONS_STATUT = Object.freeze({
-  brouillon: 'En préparation. Elle peut être publiée (une date de début est exigée) ou annulée.',
+  brouillon: 'En préparation. Elle peut être publiée (une date de début des cours est exigée) ou annulée.',
   publiee: 'Elle peut être clôturée ou annulée.',
   cloturee: 'Close. Elle ne peut plus qu’être archivée.',
   annulee: 'Annulée : cela ne se défait pas, et aucune inscription n’est retirée. Elle ne peut plus qu’être archivée.',
@@ -175,7 +175,7 @@ export function useAdminTrainingSessions() {
 
   /**
    * Fait avancer une période (#391, ADR-845-01). Annuler et archiver ne se défont
-   * pas : une confirmation les précède. Au succès, la période est remplacée par la
+   * pas : une confirmation les précède. #785 : Clôturer aussi, avec sa conséquence. Au succès, la période est remplacée par la
    * réponse du serveur (statut et phase font foi). Sur 409, l'état a changé
    * ailleurs : la liste est rechargée, et le message ne dit « actualisée » que si ce
    * rechargement a RÉUSSI (revue #441, B2/A2) — sinon l'erreur du rechargement reste.
@@ -189,6 +189,14 @@ export function useAdminTrainingSessions() {
       const ok = await useConfirm().confirm({
         message: `${LIBELLES_TRANSITION[action]} « ${periode.libelle} » ? Cette opération est irréversible ; les inscriptions déjà faites sont conservées.`,
         variant: 'danger',
+        confirmLabel: `${LIBELLES_TRANSITION[action]} la période`,
+        cancelLabel: 'Garder la période',
+      })
+      if (!ok) return false
+    } else if (Object.hasOwn(CONSEQUENCES_A_CONFIRMER, action)) {
+      // #785 (D5) : Clôturer se confirme, avec sa conséquence ; ce n'est pas une perte (pas de variante « danger »).
+      const ok = await useConfirm().confirm({
+        message: `${LIBELLES_TRANSITION[action]} « ${periode.libelle} » ? ${CONSEQUENCES_A_CONFIRMER[action]}`,
         confirmLabel: `${LIBELLES_TRANSITION[action]} la période`,
         cancelLabel: 'Garder la période',
       })

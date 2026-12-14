@@ -11,7 +11,8 @@ import { DONNEES_PUBLICATION, ETAPES_PUBLICATION, demain, jugerSession, ligneDe 
 const D = DONNEES_PUBLICATION
 const BROUILLON = { statut: 'brouillon', libelleStatut: 'Brouillon', programme: D.programme }
 const lecture = (champs = {}) => ({
-  carte: `${D.session}\nBrouillon · À venir\nFormation : ${D.programme}`,
+  // #785 (D3) : un brouillon ne dit plus sa phase ; le texte de la carte suit.
+  carte: `${D.session}\nBrouillon : pas encore publiée\nFormation : ${D.programme}`,
   api: { statut: 200, ligne: { libelle: D.session, status: 'brouillon', program: { id: 3, titre: D.programme } } },
   ...champs,
 })

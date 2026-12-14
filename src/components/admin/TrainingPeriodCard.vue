@@ -5,13 +5,16 @@
     <!-- #658 : la période en cours de l'école (une seule, publiée), dite en TEXTE, pas par une couleur. -->
     <!-- #784 : la période qui vient d'être créée se repère, en tête de liste. -->
     <p v-if="nouvelle" class="period-nouvelle">Nouvelle</p>
+    <!-- #785 (D4) : un ÉTAT, pas un bouton : une pastille, sans le cadre des gestes. -->
     <p v-if="periode.en_cours === true" class="period-en-cours">Période en cours</p>
-    <p>{{ libelleStatut(periode.status) }} · {{ libellePhase(periode.phase) }}</p>
+    <!-- #785 (D3) : la phase vient des dates seules ; elle n'est dite qu'une fois la période publiée. -->
+    <p class="period-etat">{{ etat }}</p>
     <!-- #606 : où en est la session, et ce qu'on peut en faire (le graphe des transitions). -->
     <p v-if="cycle" class="period-cycle">{{ cycle }}</p>
     <!-- #606 : la formation par son titre (TrainingSessionView.program), jamais par un numéro. -->
     <p class="period-programme">Formation : {{ periode.program?.titre || '—' }}</p>
-    <p v-if="periode.starts_on || periode.ends_on">{{ periode.starts_on || '—' }} → {{ periode.ends_on || '—' }}</p>
+    <!-- #785 (D2) : les dates, libellées et lisibles (« Cours : du 14 décembre 2026 au 30 juin 2027 »). -->
+    <p v-for="ligne in dates" :key="ligne.cle" class="period-dates" :class="`period-dates--${ligne.cle}`">{{ ligne.texte }}</p>
     <!-- #784 : ce qui se saisit se revoit. Sans tarif, rien (jamais « 0 », jamais « gratuit »). -->
     <p v-if="tarif" class="period-tarif">{{ tarif }}</p>
 
@@ -22,9 +25,12 @@
           class="transition-btn"
           :class="{ 'is-irreversible': IRREVERSIBLES.includes(action) }"
           :disabled="busy || !!raisonBlocage(periode, action)"
+          :aria-describedby="decritPar(action)"
           @click="$emit('transition', action)"
         >{{ LIBELLES_TRANSITION[action] }}</button>
-        <small v-if="raisonBlocage(periode, action)" class="period-blocage">{{ raisonBlocage(periode, action) }}</small>
+        <!-- #785 (D5) : ce que fait l'action, lu avec le bouton. -->
+        <small :id="`${base}-${action}-aide`" class="period-aide">{{ AIDES_TRANSITION[action] }}</small>
+        <small v-if="raisonBlocage(periode, action)" :id="`${base}-${action}-blocage`" class="period-blocage">{{ raisonBlocage(periode, action) }}</small>
       </span>
     </div>
 
@@ -52,12 +58,14 @@
  * #658 : la carte porte aussi la modification (PeriodeModification), la suppression d'un brouillon et
  * la désignation de la période en cours ; elle émet `modifiee`, `supprimer` et `en-cours`.
  */
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import PeriodeModification from '@/components/admin/PeriodeModification.vue'
 import { descriptionStatut, libellePhase, libelleStatut } from '@/composables/useAdminTrainingSessions'
+import { lignesDesDates } from '@/utils/datesDeLaPeriode'
 import { MODIFIABLES } from '@/composables/useModificationDePeriode'
 import { tarifDeLaPeriode } from '@/utils/tarifDeLaPeriode'
 import {
+  AIDES_TRANSITION,
   IRREVERSIBLES,
   LIBELLES_TRANSITION,
   raisonBlocage,
@@ -77,6 +85,26 @@ defineEmits(['transition', 'modifiee', 'supprimer', 'en-cours'])
 const actions = computed(() => transitionsPermises(props.periode))
 const cycle = computed(() => descriptionStatut(props.periode.status))
 const tarif = computed(() => tarifDeLaPeriode(props.periode))
+const dates = computed(() => lignesDesDates(props.periode))
+const base = `periode-carte-${useId().replace(/[^\w-]/g, '-')}`
+
+/**
+ * #785 (D3) : la phase est DÉRIVÉE des dates seules, le serveur ignore le statut (TrainingSessionPhase) ; un brouillon
+ * pouvait se dire « Inscriptions ouvertes ». Elle n'est dite que d'une période publiée. Rien sur la visibilité des
+ * élèves : le serveur ne la garantit pas (lms_backend#1208).
+ */
+const etat = computed(() => {
+  const status = props.periode.status
+  if (status === 'brouillon') return 'Brouillon : pas encore publiée'
+  if (status === 'publiee') return `${libelleStatut(status)} · ${libellePhase(props.periode.phase)}`
+  return libelleStatut(status)
+})
+
+/** Le bouton est lu avec son aide, et avec la raison qui le bloque s'il en a une. */
+function decritPar(action) {
+  const blocage = raisonBlocage(props.periode, action) ? ` ${base}-${action}-blocage` : ''
+  return `${base}-${action}-aide${blocage}`
+}
 // #658 : seule une période PUBLIÉE devient la période en cours ; celle qui l'est déjà n'offre plus le geste.
 const peutDevenirEnCours = computed(() => props.periode.status === 'publiee' && props.periode.en_cours !== true)
 </script>
@@ -126,8 +154,13 @@ const peutDevenirEnCours = computed(() => props.periode.status === 'publiee' && 
 }
 
 .period-blocage,
+.period-aide,
 .period-cycle {
   color: var(--text-secondary);
+}
+
+.period-aide {
+  max-width: 22rem;
 }
 
 .period-nouvelle {
@@ -145,11 +178,12 @@ const peutDevenirEnCours = computed(() => props.periode.status === 'publiee' && 
 .period-en-cours {
   display: inline-block;
   margin: 0 0 var(--spacing-sm);
-  padding: var(--spacing-xs, 0.25rem) var(--spacing-sm);
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-md);
-  background: var(--bg-secondary);
-  color: var(--text-primary);
+  padding: 0 var(--spacing-sm);
+  font-size: 0.75rem;
   font-weight: 600;
+  color: var(--info-text);
+  background: var(--info-bg);
+  border: 1px solid var(--info-border);
+  border-radius: var(--radius-full);
 }
 </style>
