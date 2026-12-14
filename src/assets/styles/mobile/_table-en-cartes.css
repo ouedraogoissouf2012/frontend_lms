@@ -1,0 +1,118 @@
+/* ========================================
+   TABLES EN CARTES - Mobile (opt-in)
+   ======================================== */
+
+/* #786 / #787 : au téléphone, chaque ligne d'un tableau `.table-en-cartes` devient une CARTE : la 1re cellule (le nom)
+   en titre, chaque autre en « libellé : valeur » (le libellé vient de `data-libelle`, le texte de l'en-tête de sa
+   colonne), les actions à la ligne. Plus de défilement horizontal : tout tient dans l'écran.
+
+   - `min-width: 0 !important` lève, pour cette seule classe, la règle globale `table { min-width: 600px !important }`
+     de _tables.css (#767, qui reste pour les autres tableaux) ; le `!important` répond au sien, la classe l'emporte
+     sur `table`. Même levée locale que `.appel-table` (SeanceAppelAction.vue).
+   - Les sélecteurs passent par les rôles ARIA explicites des lignes et des cellules (`role="row"`, `role="cell"`) :
+     plus précis que les styles scopés des composants (`.modern-table td[data-v-…]`), sans `!important`. Ces rôles
+     gardent aussi la sémantique de tableau pour un lecteur d'écran quand `display` change (mesurée par l'E2E).
+   - L'en-tête est masqué à l'œil seulement (clip) : les cellules gardent leur en-tête de colonne. Avec
+     `.table-en-cartes--tri`, il reste visible en barre de tri (les seuls en-têtes triables). */
+@media (max-width: 768px) {
+  table.table-en-cartes {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  table.table-en-cartes thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  table.table-en-cartes tbody {
+    display: block;
+  }
+
+  table.table-en-cartes tbody tr[role='row'] {
+    display: block;
+    margin: 0 0 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border-primary);
+    border-radius: 0.75rem;
+  }
+
+  table.table-en-cartes tbody td[role='cell'] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-width: 0;
+    border: none;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  table.table-en-cartes tbody td[role='cell'][data-libelle]::before {
+    content: attr(data-libelle);
+    flex-shrink: 0;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-align: left;
+  }
+
+  /* Le nom : le titre de la carte. */
+  table.table-en-cartes tbody td[role='cell']:first-child {
+    justify-content: flex-start;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  /* Les actions : à la ligne, des cibles tactiles de 44 px. */
+  table.table-en-cartes tbody td[role='cell']:last-child {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  table.table-en-cartes tbody td[role='cell']:last-child > :is(button, a) {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+
+  /* La barre de tri : l'en-tête reste visible, réduit à ses seuls en-têtes triables. */
+  table.table-en-cartes--tri thead {
+    position: static;
+    display: block;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    margin-bottom: 0.75rem;
+  }
+
+  table.table-en-cartes--tri thead tr[role='row'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  /* Masqués à l'œil seulement, comme l'en-tête entier : `display: none` les retirerait de l'arbre d'accessibilité. */
+  table.table-en-cartes--tri thead th[role='columnheader']:not(.sortable) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  table.table-en-cartes--tri thead th[role='columnheader'].sortable {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.75rem;
+    border: 1px solid var(--border-primary);
+    border-radius: 999px;
+  }
+}

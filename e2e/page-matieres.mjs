@@ -10,12 +10,22 @@ export const EN_EVIDENCE = 'Elle est mise en évidence dans la liste.'
 /** Le bouton d'actualisation est un bouton carré, à côté de « Nouvelle matière », aux deux tailles. */
 export const LARGEUR_ACTUALISER_MAX = 48
 
+/** #786 (2e partie) : au téléphone, chaque matière est une carte ; rien ne sort de l'écran. */
+const CONSTATS_CARTES = [
+  { libelle: 'au téléphone, la page ne défile pas à l’horizontale', ou: 'cartes.debordePage', attendu: false },
+  { libelle: 'au téléphone, le tableau tient dans son cadre', ou: 'cartes.debordeTableau', attendu: false },
+  { libelle: '« Modifier » de la matière créée est dans l’écran', ou: 'cartes.actionsDansLEcran', attendu: true },
+  { libelle: 'les cartes restent un tableau pour un lecteur d’écran (arbre d’accessibilité)', ou: 'cartes.semantique', attendu: true },
+]
+
 /**
  * Ce que l'écran doit montrer. Chaque constat lit une valeur mesurée par le parcours (`ou`) et la compare à `attendu`.
  * - `liste` : { formulaireVisible, bouton, largeurActualiser, memeLigne } au chargement ;
  * - `formulaire` : { aides, colonnesCoefCredit } après « Nouvelle matière » ;
  * - `creee` : { annonce, ligneEnEvidence } après la création ;
- * - `tableau` : { entetes }.
+ * - `tableau` : { entetes } ;
+ * - `cartes` : au téléphone, après la création (e2e/cartes-au-telephone.mjs) : { debordePage, debordeTableau,
+ *   actionsDansLEcran (« Modifier » de la matière créée), semantique }.
  */
 export function constatsPage(taille) {
   return [
@@ -31,6 +41,7 @@ export function constatsPage(taille) {
     { libelle: 'la réussite dite dans le panneau, avec la mise en évidence', ou: 'creee.annonce', contient: EN_EVIDENCE },
     { libelle: 'la ligne créée est mise en évidence dans la liste', ou: 'creee.ligneEnEvidence', attendu: true },
     { libelle: 'des en-têtes en casse normale', ou: 'tableau.capitales', attendu: false },
+    ...(taille === 'telephone' ? CONSTATS_CARTES : []),
   ].map(Object.freeze)
 }
 
@@ -73,7 +84,7 @@ export function resumePage(resultats) {
     }
     lignes.push('')
   }
-  lignes.push('Captures : `captures/matieres/{liste,formulaire,creee}_{grand,telephone}_{clair,sombre}.png`. Verdict : '
+  lignes.push('Captures : `captures/matieres/{liste,formulaire,creee,liste-cartes}_{grand,telephone}_{clair,sombre}.png`. Verdict : '
     + (vert ? 'VERT' : 'ROUGE') + '.')
   return { markdown: `${lignes.join('\n')}\n`, vert }
 }
