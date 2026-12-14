@@ -127,6 +127,11 @@ textarea, select) reste celle de l'écran : la fente par défaut reçoit
 Les descriptions portent les ids `${id}-aide`, `${id}-regle` et `${id}-erreur`.
 Un bouton inactif renvoie à la règle qui le retient par `aria-describedby`.
 
+Une saisie `aria-invalid="true"` prend une bordure et un anneau de focus au jeton
+`--error-text` (#817), dans les deux thèmes : l'écran n'a rien à styliser.
+`--error-border` est trop pâle en clair pour le bord d'un composant (environ
+1,9:1, sous le 3:1 de WCAG 1.4.11).
+
 ```vue
 <ChampFormulaire :id="ids.motif" etiquette="Motif du refus" :regle="REGLE" :compteur="compte" :erreur="erreurs.motif">
   <template #default="{ id, decritPar, invalide }">
