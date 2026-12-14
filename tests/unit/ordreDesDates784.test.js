@@ -12,19 +12,20 @@ import { DATES_DE_PERIODE, REGLE_DES_DATES, borneMin, defautsDesDates } from '@/
 const vide = () => Object.fromEntries(DATES_DE_PERIODE.map(([cle]) => [cle, '']))
 
 describe('#784 — les cinq dates, une seule source pour créer et modifier', () => {
+  // #785 (D1) : « Début » et « Fin » disent « des cours », l'attestation sa mise à disposition (libellés mis à jour).
   it('l’ordre et les libellés sont ceux de la modification, « attestation » compris', () => {
     expect(DATES_DE_PERIODE).toEqual([
       ['enrollment_opens_at', 'Ouverture des inscriptions'],
       ['enrollment_closes_at', 'Clôture des inscriptions'],
-      ['starts_on', 'Début'],
-      ['ends_on', 'Fin'],
-      ['certificate_available_at', 'Attestation disponible le'],
+      ['starts_on', 'Début des cours'],
+      ['ends_on', 'Fin des cours'],
+      ['certificate_available_at', "Mise à disposition de l'attestation"],
     ])
   })
 
   it('la règle affichée dit l’ordre, la date vide et le même jour', () => {
     expect(REGLE_DES_DATES).toBe(
-      'Les dates se suivent dans cet ordre : ouverture des inscriptions, clôture des inscriptions, début, fin, attestation. '
+      'Les dates se suivent dans cet ordre : ouverture des inscriptions, clôture des inscriptions, début des cours, fin des cours, attestation. '
       + 'Une date peut rester vide ; deux dates peuvent tomber le même jour.',
     )
   })
@@ -45,13 +46,13 @@ describe('#784 — defautsDesDates : ce qui ne va pas, sous le champ fautif', ()
 
   it('la saisie du 12/12 : une clôture après le début, le défaut va sous le début', () => {
     expect(defautsDesDates({ ...vide(), enrollment_closes_at: '2027-01-31', starts_on: '2026-12-12' }))
-      .toEqual({ starts_on: 'Le début ne peut pas précéder la clôture des inscriptions.' })
+      .toEqual({ starts_on: 'Le début des cours ne peut pas précéder la clôture des inscriptions.' })
   })
 
   it('une date vide est sautée : la suivante se compare à la PRÉCÉDENTE RENSEIGNÉE', () => {
     // Comparer à la seule voisine laisserait passer `opens > starts` dès que `closes` est vide.
     expect(defautsDesDates({ ...vide(), enrollment_opens_at: '2027-02-01', starts_on: '2027-01-10' }))
-      .toEqual({ starts_on: 'Le début ne peut pas précéder l\'ouverture des inscriptions.' })
+      .toEqual({ starts_on: 'Le début des cours ne peut pas précéder l\'ouverture des inscriptions.' })
   })
 
   it('plusieurs défauts : chacun sous son champ, chacun nommant la date qu’il précède', () => {
@@ -60,8 +61,8 @@ describe('#784 — defautsDesDates : ce qui ne va pas, sous le champ fautif', ()
       certificate_available_at: '2026-12-01',
     })).toEqual({
       enrollment_closes_at: 'La clôture des inscriptions ne peut pas précéder l\'ouverture des inscriptions.',
-      ends_on: 'La fin ne peut pas précéder la clôture des inscriptions.',
-      certificate_available_at: 'L\'attestation ne peut pas précéder la fin.',
+      ends_on: 'La fin des cours ne peut pas précéder la clôture des inscriptions.',
+      certificate_available_at: 'L\'attestation ne peut pas précéder la fin des cours.',
     })
   })
 

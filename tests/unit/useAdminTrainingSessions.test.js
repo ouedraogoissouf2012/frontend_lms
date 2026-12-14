@@ -163,7 +163,8 @@ describe('useAdminTrainingSessions — transitions (#391)', () => {
     expect(transition).not.toHaveBeenCalled()
   })
 
-  it.each(['publier', 'cloturer'])('%s ne demande pas de confirmation', async (action) => {
+  // #785 (D5), RENVERSÉ et déclaré : Clôturer se confirme désormais, avec sa conséquence (carteDeLaPeriode785).
+  it.each(['publier'])('%s ne demande pas de confirmation', async (action) => {
     const api = await chargee()
     transition.mockResolvedValue({ success: true, message: 'ok', data: { id: 4, status: 'publiee', phase: 'a_venir' } })
     await api.transitionner(api.periodes.value[0], action)

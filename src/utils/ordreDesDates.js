@@ -7,26 +7,29 @@
  * ces chaînes est celui des jours. Une seule source pour créer (#784) et modifier (#658) une période.
  */
 
-/** Les cinq dates, dans l'ordre chronologique, et leur libellé à l'écran. */
+/**
+ * Les cinq dates, dans l'ordre chronologique, et leur libellé à l'écran. #785 : chacune dit de quoi elle parle
+ * (« Début » : début de quoi ?). L'issue écrivait « certificat » ; #820 (D4) a fixé « attestation » partout.
+ */
 export const DATES_DE_PERIODE = Object.freeze([
   ['enrollment_opens_at', 'Ouverture des inscriptions'],
   ['enrollment_closes_at', 'Clôture des inscriptions'],
-  ['starts_on', 'Début'],
-  ['ends_on', 'Fin'],
-  ['certificate_available_at', 'Attestation disponible le'],
+  ['starts_on', 'Début des cours'],
+  ['ends_on', 'Fin des cours'],
+  ['certificate_available_at', 'Mise à disposition de l\'attestation'],
 ])
 
 /** Comment chaque date se nomme dans une phrase. */
 const NOMS = Object.freeze({
   enrollment_opens_at: 'l\'ouverture des inscriptions',
   enrollment_closes_at: 'la clôture des inscriptions',
-  starts_on: 'le début',
-  ends_on: 'la fin',
+  starts_on: 'le début des cours',
+  ends_on: 'la fin des cours',
   certificate_available_at: 'l\'attestation',
 })
 
 export const REGLE_DES_DATES = 'Les dates se suivent dans cet ordre : ouverture des inscriptions, clôture des inscriptions, '
-  + 'début, fin, attestation. Une date peut rester vide ; deux dates peuvent tomber le même jour.'
+  + 'début des cours, fin des cours, attestation. Une date peut rester vide ; deux dates peuvent tomber le même jour.'
 
 const CLES = DATES_DE_PERIODE.map(([cle]) => cle)
 const renseignee = (valeur) => typeof valeur === 'string' && valeur !== ''

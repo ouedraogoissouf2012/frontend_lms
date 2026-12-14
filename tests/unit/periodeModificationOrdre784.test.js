@@ -45,7 +45,7 @@ describe('#784 — modifier une période : la même règle des dates, avant l’
 
     const debut = champ('starts_on')
     expect(debut.attributes('aria-invalid')).toBe('true')
-    expect(w.find(`#${debut.attributes('id')}-erreur`).text()).toBe('Le début ne peut pas précéder la clôture des inscriptions.')
+    expect(w.find(`#${debut.attributes('id')}-erreur`).text()).toBe('Le début des cours ne peut pas précéder la clôture des inscriptions.')
     expect(debut.attributes('min')).toBe('2026-12-20')
     expect(enregistrer().attributes('aria-disabled')).toBe('true')
     expect(w.find(`#${enregistrer().attributes('aria-describedby')}`).text()).toBe('Pour enregistrer : corrigez l\'ordre des dates.')
@@ -77,6 +77,6 @@ describe('#784 — modifier une période : la même règle des dates, avant l’
     await flushPromises()
     await champ('starts_on').setValue('2026-12-01')
 
-    expect(w.find(`#${champ('starts_on').attributes('id')}-erreur`).text()).toBe('Le début ne peut pas précéder la clôture des inscriptions.')
+    expect(w.find(`#${champ('starts_on').attributes('id')}-erreur`).text()).toBe('Le début des cours ne peut pas précéder la clôture des inscriptions.')
   })
 })
