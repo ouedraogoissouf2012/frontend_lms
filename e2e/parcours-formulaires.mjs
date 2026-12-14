@@ -10,7 +10,7 @@ import { chromium } from 'playwright'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { connecter } from './connexion.mjs'
-import { ECRANS, TAILLES, cheminConcret, mesurerLesFormulaires, nomDeCapture, resumeMarkdown, verdictDeMesure } from './formulaires.mjs'
+import { ECRANS, TAILLES, cheminConcret, mesurerLesFormulaires, nomDeCapture, resumeMarkdown, verdictDeMesure, verdictSansMesure } from './formulaires.mjs'
 
 const [fichierJeu, sortie] = process.argv.slice(2)
 if (!fichierJeu || !sortie) { console.error('usage : parcours-formulaires.mjs <jeu.json> <sortie>'); process.exit(2) }
@@ -90,7 +90,8 @@ for (const compte of comptes) {
   for (const ecran of ecrans) {
     for (const taille of TAILLES) {
       const cas = { ecran: ecran.id, compte, taille: taille.nom, chemin: ecran.chemin }
-      if (ecran.nonTeste) { resultats.push({ ...cas, verdict: 'NON TESTÉ', defaut: ecran.nonTeste }); continue }
+      const sansMesure = verdictSansMesure(ecran)
+      if (sansMesure) { resultats.push({ ...cas, ...sansMesure }); continue }
       if (refus) { resultats.push({ ...cas, verdict: 'ROUGE', defaut: refus }); continue }
       const chemin = cheminConcret(ecran, jeu)
       if (!chemin) { resultats.push({ ...cas, verdict: 'ROUGE', defaut: 'donnée du jeu manquante pour ce chemin' }); continue }

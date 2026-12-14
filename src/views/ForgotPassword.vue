@@ -1,22 +1,24 @@
 <template>
-  <!-- #778 : la page d'accès occupe toute la largeur (gabarit FormPage, variante publique). -->
-  <FormPage variante="publique" titre="Mot de passe oublié" sous-titre="Choisissez votre établissement, puis votre adresse.">
-    <p v-if="error" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
-      {{ error }}
-    </p>
-    <!-- #613 : une information (le ton vient du composable) ne prend pas le vert du succès. -->
-    <p
-      v-if="notice"
-      role="status"
-      class="border px-4 py-3 rounded"
-      :class="noticeTone === 'succes' ? 'bg-green-100 border-green-400 text-green-700' : 'bg-blue-100 border-blue-400 text-blue-800'"
-    >
-      {{ notice }}
-    </p>
+  <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-500 to-primary-700">
+    <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
+      <h1 class="text-2xl font-bold text-primary-600 mb-2">Mot de passe oublié</h1>
+      <p class="text-gray-600 mb-6">Choisissez votre établissement, puis votre adresse.</p>
 
-    <form @submit.prevent="submit">
-      <FormGrid :colonnes="2">
-        <div>
+      <p v-if="error" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+        {{ error }}
+      </p>
+      <!-- #613 : une information (le ton vient du composable) ne prend pas le vert du succès. -->
+      <p
+        v-if="notice"
+        role="status"
+        class="border px-4 py-3 rounded mb-4"
+        :class="noticeTone === 'succes' ? 'bg-green-100 border-green-400 text-green-700' : 'bg-blue-100 border-blue-400 text-blue-800'"
+      >
+        {{ notice }}
+      </p>
+
+      <form @submit.prevent="submit">
+        <div class="mb-4">
           <label class="block text-gray-700 mb-2" for="institution">Établissement</label>
           <select
             id="institution"
@@ -30,7 +32,7 @@
             </option>
           </select>
         </div>
-        <div>
+        <div class="mb-6">
           <label class="block text-gray-700 mb-2" for="email">Courriel</label>
           <input
             id="email"
@@ -40,27 +42,23 @@
             class="w-full px-4 py-2 border rounded-lg text-gray-900 bg-white"
           >
         </div>
-      </FormGrid>
-      <div class="mt-6 flex justify-end">
         <button
           type="submit"
           :disabled="loading"
-          class="w-full sm:w-auto px-8 bg-primary-600 text-white font-bold py-3 rounded-lg disabled:opacity-50"
+          class="w-full bg-primary-600 text-white font-bold py-3 rounded-lg disabled:opacity-50"
         >
           {{ loading ? 'Envoi...' : 'Envoyer le lien' }}
         </button>
-      </div>
-    </form>
-    <p class="text-center">
-      <router-link to="/login" class="text-primary-600">Retour à la connexion</router-link>
-    </p>
-  </FormPage>
+      </form>
+      <p class="mt-4 text-center">
+        <router-link to="/login" class="text-primary-600">Retour à la connexion</router-link>
+      </p>
+    </div>
+  </div>
 </template>
 
 <script setup>
 import { onMounted, ref } from 'vue'
-import FormGrid from '@/components/ui/FormGrid.vue'
-import FormPage from '@/components/ui/FormPage.vue'
 import { usePasswordReset } from '@/composables/usePasswordReset'
 
 const slug = ref('')
