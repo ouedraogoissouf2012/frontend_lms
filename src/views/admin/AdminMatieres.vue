@@ -11,7 +11,7 @@
           </div>
         </div>
         <!-- #786 : pas `.header-actions`, que la règle mobile globale (mobile/_navigation.css) étire à 100 %. -->
-        <div class="matieres-actions">
+        <div class="header-actions">
           <!-- #786 : une page de liste ; le formulaire s'ouvre en panneau, sous l'en-tête. #654 : seulement dans une
                école qui tient son catalogue (capacité peutGererCatalogueLocal). -->
           <BaseButton
