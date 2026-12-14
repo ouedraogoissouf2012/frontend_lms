@@ -1,4 +1,4 @@
-// #783, #784, #817 — parcours « créer une formation, puis une période », par l'écran, au rendu. Remarques n° 5 et 6 du
+// #783, #784, #817, #785 — parcours « créer une formation, puis une période », par l'écran, au rendu. Remarques n° 5 et 6 du
 // test du 12/12 : la réussite ne se voyait pas, les champs ne s'expliquaient pas, des dates désordonnées partaient et
 // revenaient en 422. Le parcours mesure, avant comme après : où se dit la réussite (écart au bouton, en px), si la
 // formation se voit, si des dates désordonnées partent (clic SONDÉ), la bordure d'erreur (getComputedStyle, clair et
@@ -15,7 +15,8 @@ import { CHARGEURS, STABILISATION_MS, THEMES, controlerLaCapture } from './deman
 import {
   DATES_DESORDONNEES, DEBUT_DANS_L_ORDRE, TARIF,
   controlerLaBordure, controlerLaListeDesFormations, controlerLaPeriodeCreee, controlerLaReussite, controlerLesDatesBloquees,
-  nomDeCapture, resumeMarkdown,
+  controlerLAideDesActions, controlerLaConfirmationDeCloture, controlerLaPastille, controlerLEtatDuBrouillon,
+  controlerLesDatesDeLaCarte, nomDeCapture, resumeMarkdown,
 } from './sessions-creation.mjs'
 
 const [fichierJeu, sortie] = process.argv.slice(2)
@@ -174,6 +175,58 @@ async function parcourir(page) {
   } else {
     noter('« Voir la période » porte le focus sur la carte créée', 'aucun bouton « Voir la période »')
   }
+  await lireLaCarte(page, 'Année E2E 2026-2027')
+}
+
+/**
+ * #785 (remarque n° 7) : la carte de la période créée (brouillon), puis publiée et désignée en cours — dates libellées,
+ * état sans contradiction, aide des actions, pastille « Période en cours », confirmation de Clôturer (refusée).
+ */
+async function lireLaCarte(page, libelle) {
+  const carte = () => page.locator('article.period-card').filter({ has: page.getByRole('heading', { name: libelle, exact: true }) }).first()
+  const texte = await carte().innerText().catch(() => '')
+  noter('#785 : les dates de la carte sont libellées et lisibles', controlerLesDatesDeLaCarte(texte))
+  noter('#785 : un brouillon dit « pas encore publiée », sans phase', controlerLEtatDuBrouillon(texte))
+  const lectures = []
+  for (const b of await carte().locator('button.transition-btn').all()) {
+    const ids = ((await b.getAttribute('aria-describedby')) ?? '').split(' ').filter(Boolean)
+    const aides = []
+    for (const id of ids) aides.push(await lire(page.locator(`[id="${id}"]`)))
+    lectures.push({ bouton: (await b.innerText()).trim(), aide: aides.filter(Boolean).join(' ') })
+  }
+  noter('#785 : chaque action de la carte dit ce qu’elle fait', controlerLAideDesActions(lectures))
+  await capturer(page, 'carte_brouillon', carte())
+
+  // Publier, puis désigner la période en cours : la pastille et Clôturer deviennent mesurables.
+  await bouton(carte(), /^\s*Publier\s*$/).click({ timeout: 5000 }).catch(() => {})
+  await bouton(carte(), /^\s*Définir comme période en cours\s*$/).waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
+  await bouton(carte(), /^\s*Définir comme période en cours\s*$/).click({ timeout: 5000 }).catch(() => {})
+  const pastille = carte().locator('.period-en-cours')
+  await pastille.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {})
+  noter('#785 : « Période en cours » est une pastille d’état, pas un bouton', controlerLaPastille({
+    texte: (await lire(pastille)).trim() || null,
+    ...(await carte().evaluate((c) => {
+      const p = c.querySelector('.period-en-cours')
+      const b = c.querySelector('button.transition-btn, button.geste-btn')
+      return {
+        rayon: p ? getComputedStyle(p).borderTopLeftRadius : '',
+        bordure: p ? getComputedStyle(p).borderTopColor : '',
+        bordureDesBoutons: b ? getComputedStyle(b).borderTopColor : '',
+      }
+    }).catch(() => ({}))),
+  }))
+
+  const clotures = []
+  page.on('request', (r) => { if (r.method() === 'POST' && /\/training-sessions\/\d+\/cloturer$/.test(r.url())) clotures.push(r.url()) })
+  await bouton(carte(), /^\s*Clôturer\s*$/).click({ timeout: 5000 }).catch(() => {})
+  const fenetre = page.getByRole('dialog')
+  const ouverte = await fenetre.waitFor({ state: 'visible', timeout: 4000 }).then(() => true, () => false)
+  const dialogue = ouverte ? await fenetre.innerText().catch(() => '') : null
+  if (ouverte) await capturer(page, 'confirmation_cloture', fenetre)
+  if (ouverte) await bouton(fenetre, /^\s*Garder la période\s*$/).click({ timeout: 5000 }).catch(() => {})
+  await page.waitForTimeout(1500)
+  noter('#785 : Clôturer demande confirmation, avec sa conséquence', controlerLaConfirmationDeCloture({ dialogue, appels: clotures.length }))
+  await capturer(page, 'carte_en_cours', carte())
 }
 
 const navigateur = await chromium.launch()
@@ -185,6 +238,6 @@ await navigateur.close()
 writeFileSync(join(sortie, 'sessions-creation.json'), JSON.stringify({ controles, captures, mesures }, null, 2))
 writeFileSync(join(sortie, 'sessions-creation.md'), resumeMarkdown(controles, captures, mesures))
 const rouges = controles.filter((c) => c.verdict === 'ROUGE')
-console.log(`#783/#784/#817 créer une formation puis une période : ${controles.length} contrôles, ${rouges.length} ROUGE, ${captures.length} captures`)
+console.log(`#783/#784/#817/#785 créer une formation puis une période : ${controles.length} contrôles, ${rouges.length} ROUGE, ${captures.length} captures`)
 for (const r of rouges) console.log(`  ROUGE ${r.controle} : ${r.defaut}`)
 process.exit(rouges.length ? 1 : 0)

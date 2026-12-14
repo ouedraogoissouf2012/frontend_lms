@@ -242,7 +242,7 @@ jobs:
       # #783, #784, #817 : créer une formation, puis une période, par l'écran. Mesure où se dit la réussite (écart au
       # bouton), la formation listée, des dates désordonnées bloquées (clic sondé, POST comptés), la bordure d'erreur
       # (getComputedStyle, clair et sombre), la période créée en tête. Captures sous les mêmes noms avant/après.
-      - name: Créer une formation puis une période (#783/#784/#817, chromium, sous e2e)
+      - name: Créer une formation puis une période (#783/#784/#817/#785, chromium, sous e2e)
         if: ${{ !cancelled() }}
         run: |
           mkdir -p outils && cp mesure/e2e/*.mjs outils/
