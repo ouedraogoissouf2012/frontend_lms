@@ -62,7 +62,17 @@ vi.mock('@/composables/useAdminSchoolRequests', async () => {
       peutRefuser: () => true,
       motifRetenue: ref('lien'),
       lienActivation: ref('https://lms.test/activation/jeton-unique'),
-      messageValidation: ref('École ouverte.'),
+      // #781 : l'encadré tire ses textes de la validation (sans courriel ici : le lien est la voie à suivre).
+      validation: ref({
+        id: 1,
+        ecole: 'Atelier',
+        adresse: null,
+        envoi: { etat: null, le: null },
+        demandeur: { nom: 'Awa', email: 'awa@test.com' },
+      }),
+      suiviEpuise: ref(false),
+      alerteDuSuivi: ref(''),
+      actualiserLEnvoi: vi.fn(),
       load: vi.fn(),
       valider: vi.fn(),
       refuser: vi.fn(),

@@ -3,9 +3,12 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 const list = vi.fn()
 const validate = vi.fn()
 const refuse = vi.fn()
+// #781 : le suivi de l'envoi relit les demandes validées ; aucun test ici ne le déclenche (pas d'envoi en file).
+const traitees = vi.fn()
 vi.mock('@/services/schoolRequests', () => ({
   schoolRequestsService: {
     list: (...a) => list(...a),
+    traitees: (...a) => traitees(...a),
     validate: (...a) => validate(...a),
     refuse: (...a) => refuse(...a),
   },
@@ -99,12 +102,20 @@ describe('useAdminSchoolRequests — 409 (revue #441)', () => {
     expect(api.error.value).not.toMatch(/actualis/i)
   })
 
-  // C43 : le texte du FRONT, jamais celui du serveur (D0).
-  it('la validation dit le texte du front, jamais celui du serveur', async () => {
+  // C43 : le texte du FRONT, jamais celui du serveur (D0). #781 : l'écran tire ses textes des champs STRUCTURÉS de la
+  // réponse (utils/envoiDuLien) ; le message du serveur n'est gardé nulle part.
+  it('la validation garde les champs structurés, jamais le texte du serveur', async () => {
     validate.mockResolvedValue({ data: { activation_url: 'https://lms.test/activer?t=abc' }, message: 'Texte serveur, jamais affiché' })
     const api = useAdminSchoolRequests()
-    api.demandes.value = [{ id: 7 }]
+    api.demandes.value = [{ id: 7, nom_ecole: 'Atelier', nom_demandeur: 'Awa', email_demandeur: 'awa@test.com' }]
     await api.valider(7, 'atelier')
-    expect(api.messageValidation.value).toBe('École ouverte. Transmettez le lien : il ne sera plus affiché.')
+    expect(api.validation.value).toEqual({
+      id: 7,
+      ecole: 'Atelier',
+      adresse: null,
+      envoi: { etat: null, le: null },
+      demandeur: { nom: 'Awa', email: 'awa@test.com' },
+    })
+    expect(JSON.stringify(api.validation.value)).not.toContain('Texte serveur')
   })
 })

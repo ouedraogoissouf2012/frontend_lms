@@ -3,6 +3,7 @@ import { extractList } from '@/utils/apiList'
 import { repartirErreurs } from '@/utils/erreursDuServeur'
 import { longueurCommeLeServeur } from '@/utils/texteCommeLeServeur'
 import { schoolRequestsService } from '@/services/schoolRequests'
+import { useSuiviDeLEnvoi } from '@/composables/useSuiviDeLEnvoi'
 
 /**
  * #780 — la règle du motif de refus, celle du serveur (RefuseSchoolRequestRequest.php:30, `min:10|max:2000`), comptée
@@ -38,7 +39,10 @@ export function useAdminSchoolRequests() {
   // #780 (R3) : le refus réussi est dit près du titre, où va le focus ; il s'efface au geste suivant.
   const messageRefus = ref('')
   const lienActivation = ref('')
-  const messageValidation = ref('')
+  // #781 (D1) : ce que la validation a RÉELLEMENT produit — l'école, l'adresse et l'état de l'envoi du lien, et le
+  // demandeur à qui le transmettre. L'encadré en tire ses textes (utils/envoiDuLien) ; `null` sans encadré.
+  const validation = ref(null)
+  const suivi = useSuiviDeLEnvoi(validation)
   // B1 (revue de #449) : le lien n'existe qu'APRÈS l'attente. Une validation EN VOL bloque
   // donc toute autre validation, et chaque demande suit SON état occupé : un identifiant
   // unique pour la page réactivait les boutons d'une demande encore en vol.
@@ -102,8 +106,9 @@ export function useAdminSchoolRequests() {
   }
 
   function fermerLien() {
+    suivi.arreter()
     lienActivation.value = ''
-    messageValidation.value = ''
+    validation.value = null
   }
 
   async function valider(id, slug) {
@@ -111,15 +116,17 @@ export function useAdminSchoolRequests() {
     // (ActivationTokenService::emettre n'est appelé qu'à la validation). Valider une
     // autre demande l'effaçait : refusé tant qu'il n'a pas été marqué transmis.
     if (!peutValider(id)) return false
-    validationEnVol.value = true
-    occuper(id)
     error.value = ''
     messageRefus.value = ''
+    validationEnVol.value = true
+    occuper(id)
+    const tranchee = demandes.value.find((d) => d.id === id)
     try {
       const response = await schoolRequestsService.validate(id, slug)
       lienActivation.value = response.data?.activation_url || ''
-      messageValidation.value = 'École ouverte. Transmettez le lien : il ne sera plus affiché.'
+      validation.value = validationDe(id, response?.data, tranchee)
       retirer(id)
+      suivi.suivre()
       return true
     } catch (err) {
       error.value = err.userMessage || 'La validation a échoué.'
@@ -178,12 +185,30 @@ export function useAdminSchoolRequests() {
     peutRefuser,
     motifRetenue,
     lienActivation,
-    messageValidation,
+    validation,
+    suiviEpuise: suivi.suiviEpuise,
+    alerteDuSuivi: suivi.alerteDuSuivi,
+    actualiserLEnvoi: suivi.actualiser,
     load,
     valider,
     refuser,
     effacerErreurRefus,
     fermerLien,
+  }
+}
+
+/**
+ * #781 (D1) : la validation telle que l'encadré la dit, lue sur les champs structurés de la réponse (lms#1620,
+ * lms#1882), jamais sur son message. Le demandeur vient de la demande tranchée : c'est à lui que le lien revient.
+ */
+function validationDe(id, data, demande) {
+  const envoi = data?.activation_envoi
+  return {
+    id,
+    ecole: data?.institution?.name || demande?.nom_ecole || '',
+    adresse: data?.activation_envoyee_a || null,
+    envoi: { etat: envoi?.etat ?? null, le: envoi?.le ?? null },
+    demandeur: { nom: demande?.nom_demandeur ?? '', email: demande?.email_demandeur ?? '' },
   }
 }
 

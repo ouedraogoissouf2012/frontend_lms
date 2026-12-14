@@ -17,14 +17,17 @@
       <LienActivationEncadre
         ref="encadre"
         :lien-activation="lienActivation"
-        :message="messageValidation"
+        :validation="validation"
+        :suivi-epuise="suiviEpuise"
+        :alerte-du-suivi="alerteDuSuivi"
         :validation-en-vol="motifRetenue === 'validation'"
         @transmis="onTransmis"
+        @actualiser="actualiserLEnvoi"
       />
 
       <ContentLoader v-if="loading" text="Chargement des demandes..." />
 
-      <p v-else-if="demandes.length === 0 && !lienActivation" class="demandes-vide">Aucune demande en attente.</p>
+      <p v-else-if="demandes.length === 0 && !validation" class="demandes-vide">Aucune demande en attente.</p>
 
       <div v-else class="demandes-liste">
         <DemandeOuvertureCarte
@@ -45,6 +48,7 @@
         <span>Page {{ page }} / {{ lastPage }}</span>
         <button type="button" class="refresh-btn" :aria-disabled="peutRecharger && page < lastPage ? 'false' : 'true'" @click="peutRecharger && page < lastPage && load(page + 1)">Suivant</button>
       </nav>
+
     </FormPage>
 
     <RefusDemandeModale
@@ -81,8 +85,8 @@ const encadre = ref(null)
 
 const {
   demandes, loading, error, page, lastPage, total, estOccupee, peutValider, peutRefuser, motifRetenue,
-  lienActivation, messageValidation, erreursRefus, messageRefus,
-  load, valider, refuser, effacerErreurRefus, fermerLien,
+  lienActivation, validation, suiviEpuise, alerteDuSuivi, erreursRefus, messageRefus,
+  load, valider, refuser, effacerErreurRefus, fermerLien, actualiserLEnvoi,
 } = useAdminSchoolRequests()
 
 // C1 : quitter l'écran ou recharger ne détruit plus le lien en silence.
@@ -126,7 +130,7 @@ async function onValider(d) {
   if (!peutValider(d.id)) return
   if (await valider(d.id, slugs[d.id])) {
     await nextTick()
-    encadre.value?.focaliserLien()
+    encadre.value?.focaliserTitre()
   }
 }
 
