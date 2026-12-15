@@ -10,14 +10,16 @@ import {
 } from '../../e2e/pages-acces.mjs'
 
 const CONNEXION = PAGES_ACCES[0]
-const ACTIVATION = PAGES_ACCES[3]
+const ACTIVATION = PAGES_ACCES.find((p) => p.id === 'activation')
 // Une carte max-w-md (448px) centrée dans 1920px, sur le dégradé : l'interface d'avant.
 const AVANT_801 = { carte: { fond: BLANC, largeur: 448, gauche: 736, droite: 1184, contientFormulaire: true }, degrade: true, fenetre: 1920 }
 
 describe('#843 — les pages mesurées et leurs noms', () => {
-  it('les 4 pages d’accès, l’activation sur un jeton invalide et sans formulaire', () => {
-    expect(PAGES_ACCES.map((p) => p.chemin)).toEqual(['/login', '/forgot-password', '/ouvrir-une-ecole', '/activation/jeton-e2e-843-invalide'])
-    expect(PAGES_ACCES.map((p) => p.formulaire)).toEqual([true, true, true, false])
+  // #847 (décision du user, 14/12 ; modification DÉCLARÉE de ce test figé) : /ouvrir-une-ecole quitte la carte pour la
+  // maquette « Proposition 2 », mesurée par e2e/parcours-ouvrir-une-ecole.mjs.
+  it('les 3 pages d’accès à carte, l’activation sur un jeton invalide et sans formulaire', () => {
+    expect(PAGES_ACCES.map((p) => p.chemin)).toEqual(['/login', '/forgot-password', '/activation/jeton-e2e-843-invalide'])
+    expect(PAGES_ACCES.map((p) => p.formulaire)).toEqual([true, true, false])
   })
 
   it('les deux thèmes du système ; une capture par page, thème et taille', () => {

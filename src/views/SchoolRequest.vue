@@ -1,127 +1,124 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-500 to-primary-700">
-    <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
-      <h1 class="text-2xl font-bold text-primary-600 mb-2">Ouvrir une école</h1>
-      <p class="text-gray-600 mb-6">
-        Votre demande sera examinée. Aucun compte n'est créé à cette étape.
-      </p>
+  <div class="min-h-screen bg-white text-slate-900 lg:flex">
+    <PanneauOuvrirEcole :variante="variante" />
+    <BandeauOuvrirEcole :avec-titre="!envoyee" />
 
-      <p v-if="error" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
-        {{ error }}
-      </p>
-      <p v-if="notice" class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
-        {{ notice }}
-      </p>
+    <main class="flex flex-1 flex-col items-center px-5 pb-8 pt-6 lg:justify-center lg:p-12">
+      <DemandeEnvoyee v-if="envoyee" :demande="envoyee" />
 
-      <form v-if="!notice" @submit.prevent="onSubmit">
-        <div class="mb-4">
-          <label class="block text-gray-700 mb-2" for="nom_demandeur">Votre nom</label>
-          <input
-            id="nom_demandeur"
-            v-model="form.nom_demandeur"
-            type="text"
-            required
-            maxlength="191"
-            class="w-full px-4 py-2 border rounded-lg text-gray-900 bg-white"
-          >
+      <div v-else class="flex w-full max-w-[440px] flex-col gap-6 lg:gap-7">
+        <div class="hidden flex-col gap-2 lg:flex">
+          <h1 class="m-0 text-[30px] font-bold leading-9 tracking-[-0.01em]">Ouvrir une école</h1>
+          <p class="m-0 text-[15px] leading-[22px] text-slate-600">{{ INTRODUCTION }}</p>
         </div>
-        <div class="mb-4">
-          <label class="block text-gray-700 mb-2" for="email_demandeur">Courriel</label>
-          <input
-            id="email_demandeur"
-            v-model="form.email_demandeur"
-            type="email"
-            required
-            maxlength="191"
-            class="w-full px-4 py-2 border rounded-lg text-gray-900 bg-white"
-          >
-        </div>
-        <div class="mb-4">
-          <label class="block text-gray-700 mb-2" for="telephone_demandeur">Téléphone (optionnel)</label>
-          <input
-            id="telephone_demandeur"
-            v-model="form.telephone_demandeur"
-            type="tel"
-            maxlength="40"
-            class="w-full px-4 py-2 border rounded-lg text-gray-900 bg-white"
-          >
-        </div>
-        <div class="mb-4">
-          <label class="block text-gray-700 mb-2" for="nom_ecole">Nom de l'école</label>
-          <input
-            id="nom_ecole"
-            v-model="form.nom_ecole"
-            type="text"
-            required
-            maxlength="191"
-            class="w-full px-4 py-2 border rounded-lg text-gray-900 bg-white"
-          >
-        </div>
-        <div class="mb-4">
-          <label class="block text-gray-700 mb-2" for="slug_souhaite">Identifiant souhaité (optionnel)</label>
-          <input
-            id="slug_souhaite"
-            v-model="form.slug_souhaite"
-            type="text"
-            maxlength="50"
-            pattern="[a-z0-9\-]*"
-            title="Lettres minuscules, chiffres et tirets"
-            class="w-full px-4 py-2 border rounded-lg text-gray-900 bg-white"
-            placeholder="mon-ecole"
-          >
-          <p class="text-gray-500 text-sm mt-1">Ce n'est qu'un souhait : il n'est pas réservé.</p>
-        </div>
-        <div class="mb-6">
-          <label class="block text-gray-700 mb-2" for="usage_prevu">Formations prévues</label>
-          <textarea
-            id="usage_prevu"
-            v-model="form.usage_prevu"
-            required
-            minlength="10"
-            maxlength="2000"
-            rows="4"
-            class="w-full px-4 py-2 border rounded-lg text-gray-900 bg-white"
+
+        <ResumeDesErreurs v-if="aCorriger.length" ref="resume" :champs="aCorriger" @aller="allerAuChamp" />
+        <p v-if="erreurGenerale" role="alert" class="m-0 rounded-[10px] border border-red-200 bg-red-50 px-4 py-3.5 text-sm leading-5 text-red-900">
+          {{ erreurGenerale }}
+        </p>
+
+        <form novalidate class="m-0 flex flex-col gap-[18px]" @submit.prevent="onSubmit">
+          <ChampDemande
+            v-for="champ in exiges"
+            :key="champ.cle"
+            :champ="champ"
+            :model-value="valeurs[champ.cle]"
+            :erreur="erreurs[champ.cle] ?? null"
+            :valide="valides.includes(champ.cle)"
+            @update:model-value="modifier(champ.cle, $event)"
+            @quitter="quitter(champ.cle)"
           />
-        </div>
-        <button
-          type="submit"
-          :disabled="loading"
-          class="w-full bg-primary-600 text-white font-bold py-3 rounded-lg disabled:opacity-50"
-        >
-          {{ loading ? 'Envoi...' : 'Envoyer la demande' }}
-        </button>
-      </form>
-      <p class="mt-4 text-center">
-        <router-link to="/login" class="text-primary-600">Retour à la connexion</router-link>
-      </p>
-    </div>
+
+          <button
+            type="button"
+            :aria-expanded="facultatifsOuverts ? 'true' : 'false'"
+            aria-controls="demande-facultatifs"
+            class="flex min-h-11 items-center gap-1.5 self-start border-0 bg-transparent p-0 text-left text-sm font-medium text-blue-700 hover:text-blue-900"
+            @click="basculerFacultatifs"
+          >
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="flex-none">
+              <path v-if="!facultatifsOuverts" d="M12 5v14" />
+              <path d="M5 12h14" />
+            </svg>
+            Ajouter un téléphone ou un code d'école (facultatif)
+          </button>
+          <div v-show="facultatifsOuverts" id="demande-facultatifs" class="flex flex-col gap-[18px]">
+            <ChampDemande
+              v-for="champ in facultatifs"
+              :key="champ.cle"
+              :champ="champ"
+              :model-value="valeurs[champ.cle]"
+              :erreur="erreurs[champ.cle] ?? null"
+              :valide="valides.includes(champ.cle)"
+              @update:model-value="modifier(champ.cle, $event)"
+              @quitter="quitter(champ.cle)"
+            />
+          </div>
+
+          <button
+            type="submit"
+            :disabled="loading"
+            class="flex h-[52px] items-center justify-center gap-2 rounded-[10px] border-0 bg-blue-600 text-base font-semibold text-white hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60 lg:h-[50px]"
+          >
+            {{ loading ? 'Envoi…' : 'Envoyer la demande' }}
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </button>
+        </form>
+
+        <p class="m-0 text-center text-sm text-slate-600">
+          Vous avez déjà un compte ?
+          <router-link to="/login" class="font-semibold text-blue-700 hover:text-blue-900">Se connecter</router-link>
+        </p>
+
+        <AtoutsEcole class="lg:hidden" />
+      </div>
+    </main>
   </div>
 </template>
 
 <script setup>
-import { reactive } from 'vue'
-import { useSchoolRequest } from '@/composables/useSchoolRequest'
+/**
+ * #847 — /ouvrir-une-ecole selon la maquette « Proposition 2 » validée par le user (14/12, remarque 2 du test 2).
+ * À partir de 1024px, l'écran est coupé en deux (panneau bleu, formulaire en une colonne de 440px) ; en dessous, un
+ * bandeau en haut, le formulaire, puis les étapes et les atouts. La page garde ses couleurs propres dans les deux
+ * thèmes (aucune variante de thème). L'état vit dans useDemandeEcole ; cette vue assemble et gère le focus.
+ */
+import { computed, nextTick, ref } from 'vue'
+import { useDemandeEcole } from '@/composables/useDemandeEcole'
+import { INTRODUCTION } from '@/constants/ouvrirEcole'
+import { CHAMPS } from '@/utils/demandeEcole'
+import AtoutsEcole from '@/components/ouvrirEcole/AtoutsEcole.vue'
+import BandeauOuvrirEcole from '@/components/ouvrirEcole/BandeauOuvrirEcole.vue'
+import ChampDemande from '@/components/ouvrirEcole/ChampDemande.vue'
+import DemandeEnvoyee from '@/components/ouvrirEcole/DemandeEnvoyee.vue'
+import PanneauOuvrirEcole from '@/components/ouvrirEcole/PanneauOuvrirEcole.vue'
+import ResumeDesErreurs from '@/components/ouvrirEcole/ResumeDesErreurs.vue'
 
-const { loading, error, notice, submit } = useSchoolRequest()
+const {
+  valeurs, erreurs, aCorriger, valides, erreurGenerale, facultatifsOuverts, envoyee, loading,
+  modifier, quitter, basculerFacultatifs, envoyer,
+} = useDemandeEcole()
 
-const form = reactive({
-  nom_demandeur: '',
-  email_demandeur: '',
-  telephone_demandeur: '',
-  nom_ecole: '',
-  slug_souhaite: '',
-  usage_prevu: '',
-})
+const exiges = CHAMPS.filter((c) => !c.facultatif)
+const facultatifs = CHAMPS.filter((c) => c.facultatif)
+const resume = ref(null)
+
+const variante = computed(() => (envoyee.value ? 'envoyee' : aCorriger.value.length ? 'erreurs' : 'formulaire'))
 
 async function onSubmit() {
-  const payload = {
-    nom_demandeur: form.nom_demandeur,
-    email_demandeur: form.email_demandeur,
-    nom_ecole: form.nom_ecole,
-    usage_prevu: form.usage_prevu,
+  if (loading.value) return
+  const issue = await envoyer()
+  if (issue === 'refuse') {
+    await nextTick()
+    resume.value?.focus()
   }
-  if (form.telephone_demandeur) payload.telephone_demandeur = form.telephone_demandeur
-  if (form.slug_souhaite) payload.slug_souhaite = form.slug_souhaite
-  await submit(payload)
+}
+
+async function allerAuChamp(cle) {
+  if (CHAMPS.find((c) => c.cle === cle)?.facultatif) facultatifsOuverts.value = true
+  await nextTick()
+  document.getElementById(cle)?.focus()
 }
 </script>
