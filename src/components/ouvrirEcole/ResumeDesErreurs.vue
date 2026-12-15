@@ -1,6 +1,7 @@
 <template>
   <div
     ref="racine"
+    role="alert"
     tabindex="-1"
     class="flex gap-3 rounded-[10px] border border-red-200 bg-red-50 px-4 py-3.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-700"
   >
