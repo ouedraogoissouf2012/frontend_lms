@@ -36,9 +36,17 @@ export const FEUILLES_GLOBALES = Object.freeze(['src/style.css', 'src/assets/sty
  */
 const RAISON_843 = 'décision du user 14/12, #843 : les pages d’accès retrouvent leur interface d’avant #801, une carte blanche (max-w-md) centrée sur un dégradé'
 export const EXCEPTIONS_DECISION_USER_843 = Object.freeze(
-  ['src/views/ActivateAccount.vue', 'src/views/ForgotPassword.vue', 'src/views/Login.vue', 'src/views/SchoolRequest.vue']
+  ['src/views/ActivateAccount.vue', 'src/views/ForgotPassword.vue', 'src/views/Login.vue']
     .map((fichier) => Object.freeze({ fichier, regle: 'classe', detail: '<div> (conteneur) porte « max-w-md »', raison: RAISON_843 })),
 )
+
+// #847 : /ouvrir-une-ecole a quitté la carte de #843 pour la maquette « Proposition 2 » validée par le user.
+const RAISON_847 = 'décision du user 14/12, #847 : la maquette « Proposition 2 » de /ouvrir-une-ecole met le formulaire dans une colonne de 440px, à côté d’un panneau'
+export const EXCEPTIONS_DECISION_USER_847 = Object.freeze([
+  Object.freeze({ fichier: 'src/views/SchoolRequest.vue', regle: 'classe', detail: '<div> (conteneur) porte « max-w-[440px] »', raison: RAISON_847 }),
+])
+
+const EXCEPTIONS_DECISIONS_USER = Object.freeze([...EXCEPTIONS_DECISION_USER_843, ...EXCEPTIONS_DECISION_USER_847])
 
 /**
  * Sépare les violations exceptées (égalité exacte du fichier, de la règle et du détail) des autres.
@@ -46,7 +54,7 @@ export const EXCEPTIONS_DECISION_USER_843 = Object.freeze(
  * @param {readonly { fichier: string, regle: string, detail: string }[]} exceptions
  * @returns {{ restantes: object[], exceptees: object[] }}
  */
-export function appliquerLesExceptions(violations, exceptions = EXCEPTIONS_DECISION_USER_843) {
+export function appliquerLesExceptions(violations, exceptions = EXCEPTIONS_DECISIONS_USER) {
   const excepte = (v) => exceptions.some((e) => e.fichier === v.fichier && e.regle === v.regle && e.detail === v.detail)
   return { restantes: violations.filter((v) => !excepte(v)), exceptees: violations.filter(excepte) }
 }

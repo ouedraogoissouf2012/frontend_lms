@@ -20,6 +20,9 @@ export default {
           800: '#1e40af',
           900: '#1e3a8a',
         },
+        // #847 : la bordure de champ de la maquette « Proposition 2 » (/ouvrir-une-ecole), 3,6:1 sur blanc ; nommée par
+        // son usage, pas par sa valeur.
+        'bordure-champ-acces': '#7c8799',
       },
     },
   },
