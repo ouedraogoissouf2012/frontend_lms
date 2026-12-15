@@ -1,5 +1,6 @@
-// #843 — les 4 pages d'accès (connexion, mot de passe oublié, ouvrir une école, activation) au rendu : les parties PURES
-// du parcours (testées dans tests/unit/e2ePagesAcces843.test.js). Le parcours lui-même est parcours-pages-acces.mjs.
+// #843 — les pages d'accès à carte (connexion, mot de passe oublié, activation ; ouvrir une école l'a quittée, #847) au
+// rendu : les parties PURES du parcours (testées dans tests/unit/e2ePagesAcces843.test.js). Le parcours lui-même est
+// parcours-pages-acces.mjs.
 //
 // Décision du user (14/12, remarque 1 du test 2) : « ramène-moi mon ancienne interface ». L'interface d'avant #801 :
 // une carte blanche centrée sur un dégradé primary-500→700, lisible dans les deux thèmes. #801 l'avait remplacée par le
@@ -8,14 +9,14 @@
 import { contraste, lireCouleur } from './parcours-boutons-primaires.mjs'
 
 /**
- * Les pages mesurées. `formulaire` : la carte doit contenir le formulaire. L'activation est ouverte sur un jeton
+ * Les pages mesurées. #847 (décision du user, 14/12) : /ouvrir-une-ecole quitte la carte pour la maquette « Proposition 2 »,
+ * mesurée par parcours-ouvrir-une-ecole.mjs. `formulaire` : la carte doit contenir le formulaire. L'activation est ouverte sur un jeton
  * INVALIDE : un vrai jeton est à usage unique (consommé par le montage du jeu) ; la carte y montre le lien mort, sans
  * formulaire — sa mise en page et le contraste de ses textes restent mesurés.
  */
 export const PAGES_ACCES = Object.freeze([
   Object.freeze({ id: 'connexion', chemin: '/login', titre: 'LMS', formulaire: true }),
   Object.freeze({ id: 'mot-de-passe-oublie', chemin: '/forgot-password', titre: 'Mot de passe oublié', formulaire: true }),
-  Object.freeze({ id: 'ouvrir-une-ecole', chemin: '/ouvrir-une-ecole', titre: 'Ouvrir une école', formulaire: true }),
   Object.freeze({ id: 'activation', chemin: '/activation/jeton-e2e-843-invalide', titre: 'Choisir un mot de passe', formulaire: false }),
 ])
 

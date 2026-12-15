@@ -1,5 +1,5 @@
-// #843 — parcours « les 4 pages d'accès », au rendu (Chromium), sans compte : connexion, mot de passe oublié, ouvrir une
-// école, activation (jeton invalide). Décision du user (14/12) : rendre l'interface d'avant #801, une carte blanche
+// #843 — parcours « les pages d'accès à carte », au rendu (Chromium), sans compte : connexion, mot de passe oublié,
+// activation (jeton invalide) ; /ouvrir-une-ecole a sa maquette depuis #847 (parcours-ouvrir-une-ecole.mjs). Décision du user (14/12) : rendre l'interface d'avant #801, une carte blanche
 // centrée sur un dégradé, lisible en clair ET en sombre. Chaque page est ouverte dans les deux thèmes du système
 // (prefers-color-scheme, lu par l'application au démarrage, comme chez le user) et aux deux tailles ; on mesure :
 //   (a) la mise en page : le premier fond opaque au-dessus du titre est une carte blanche, ≤ 28rem, qui contient le

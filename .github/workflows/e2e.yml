@@ -323,6 +323,17 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-pages-acces.mjs" "$PWD/sortie"
 
+      # #847 (décision du user, 14/12) : /ouvrir-une-ecole selon la maquette « Proposition 2 ». Sans compte ; thèmes du
+      # SYSTÈME clair et sombre, 1920, 1024 et 390 ; états formulaire, erreurs, envoyée (UN vrai POST par thème, sur ce
+      # serveur E2E, jamais la prod) et une 422 simulée. Mise en page, contraste des textes (≥ 4,5:1) et des bordures
+      # (≥ 3:1), aria, mêmes couleurs dans les deux thèmes. Captures.
+      - name: Ouvrir une école, maquette Proposition 2 (#847, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-ouvrir-une-ecole.mjs" "$PWD/sortie"
+
       - name: Résumé, sorties réseau et appels à KLASSCI
         if: always()
         run: |
@@ -354,6 +365,7 @@ jobs:
             cat sortie/page-matieres.md 2>/dev/null || echo "(pas de parcours de la page des matieres)"
             cat sortie/depart-visio.md 2>/dev/null || echo "(pas de parcours du départ de la salle)"
             cat sortie/pages-acces.md 2>/dev/null || echo "(pas de parcours des pages d'accès)"
+            cat sortie/ouvrir-une-ecole.md 2>/dev/null || echo "(pas de parcours de la page ouvrir une école)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Artefacts (données fictives seulement)
@@ -390,6 +402,8 @@ jobs:
             sortie/depart-visio-seances.json
             sortie/pages-acces.json
             sortie/pages-acces.md
+            sortie/ouvrir-une-ecole.json
+            sortie/ouvrir-une-ecole.md
             sortie/captures/
             sortie/ecole-lms.log
             sortie/faux-klassci.jsonl
