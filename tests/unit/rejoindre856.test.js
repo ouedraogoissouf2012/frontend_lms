@@ -248,16 +248,27 @@ describe('#856 — les couleurs, lues dans le code', () => {
     expect(FICHIERS.length).toBeGreaterThanOrEqual(3)
   })
 
+  // Les commentaires citent des issues (« #856 ») : seules les feuilles, sans commentaires, sont lues pour les couleurs.
+  const feuilleDe = (source) => [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g, '')
+  const COULEUR = /#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i
+
   it.each(FICHIERS)('%s : aucune couleur codée en dur, aucune variante dark:, ni FormPage ni FormGrid', (fichier) => {
     const source = lire(fichier)
-    expect(source).not.toMatch(/#[0-9a-f]{3,8}\b/i)
+    expect(feuilleDe(source)).not.toMatch(COULEUR)
+    expect(source).not.toMatch(/-\[#[0-9a-f]{3,8}\]|\b(?:fill|stroke)="#/i)
     expect(source).not.toMatch(/\bdark:/)
-    expect(source).not.toMatch(/Form(Page|Grid)/)
-    expect(source).not.toMatch(/rgba?\(/)
+    expect(source).not.toMatch(/<Form(Page|Grid)\b|import Form(Page|Grid)/)
+  })
+
+  // La feuille commune des composants (pastille, bouton, lien) est lue avec eux.
+  const FEUILLES = (existsSync(DOSSIER) ? readdirSync(DOSSIER) : []).filter((f) => f.endsWith('.css')).map((f) => `src/components/rejoindreClasse/${f}`)
+
+  it.each(FEUILLES)('%s : aucune couleur codée en dur', (fichier) => {
+    expect(lire(fichier).replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(COULEUR)
   })
 
   it('chaque jeton propre à la page est défini dans les DEUX thèmes', () => {
-    const lus = [...new Set(FICHIERS.flatMap((f) => [...lire(f).matchAll(/var\((--rejoindre-[\w-]+)/g)].map((m) => m[1])))]
+    const lus = [...new Set([...FICHIERS, ...FEUILLES].flatMap((f) => [...lire(f).matchAll(/var\((--rejoindre-[\w-]+)/g)].map((m) => m[1])))]
     expect(lus.length).toBeGreaterThan(10)
     expect(lus.filter((j) => valeur(SOMBRE, j) === null || valeur(CLAIR, j) === null)).toEqual([])
   })

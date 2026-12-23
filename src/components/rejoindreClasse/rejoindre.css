@@ -1,0 +1,131 @@
+/*
+ * #856 — l'habillage commun de « Rejoindre une classe » (maquette validée par le user, 15/12) : pastille, titre,
+ * bouton plein, action secondaire, lien. Couleurs : jetons du thème uniquement (src/assets/styles/theme/), valeurs
+ * exactes de la maquette en sombre. Aucune largeur imposée à un élément du formulaire (garde #778) : la seule borne
+ * est celle de la carte, dans la vue (exception EXCEPTIONS_DECISION_USER_856).
+ */
+.rejoindre-pastille {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  border-radius: 50%;
+}
+
+.rejoindre-pastille--cle {
+  inline-size: 3.25rem;
+  block-size: 3.25rem;
+  border-radius: 0.875rem;
+}
+
+.rejoindre-pastille--cle,
+.rejoindre-pastille--info {
+  background: var(--rejoindre-pastille-cle-fond);
+  color: var(--rejoindre-pastille-cle-trait);
+}
+
+.rejoindre-pastille--succes {
+  background: var(--rejoindre-pastille-succes-fond);
+  color: var(--rejoindre-pastille-succes-trait);
+}
+
+.rejoindre-pastille--attente {
+  background: var(--rejoindre-pastille-attente-fond);
+  color: var(--rejoindre-pastille-attente-trait);
+}
+
+.rejoindre-titre {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.875rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.rejoindre-titre:focus {
+  outline: none;
+}
+
+.rejoindre-texte {
+  margin: 0;
+  font-size: 0.9375rem;
+  line-height: 1.375rem;
+  color: var(--text-secondary);
+}
+
+.rejoindre-bouton,
+.rejoindre-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border-radius: 0.625rem;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.rejoindre-bouton {
+  border: 0;
+  background: var(--rejoindre-bouton-bg);
+  color: var(--rejoindre-bouton-texte);
+}
+
+.rejoindre-bouton:hover {
+  background: var(--rejoindre-bouton-survol);
+  color: var(--rejoindre-bouton-texte);
+}
+
+.rejoindre-action--secondaire {
+  border: 1px solid var(--rejoindre-secondaire-bord);
+  background: transparent;
+  color: var(--rejoindre-libelle);
+}
+
+.rejoindre-action--secondaire:hover {
+  background: var(--bg-secondary);
+  color: var(--rejoindre-libelle);
+}
+
+.rejoindre-bouton:focus-visible,
+.rejoindre-action:focus-visible,
+.rejoindre-lien:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+.rejoindre-lien {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--rejoindre-lien);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.rejoindre-lien:hover {
+  color: var(--rejoindre-lien-survol);
+}
+
+@media (max-width: 640px) {
+  .rejoindre-pastille--cle {
+    inline-size: 3rem;
+    block-size: 3rem;
+    border-radius: 0.75rem;
+  }
+
+  .rejoindre-titre {
+    font-size: 1.375rem;
+    line-height: 1.75rem;
+  }
+}
