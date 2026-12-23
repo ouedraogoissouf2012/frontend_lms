@@ -10,9 +10,9 @@ const MIN = 60 * 1000
 const at = (ms) => new Date(ms).toISOString()
 
 describe('utils/visioTimeWindow — formatVisioTime', () => {
-  it("retourne 'N/A' si absent", () => {
-    expect(formatVisioTime(null)).toBe('N/A')
-    expect(formatVisioTime(undefined)).toBe('N/A')
+  it('dit « Heure non fixée » si absent (#855)', () => {
+    expect(formatVisioTime(null)).toBe('Heure non fixée')
+    expect(formatVisioTime(undefined)).toBe('Heure non fixée')
   })
   it('formate en HH:MM', () => {
     expect(formatVisioTime('2025-10-20T09:05:00.000Z')).toMatch(/^\d{2}:\d{2}$/)

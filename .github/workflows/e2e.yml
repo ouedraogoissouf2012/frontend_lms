@@ -334,6 +334,17 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-ouvrir-une-ecole.mjs" "$PWD/sortie"
 
+      # #855 (remarque n° 5 du test 2) : le tableau de bord de l'apprenant sans « N/A ». L'apprenant 1 (aucune note) lit
+      # « Pas encore de moyenne », la présence non mesurée « Pas encore mesuré », le titre « Tableau de bord » ; aucun
+      # sigle dans le texte ni dans un title/aria-label ; chaque valeur lisible (≥ 4,5:1). Grand écran et téléphone, clair
+      # et sombre, mêmes noms de captures avant/après. Le parcours des écrans (BRUT, e2e/ecran.mjs) refuse aussi le sigle.
+      - name: Le tableau de bord de l apprenant sans N/A (#855, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-sans-na.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
       - name: Résumé, sorties réseau et appels à KLASSCI
         if: always()
         run: |
@@ -366,6 +377,7 @@ jobs:
             cat sortie/depart-visio.md 2>/dev/null || echo "(pas de parcours du départ de la salle)"
             cat sortie/pages-acces.md 2>/dev/null || echo "(pas de parcours des pages d'accès)"
             cat sortie/ouvrir-une-ecole.md 2>/dev/null || echo "(pas de parcours de la page ouvrir une école)"
+            cat sortie/sans-na.md 2>/dev/null || echo "(pas de parcours du tableau de bord sans N/A)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Artefacts (données fictives seulement)
@@ -404,6 +416,8 @@ jobs:
             sortie/pages-acces.md
             sortie/ouvrir-une-ecole.json
             sortie/ouvrir-une-ecole.md
+            sortie/sans-na.json
+            sortie/sans-na.md
             sortie/captures/
             sortie/ecole-lms.log
             sortie/faux-klassci.jsonl

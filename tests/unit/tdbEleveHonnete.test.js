@@ -1,6 +1,6 @@
 /**
  * Tableau de bord de l'élève, lecture honnête (demande de la superviseure, E2E de la nuit) :
- * (1) `taux_presence` null s'affichait « 0 % » (`|| '0'`) : une absence de mesure se lit « — » ;
+ * (1) `taux_presence` null s'affichait « 0 % » (`|| '0'`) : une absence de mesure se dit « Pas encore mesuré » (#855) ;
  * (2) le refus `enrolment_not_active` (motif EXISTANT, StudentEnrolmentService:161) est un état CLAIR,
  *     « Inscription inactive », par le catalogue, et non « Erreur de chargement » ; la donnée en cache
  *     (une ancienne classe) n'est plus montrée sous ce refus ;
@@ -39,18 +39,18 @@ describe('DashboardWidgets — une absence de mesure n’est pas 0 %', () => {
   const taux = (statistiques) => mount(DashboardWidgets, { props: { dashboardData: { classe: { name: '6e A' }, statistiques, cours: [], quiz: [] } } })
     .findAll('.stat-value')[1].text()
 
-  it('1. taux_presence null → « — » ; un vrai 0 reste « 0% » ; 87 → « 87% »', () => {
-    expect(taux({ taux_presence: null })).toBe('—')
-    expect(taux({})).toBe('—')
+  it('1. taux_presence null → « Pas encore mesuré » (#855) ; un vrai 0 reste « 0% » ; 87 → « 87% »', () => {
+    expect(taux({ taux_presence: null })).toBe('Pas encore mesuré')
+    expect(taux({})).toBe('Pas encore mesuré')
     expect(taux({ taux_presence: 0 })).toBe('0%')
     expect(taux({ taux_presence: 87 })).toBe('87%')
   })
 
-  it('2. élève sans inscription : aucune classe, taux « — », listes vides comptées 0 (mesure réelle)', () => {
+  it('2. apprenant sans inscription : aucune classe, taux « Pas encore mesuré », listes vides comptées 0 (mesure réelle)', () => {
     const w = mount(DashboardWidgets, { props: { dashboardData: SANS_CLASSE } })
     expect(w.text()).toContain('Aucune classe assignée')
     const valeurs = w.findAll('.stat-value').map((v) => v.text())
-    expect(valeurs[1]).toBe('—')
+    expect(valeurs[1]).toBe('Pas encore mesuré')
     expect(valeurs.slice(2)).toEqual(['0', '0'])
     expect(w.text()).not.toContain('0%')
   })

@@ -9,13 +9,13 @@ import {
 } from '@/utils/classeDetails'
 
 describe('classeDetails utils (#H9)', () => {
-  it('formatDate retourne N/A si vide, sinon date fr', () => {
-    expect(formatDate(null)).toBe('N/A')
+  it('formatDate dit « Date non fixée » si vide (#855), sinon date fr', () => {
+    expect(formatDate(null)).toBe('Date non fixée')
     expect(formatDate('2026-03-15')).toMatch(/\d{2}\/\d{2}\/\d{4}/)
   })
 
-  it('formatTime retourne N/A si vide, sinon HH:MM', () => {
-    expect(formatTime(null)).toBe('N/A')
+  it('formatTime dit « Heure non fixée » si vide (#855), sinon HH:MM', () => {
+    expect(formatTime(null)).toBe('Heure non fixée')
     expect(formatTime('2026-03-15T08:30:00')).toMatch(/\d{2}:\d{2}/)
   })
 
@@ -53,12 +53,12 @@ describe('classeDetails utils (#H9)', () => {
       expect(formatJour('7')).toBe('Dimanche')
     })
 
-    it('rend N/A pour une valeur absente ou hors plage — jamais un jour invente', () => {
-      expect(formatJour(null)).toBe('N/A')
-      expect(formatJour(undefined)).toBe('N/A')
-      expect(formatJour('0')).toBe('N/A')
-      expect(formatJour('8')).toBe('N/A')
-      expect(formatJour('abc')).toBe('N/A')
+    it('dit « Jour non fixé » pour une valeur absente ou hors plage (#855) — jamais un jour invente', () => {
+      expect(formatJour(null)).toBe('Jour non fixé')
+      expect(formatJour(undefined)).toBe('Jour non fixé')
+      expect(formatJour('0')).toBe('Jour non fixé')
+      expect(formatJour('8')).toBe('Jour non fixé')
+      expect(formatJour('abc')).toBe('Jour non fixé')
     })
   })
 })

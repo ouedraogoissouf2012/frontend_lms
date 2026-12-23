@@ -13,6 +13,8 @@ export const BRUT = [
   /\bfa-[a-z0-9]+(?:-[a-z0-9]+)*\b/,
   // v3 : un statut anglais brut à l'écran d'une interface française (« published » sur /dashboard).
   /\b(?:published|draft|archived)\b/,
+  // #855 (remarque n° 5 du test 2) : « N/A », sigle anglais, à la place d'un texte clair (« Pas encore de moyenne »).
+  /(?<![\p{L}\p{N}_])N\/A(?![\p{L}\p{N}_])/u,
 ]
 
 // `ou` : 'apres' (le chiffre suit son libellé) ou 'avant' (il le précède, cartes de /admin/users).
