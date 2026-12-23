@@ -1,0 +1,119 @@
+import { computed, reactive, ref } from 'vue'
+import { useSchoolRequest } from '@/composables/useSchoolRequest'
+import { CHAMPS, chargeUtile, erreursDuServeur, validerChamp, validerLeFormulaire } from '@/utils/demandeEcole'
+
+const FACULTATIFS = new Set(CHAMPS.filter((c) => c.facultatif).map((c) => c.cle))
+
+/**
+ * #847 — l'état du formulaire de /ouvrir-une-ecole (maquette « Proposition 2 », décision du user du 14/12).
+ *
+ * Quand une erreur se montre : à la sortie du champ (blur) ; puis, après un envoi refusé, sur tous les champs et à
+ * chaque frappe. Une 422 du serveur est rattachée à son champ, et s'efface dès que ce champ change. Une erreur sur un
+ * champ facultatif ouvre la partie facultative, pour que le champ accusé soit visible.
+ *
+ * L'envoi passe par useSchoolRequest (le service et le message d'échec du front) ; ce composable n'appelle jamais le
+ * réseau lui-même.
+ */
+export function useDemandeEcole() {
+  const { loading, error, fieldErrors, submit } = useSchoolRequest()
+
+  const valeurs = reactive(Object.fromEntries(CHAMPS.map((c) => [c.cle, ''])))
+  const quittes = reactive({})
+  const serveur = reactive({})
+  const envoiRefuse = ref(false)
+  const facultatifsOuverts = ref(false)
+  const envoyee = ref(null)
+  const horsChamp = ref([])
+  const echec = ref('')
+
+  const juge = (cle) => envoiRefuse.value || Boolean(quittes[cle])
+
+  const erreurs = computed(() => {
+    const out = {}
+    for (const { cle } of CHAMPS) {
+      const message = serveur[cle] ?? (juge(cle) ? validerChamp(cle, valeurs[cle]) : null)
+      if (message) out[cle] = message
+    }
+    return out
+  })
+
+  /** Les champs listés dans l'encadré : seulement après un envoi refusé, dans l'ordre des champs. */
+  const aCorriger = computed(() => (envoiRefuse.value ? CHAMPS.filter((c) => erreurs.value[c.cle]) : []))
+
+  /** Les champs jugés, remplis et sans erreur : la maquette les coche. */
+  const valides = computed(() => CHAMPS
+    .filter((c) => juge(c.cle) && !erreurs.value[c.cle] && String(valeurs[c.cle]).trim())
+    .map((c) => c.cle))
+
+  const erreurGenerale = computed(() => echec.value || horsChamp.value.join(' '))
+
+  function modifier(cle, valeur) {
+    valeurs[cle] = valeur
+    delete serveur[cle]
+  }
+
+  function quitter(cle) {
+    quittes[cle] = true
+  }
+
+  function basculerFacultatifs() {
+    facultatifsOuverts.value = !facultatifsOuverts.value
+  }
+
+  function ouvrirSiFacultatif(cles) {
+    if (cles.some((cle) => FACULTATIFS.has(cle))) facultatifsOuverts.value = true
+  }
+
+  /**
+   * Envoie la demande. Rend 'refuse' (erreurs du client ou 422 rattachée), 'envoyee', ou 'echec' (toute autre erreur,
+   * dite par le message du front).
+   */
+  async function envoyer() {
+    echec.value = ''
+    horsChamp.value = []
+    const locales = Object.keys(validerLeFormulaire(valeurs))
+    if (locales.length) {
+      envoiRefuse.value = true
+      ouvrirSiFacultatif(locales)
+      return 'refuse'
+    }
+    for (const cle of Object.keys(serveur)) delete serveur[cle]
+
+    if (await submit(chargeUtile(valeurs))) {
+      envoyee.value = {
+        nom: String(valeurs.nom_demandeur).trim(),
+        ecole: String(valeurs.nom_ecole).trim(),
+        email: String(valeurs.email_demandeur).trim(),
+      }
+      return 'envoyee'
+    }
+
+    const { parChamp, autres } = erreursDuServeur(fieldErrors.value)
+    const accuses = Object.keys(parChamp)
+    if (accuses.length) {
+      Object.assign(serveur, parChamp)
+      horsChamp.value = autres
+      envoiRefuse.value = true
+      ouvrirSiFacultatif(accuses)
+      return 'refuse'
+    }
+    echec.value = autres.length ? autres.join(' ') : error.value
+    return 'echec'
+  }
+
+  return {
+    valeurs,
+    erreurs,
+    aCorriger,
+    valides,
+    erreurGenerale,
+    envoiRefuse,
+    facultatifsOuverts,
+    envoyee,
+    loading,
+    modifier,
+    quitter,
+    basculerFacultatifs,
+    envoyer,
+  }
+}

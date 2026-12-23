@@ -12,7 +12,9 @@ import { parse } from '@vue/compiler-sfc'
 import { describe, expect, it } from 'vitest'
 
 const RACINE = resolve(__dirname, '../..')
-const PAGES = ['src/views/Login.vue', 'src/views/ForgotPassword.vue', 'src/views/SchoolRequest.vue', 'src/views/ActivateAccount.vue']
+// #847 (décision du user, 14/12 ; modification DÉCLARÉE de ce test figé) : /ouvrir-une-ecole quitte la carte pour la
+// maquette « Proposition 2 » (tests/unit/SchoolRequest847.test.js). Les 3 autres pages gardent la carte.
+const PAGES = ['src/views/Login.vue', 'src/views/ForgotPassword.vue', 'src/views/ActivateAccount.vue']
 const FOND = ['min-h-screen', 'flex', 'items-center', 'justify-center', 'bg-gradient-to-br', 'from-primary-500', 'to-primary-700']
 const CARTE = ['bg-white', 'p-8', 'rounded-xl', 'shadow-2xl', 'w-full', 'max-w-md']
 
