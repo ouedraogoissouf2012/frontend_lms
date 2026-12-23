@@ -6,7 +6,7 @@
       </svg>
       <div>
         <p class="detail-label">Matière</p>
-        <p class="detail-value">{{ eventData.matiere_nom || 'N/A' }}</p>
+        <p class="detail-value">{{ eventData.matiere_nom || VALEUR_ABSENTE.matiere }}</p>
       </div>
     </div>
 
@@ -16,7 +16,7 @@
       </svg>
       <div>
         <p class="detail-label">Classe</p>
-        <p class="detail-value">{{ eventData.classe_nom || 'N/A' }}</p>
+        <p class="detail-value">{{ eventData.classe_nom || VALEUR_ABSENTE.classe }}</p>
       </div>
     </div>
 
@@ -92,9 +92,10 @@
  * EventDetailModal.vue). Sous-composant présentationnel : reçoit `eventData` et la
  * date déjà formatée. CSS verbatim.
  */
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 defineProps({
   eventData: { type: Object, required: true },
-  formattedDate: { type: String, default: 'N/A' }
+  formattedDate: { type: String, default: VALEUR_ABSENTE.dateNonFixee }
 })
 </script>
 

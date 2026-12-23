@@ -8,15 +8,15 @@
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4" v-if="dashboardData.classe">
         <div class="info-item">
           <p class="info-label">Classe</p>
-          <p class="info-value">{{ dashboardData.classe.name || dashboardData.classe.libelle || 'N/A' }}</p>
+          <p class="info-value">{{ dashboardData.classe.name || dashboardData.classe.libelle || VALEUR_ABSENTE.nonRenseigne }}</p>
         </div>
         <div class="info-item">
           <p class="info-label">Filière</p>
-          <p class="info-value">{{ dashboardData.classe.filiere?.name || dashboardData.classe.filiere?.nom || dashboardData.classe.filiere?.libelle || 'N/A' }}</p>
+          <p class="info-value">{{ dashboardData.classe.filiere?.name || dashboardData.classe.filiere?.nom || dashboardData.classe.filiere?.libelle || VALEUR_ABSENTE.nonRenseigne }}</p>
         </div>
         <div class="info-item">
           <p class="info-label">Niveau</p>
-          <p class="info-value">{{ dashboardData.classe.niveau?.name || dashboardData.classe.niveau?.nom || dashboardData.classe.niveau?.libelle || 'N/A' }}</p>
+          <p class="info-value">{{ dashboardData.classe.niveau?.name || dashboardData.classe.niveau?.nom || dashboardData.classe.niveau?.libelle || VALEUR_ABSENTE.nonRenseigne }}</p>
         </div>
       </div>
       <p v-else class="text-gray-500">Aucune classe assignée</p>
@@ -32,13 +32,13 @@
           <div class="stat-item">
             <p class="stat-label">Moyenne Générale</p>
             <p class="stat-value text-blue-600">
-              {{ dashboardData.statistiques?.moyenne_generale || 'N/A' }}
+              {{ dashboardData.statistiques?.moyenne_generale ?? VALEUR_ABSENTE.moyenne }}
             </p>
           </div>
           <div class="stat-item">
             <p class="stat-label">Taux de Présence</p>
             <p class="stat-value text-green-600">
-              {{ dashboardData.statistiques?.taux_presence == null ? '—' : `${dashboardData.statistiques.taux_presence}%` }}
+              {{ dashboardData.statistiques?.taux_presence == null ? VALEUR_ABSENTE.presence : `${dashboardData.statistiques.taux_presence}%` }}
             </p>
           </div>
         </div>
@@ -134,10 +134,10 @@
 
 <script setup>
 /**
- * Contenu du Dashboard Étudiant (#G1 ≤300). Présentation pure : profil,
- * widgets performance/activité, notes récentes et actions rapides. Reçoit
- * les données déjà chargées via la prop `dashboardData`.
+ * Contenu du tableau de bord de l'apprenant (#G1 ≤300), présentation pure (prop `dashboardData`). #855 : une valeur
+ * absente se dit en français (VALEUR_ABSENTE) ; une moyenne nulle (aucune note) n'est pas un 0, un vrai 0 reste « 0 ».
  */
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import {
   BuildingLibraryIcon,
   ChartBarIcon,

@@ -1,28 +1,37 @@
 <template>
   <div class="users-table-wrapper">
-    <table class="users-table">
-      <thead>
-        <tr>
-          <th @click="$emit('sort', 'name')" class="sortable">
+    <!-- #787 : au téléphone, une carte par compte (mobile/_table-en-cartes.css), l'en-tête gardé en barre de tri ; les
+         rôles explicites gardent la sémantique de tableau, `data-libelle` porte le texte de l'en-tête de la colonne. -->
+    <table class="users-table table-en-cartes table-en-cartes--tri" role="table">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th @click="$emit('sort', 'name')" class="sortable" role="columnheader">
             Nom
             <i v-if="sortField === 'name'" :class="sortAsc ? 'fa fa-sort-up' : 'fa fa-sort-down'"></i>
           </th>
-          <th @click="$emit('sort', 'email')" class="sortable">
+          <th @click="$emit('sort', 'email')" class="sortable" role="columnheader">
             Email
             <i v-if="sortField === 'email'" :class="sortAsc ? 'fa fa-sort-up' : 'fa fa-sort-down'"></i>
           </th>
-          <th @click="$emit('sort', 'role')" class="sortable">
+          <th @click="$emit('sort', 'role')" class="sortable" role="columnheader">
             Rôle
             <i v-if="sortField === 'role'" :class="sortAsc ? 'fa fa-sort-up' : 'fa fa-sort-down'"></i>
           </th>
-          <th>Classe</th>
-          <th>Statut</th>
-          <th>Actions</th>
+          <th role="columnheader">Classe</th>
+          <th role="columnheader">Statut</th>
+          <th role="columnheader">Actions</th>
         </tr>
       </thead>
-      <tbody>
-        <tr v-for="user in users" :key="user._uid" @click="$emit('select', user)" class="user-row">
-          <td>
+      <tbody role="rowgroup">
+        <tr
+          v-for="user in users"
+          :key="user._uid"
+          class="user-row"
+          :class="{ 'ligne-en-evidence': enEvidence(user) }"
+          role="row"
+          @click="$emit('select', user)"
+        >
+          <td role="cell">
             <div class="user-name-cell">
               <div class="user-avatar" :class="'avatar-' + user.role">
                 <span>{{ getInitials(user) }}</span>
@@ -30,13 +39,13 @@
               <span class="user-name">{{ user.name }}</span>
             </div>
           </td>
-          <td class="user-email">{{ user.email || 'Non disponible' }}</td>
-          <td>
+          <td class="user-email" role="cell" data-libelle="Email">{{ user.email || 'Non disponible' }}</td>
+          <td role="cell" data-libelle="Rôle">
             <span class="role-badge" :class="'role-' + user.role">{{ getRoleLabel(user.role) }}</span>
           </td>
-          <td class="user-classe">{{ user.classe_nom || '-' }}</td>
-          <td class="user-statut" data-test="statut-activation">{{ statutDActivation(user) }}</td>
-          <td>
+          <td class="user-classe" role="cell" data-libelle="Classe">{{ user.classe_nom || '-' }}</td>
+          <td class="user-statut" role="cell" data-libelle="Statut" data-test="statut-activation">{{ statutDActivation(user) }}</td>
+          <td role="cell">
             <button class="action-btn" @click.stop="$emit('select', user)">
               <i class="fa fa-eye"></i>
             </button>
@@ -95,14 +104,18 @@ const statutDActivation = (user) => {
 
 const currentPage = defineModel('currentPage', { type: Number, default: 1 })
 
-defineProps({
+const props = defineProps({
   users: { type: Array, default: () => [] },
+  // #787 : le courriel du compte que la page vient de créer (en minuscules), ou '' ; sa ligne est mise en évidence.
+  courrielEnEvidence: { type: String, default: '' },
   sortField: { type: String, default: 'name' },
   sortAsc: { type: Boolean, default: true },
   totalPages: { type: Number, default: 1 },
   filteredCount: { type: Number, default: 0 },
 })
 defineEmits(['sort', 'select'])
+
+const enEvidence = (user) => props.courrielEnEvidence !== '' && String(user.email ?? '').toLowerCase() === props.courrielEnEvidence
 </script>
 
 <style scoped lang="scss">
@@ -164,6 +177,13 @@ defineEmits(['sort', 'select'])
 
 .user-row:hover {
   background: var(--hover-bg);
+}
+
+/* #787 : le compte que la page vient de créer. */
+.user-row.ligne-en-evidence {
+  background: var(--bg-hover);
+  outline: 3px solid var(--primary-color);
+  outline-offset: -3px;
 }
 
 .user-name-cell {
@@ -256,12 +276,5 @@ defineEmits(['sort', 'select'])
 
 .page-total {
   color: var(--text-tertiary);
-}
-
-@media (max-width: 768px) {
-  .users-table th:nth-child(4),
-  .users-table td:nth-child(4) {
-    display: none;
-  }
 }
 </style>

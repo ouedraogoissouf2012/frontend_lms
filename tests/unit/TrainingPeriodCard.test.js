@@ -13,11 +13,12 @@ const periode = (status, extra = {}) => ({
 const libelles = (w) => w.findAll('button.transition-btn').map((b) => b.text())
 
 describe('TrainingPeriodCard (#391)', () => {
-  it('affiche libellé, statut et phase', () => {
+  // #785 (D3), RENVERSÉ et déclaré : la phase n'est dite que d'une période publiée (carteDeLaPeriode785).
+  it('affiche libellé et statut ; un brouillon ne dit pas de phase', () => {
     const w = mount(TrainingPeriodCard, { props: { periode: periode('brouillon') } })
     expect(w.text()).toContain('Promo 2026')
-    expect(w.text()).toContain('Brouillon')
-    expect(w.text()).toContain('À venir')
+    expect(w.text()).toContain('Brouillon : pas encore publiée')
+    expect(w.text()).not.toContain('À venir')
   })
 
   it.each([
@@ -34,7 +35,7 @@ describe('TrainingPeriodCard (#391)', () => {
     const w = mount(TrainingPeriodCard, { props: { periode: periode('brouillon', { starts_on: null }) } })
     const publier = w.findAll('button.transition-btn').find((b) => b.text() === 'Publier')
     expect(publier.attributes('disabled')).toBeDefined()
-    expect(w.text()).toContain('Ajoutez une date de début pour publier.')
+    expect(w.text()).toContain('Ajoutez une date de début des cours pour publier.')
   })
 
   it('émet transition avec l’action au clic', async () => {

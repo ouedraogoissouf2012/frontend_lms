@@ -17,12 +17,15 @@ export const TAILLES = Object.freeze([
  * Les écrans à formulaire (inventaire #778). `ouvrir` : les gestes qui font paraître le formulaire (un bouton par son
  * nom accessible, ou un sélecteur). `nonTeste` : un écran que le jeu E2E ne peut pas atteindre — la garde statique le
  * couvre, la raison est écrite au rapport. `facultatif` : le formulaire ne paraît qu'avec une donnée que le jeu ne
- * garantit pas ; absent, l'écran est NON TESTÉ (raison écrite), jamais VERT.
+ * garantit pas ; absent, l'écran est NON TESTÉ (raison écrite), jamais VERT. `exclu` : un écran dont la largeur n'est
+ * plus jugée ici par DÉCISION (raison et issue écrites) ; son verdict est EXCLU, jamais VERT.
  */
+const EXCLU_843 = 'décision du user 14/12, #843 : interface d’avant #801 (carte blanche de 28rem sur un dégradé), mesurée par parcours-pages-acces.mjs'
+const EXCLU_847 = 'décision du user 14/12, #847 : maquette « Proposition 2 » validée (formulaire de 440px au plus, à côté d’un panneau), mesurée par parcours-ouvrir-une-ecole.mjs'
 export const ECRANS = Object.freeze([
-  { id: 'connexion', compte: 'public', chemin: '/login' },
-  { id: 'mot-de-passe-oublie', compte: 'public', chemin: '/forgot-password' },
-  { id: 'ouvrir-une-ecole', compte: 'public', chemin: '/ouvrir-une-ecole' },
+  { id: 'connexion', compte: 'public', chemin: '/login', exclu: EXCLU_843 },
+  { id: 'mot-de-passe-oublie', compte: 'public', chemin: '/forgot-password', exclu: EXCLU_843 },
+  { id: 'ouvrir-une-ecole', compte: 'public', chemin: '/ouvrir-une-ecole', exclu: EXCLU_847 },
   { id: 'activation', compte: 'public', chemin: '/activation/:token', nonTeste: 'jeton à usage unique, déjà consommé par le montage : l’écran montre le lien mort, sans formulaire' },
   { id: 'eleve-rejoindre', compte: 'etudiant', chemin: '/student/rejoindre' },
   { id: 'eleve-emargement', compte: 'etudiant', chemin: '/student/emargement' },
@@ -34,8 +37,10 @@ export const ECRANS = Object.freeze([
   { id: 'enseignant-evaluation', compte: 'enseignant', chemin: '/teacher/evaluations', ouvrir: [{ bouton: 'Créer une évaluation' }], modale: true },
   { id: 'enseignant-forum', compte: 'enseignant', chemin: '/forum', ouvrir: [{ bouton: 'Nouvelle discussion' }], modale: true },
   { id: 'enseignant-corrections', compte: 'enseignant', chemin: '/teacher/evaluations/:id/corrections', nonTeste: 'la notation ne paraît qu’après le choix d’une copie remise ; le jeu n’en remet aucune' },
-  { id: 'admin-comptes', compte: 'admin', chemin: '/admin/users' },
-  { id: 'admin-matieres', compte: 'admin', chemin: '/admin/matieres' },
+  // #787 : le formulaire s'ouvre en panneau, derrière « Nouvel utilisateur ».
+  { id: 'admin-comptes', compte: 'admin', chemin: '/admin/users', ouvrir: [{ bouton: 'Nouvel utilisateur' }] },
+  // #786 : le formulaire s'ouvre en panneau, derrière « Nouvelle matière ».
+  { id: 'admin-matieres', compte: 'admin', chemin: '/admin/matieres', ouvrir: [{ bouton: 'Nouvelle matière' }] },
   { id: 'admin-reglages', compte: 'admin', chemin: '/admin/settings' },
   { id: 'admin-mot-de-passe', compte: 'admin', chemin: '/admin/settings', ouvrir: [{ bouton: 'Ouvrir le formulaire de changement de mot de passe' }], modale: true },
   { id: 'admin-periodes', compte: 'admin', chemin: '/admin/training-sessions' },
@@ -106,6 +111,13 @@ export function mesurerLesFormulaires() {
   })
 }
 
+/** Le verdict d'un écran qui n'est pas mesuré (exclu par décision, ou non testé), ou null s'il doit l'être. */
+export function verdictSansMesure(ecran) {
+  if (ecran.exclu) return { verdict: 'EXCLU', defaut: ecran.exclu }
+  if (ecran.nonTeste) return { verdict: 'NON TESTÉ', defaut: ecran.nonTeste }
+  return null
+}
+
 /** Le verdict d'un écran mesuré à une taille. */
 export function verdictDeMesure(ecran, mesures) {
   if (!mesures.length) {
@@ -125,7 +137,7 @@ export function resumeMarkdown(resultats) {
   const defaut = (r) => [r.defaut, r.remarque && `remarque : ${r.remarque}`].filter(Boolean).join(' — ')
   const lignes = resultats.map((r) => `| ${r.ecran} | ${r.taille} | ${r.verdict} | ${r.parts ?? '—'} | ${defaut(r)} | ${r.capture ?? '—'} |`)
   return [
-    `### #778 — largeur des formulaires au rendu : ${compte('VERT')} VERT, ${compte('ROUGE')} ROUGE, ${compte('NON TESTÉ')} NON TESTÉ`,
+    `### #778 — largeur des formulaires au rendu : ${compte('VERT')} VERT, ${compte('ROUGE')} ROUGE, ${compte('NON TESTÉ')} NON TESTÉ, ${compte('EXCLU')} EXCLU`,
     '',
     '| Écran | Taille | Verdict | Part de la page (%) | Défaut | Capture |',
     '|---|---|---|---|---|---|',

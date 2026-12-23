@@ -5,6 +5,7 @@
  * présentationnels (matières/étudiants/évaluations/planning/séances) restent de
  * simples composants de rendu testables. Aucun changement de comportement.
  */
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import { hasRole, isStudent, isTeacher, ROLES } from '@/constants/roles'
 import { dateHeureSeance } from '@/utils/seanceStatut'
 
@@ -31,7 +32,7 @@ export function routeEvaluationDeClasse(evaluation, role) {
 }
 
 export function formatDate(dateString) {
-  if (!dateString) return 'N/A'
+  if (!dateString) return VALEUR_ABSENTE.dateNonFixee
   const date = new Date(dateString)
   return date.toLocaleDateString('fr-FR', {
     day: '2-digit',
@@ -42,7 +43,7 @@ export function formatDate(dateString) {
 
 // D619 : l'heure d'une séance passe par l'analyseur UNIQUE (seanceStatut.dateHeureSeance) : KLASSCI rend
 // « HH:mm[:ss] », l'école créée depuis le LMS un datetime ISO. Le jour ne sert qu'au calcul : seule l'heure est
-// montrée. Une heure illisible rend 'N/A' ou null, jamais « Invalid Date » ni NaN.
+// montrée. Une heure illisible rend « Heure non fixée » (#855) ou null, jamais « Invalid Date » ni NaN.
 const JOUR_DE_CALCUL = '2000-01-01'
 
 /** La durée en minutes entre les heures de début et de fin ; 0 si l'une manque, null si l'une est illisible. */
@@ -54,9 +55,9 @@ export function calculateDuration(seance) {
 }
 
 export function formatTime(heure) {
-  if (!heure) return 'N/A'
+  if (!heure) return VALEUR_ABSENTE.heureNonFixee
   const date = dateHeureSeance(JOUR_DE_CALCUL, heure)
-  return date ? date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : 'N/A'
+  return date ? date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : VALEUR_ABSENTE.heureNonFixee
 }
 
 const JOURS_ISO = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche']
@@ -68,7 +69,7 @@ const JOURS_ISO = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 
  */
 export function formatJour(jour) {
   const n = Number(jour)
-  if (!Number.isInteger(n) || n < 1 || n > 7) return 'N/A'
+  if (!Number.isInteger(n) || n < 1 || n > 7) return VALEUR_ABSENTE.jourNonFixe
   return JOURS_ISO[n - 1]
 }
 

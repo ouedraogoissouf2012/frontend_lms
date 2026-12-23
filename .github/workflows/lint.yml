@@ -221,6 +221,24 @@ jobs:
       - name: Check for duplicate keys in the message and reason catalogues
         run: npm run lint:catalogues
 
+  lint-na:
+    name: Aucun N/A affiche guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      # #855 (remarque n 5 du test 2) : « N/A » est un sigle anglais qui ne dit rien a un apprenant.
+      # Une valeur absente se dit en francais (src/constants/valeursAbsentes.js). Cliquet a 0, sans
+      # liste d'exceptions. Le script n'importe que des modules de Node : pas de `npm ci`.
+      - name: Check that no N/A is left under src/
+        run: npm run lint:na
+
   lint-api-contract:
     name: API contract guard (front vs backend spec)
     runs-on: ubuntu-latest

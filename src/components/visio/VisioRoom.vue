@@ -26,7 +26,8 @@
       >
         <i class="fa fa-circle" aria-hidden="true"></i> {{ enregistrement.libelle.value }}
       </button>
-      <button type="button" class="visio-room__leave" @click="leave">
+      <!-- #796 : qui peut terminer la séance choisit d'abord (ChoixDeDepart) ; les autres sortent. -->
+      <button type="button" class="visio-room__leave" @click="choixDeDepart?.quitterLeCours()">
         Quitter le cours
       </button>
     </div>
@@ -34,6 +35,9 @@
     <PresenceNonSuivie />
     <div ref="container" class="visio-room__frame"></div>
   </div>
+
+  <!-- Hors de la salle : la fenêtre survit à la sortie, pour dire la fin et l'étape suivante (#796). -->
+  <ChoixDeDepart ref="choixDeDepart" />
 </template>
 
 <script setup>
@@ -49,7 +53,7 @@ import VisioJoinChoice from '@/components/visio/VisioJoinChoice.vue'
 import PresenceNonSuivie from '@/components/visio/PresenceNonSuivie.vue'
 import { jitsiConfigForMode } from '@/constants/visioNetwork'
 import { notifyVisioError } from '@/services/visioFeedback'
-import { useDepartEnseignant } from '@/composables/useDepartEnseignant'
+import ChoixDeDepart from '@/components/visio/ChoixDeDepart.vue'
 
 /**
  * Salle de visioconférence embarquée (#673).
@@ -115,10 +119,6 @@ async function annuler() {
   await visioStore.leaveVisio()
 }
 
-async function leave() {
-  await visioStore.leaveVisio()
-}
-
 /**
  * `flush: 'post'` est indispensable : le conteneur n'existe dans le DOM
  * qu'après le rendu déclenché par `roomConfig`. Sans lui, `parentNode` serait
@@ -175,8 +175,8 @@ watch(
  * lui seul revere l'autorisation et obtient un jeton frais. C'est aussi ce qui
  * garantit qu'une visio terminee entre-temps ne se rouvre pas.
  */
-// #582 : l'enseignant qui quitte la salle peut terminer la visio pour tous.
-useDepartEnseignant()
+// #796 : la fenêtre de départ (les deux chemins de sortie ; remplace la confirmation de #582).
+const choixDeDepart = ref(null)
 
 onMounted(async () => {
   // Ce composant est monte a la RACINE, donc aussi sur l'ecran de connexion.

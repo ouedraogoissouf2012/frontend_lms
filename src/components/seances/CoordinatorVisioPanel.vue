@@ -7,9 +7,10 @@
         </div>
         <div>
           <p class="visio-title">Visioconférence Jitsi programmée</p>
-          <p class="visio-room">
-            <i class="fa fa-diamond room-icon"></i>
-            Salle: <span class="room-id">{{ seance.visio_room_id }}</span>
+          <!-- #794 : l'état de la visio, en clair ; l'identifiant technique de la salle n'est jamais affiché. -->
+          <p v-if="statut" class="visio-room">
+            <i class="fa fa-diamond room-icon" aria-hidden="true"></i>
+            <span class="visio-statut">{{ statut }}</span>
           </p>
           <p class="visio-access">
             <i class="fa fa-clock-o access-icon"></i>
@@ -54,9 +55,15 @@
  * actions (voir participants, rejoindre si active, sinon attente). Présentation
  * pure extraite VERBATIM ; émet `show-participants` et `join`.
  */
-defineProps({
+import { computed } from 'vue'
+import { statutDeLaVisio } from '@/utils/statutDeLaVisio'
+
+const props = defineProps({
   seance: { type: Object, required: true }
 })
+
+// Une visio démarrée peut garder un statut ancien : `visio_active` dit qu'elle est en cours (comme le bouton plus bas).
+const statut = computed(() => statutDeLaVisio(props.seance.visio_active ? 'active' : props.seance.visio_status))
 
 defineEmits(['show-participants', 'join'])
 </script>
@@ -123,8 +130,7 @@ defineEmits(['show-participants', 'join'])
   line-height: 1;
 }
 
-.room-id {
-  font-family: monospace;
+.visio-statut {
   background: var(--card-bg-dark);
   color: white;
   padding: 0.25rem 0.5rem;

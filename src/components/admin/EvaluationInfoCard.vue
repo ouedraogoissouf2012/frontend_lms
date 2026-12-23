@@ -4,7 +4,7 @@
     <div class="info-grid">
       <div class="info-item">
         <span class="info-label">Enseignant:</span>
-        <span class="info-value">{{ evaluation?.enseignant_nom || 'N/A' }}</span>
+        <span class="info-value">{{ evaluation?.enseignant_nom || VALEUR_ABSENTE.enseignant }}</span>
       </div>
       <div class="info-item">
         <span class="info-label">Date:</span>
@@ -20,7 +20,7 @@
       </div>
       <div class="info-item">
         <span class="info-label">Type:</span>
-        <span class="info-value">{{ evaluation?.type || 'N/A' }}</span>
+        <span class="info-value">{{ evaluation?.type || VALEUR_ABSENTE.nonRenseigne }}</span>
       </div>
       <div class="info-item">
         <span class="info-label">Coefficient:</span>
@@ -36,6 +36,7 @@
  * Présentation pure : champs de l'évaluation (prop). Le formatage de date est
  * injecté via la prop formatDate pour conserver une parité exacte avec la vue.
  */
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 defineProps({
   evaluation: { type: Object, default: null },
   formatDate: { type: Function, required: true },

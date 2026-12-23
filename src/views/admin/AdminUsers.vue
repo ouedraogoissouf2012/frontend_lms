@@ -7,22 +7,41 @@
           <h1 class="page-title">Gestion des Utilisateurs</h1>
           <p class="page-subtitle">Enseignants, étudiants et autres utilisateurs de l'institution</p>
         </div>
-        <button @click="loadAllUsers(true)" class="refresh-btn" :disabled="loading">
-          <i class="fa fa-refresh btn-icon"></i>
-          <span class="btn-text">Actualiser</span>
-        </button>
+        <!-- #787 : pas `.header-actions`, que la règle mobile globale (mobile/_navigation.css) empile et étire à 100 %. -->
+        <div class="utilisateurs-actions">
+          <!-- #787 : une page de liste ; le formulaire s'ouvre en panneau. #648 : seulement dans une école qui tient sa
+               propre liste (capacité peutInscrireLocalement). -->
+          <BaseButton
+            v-if="auth.peutInscrireLocalement"
+            ref="boutonNouvel"
+            data-test="nouvel-utilisateur"
+            :aria-expanded="panneauOuvert ? 'true' : 'false'"
+            :aria-controls="PANNEAU"
+            @click="panneauOuvert = !panneauOuvert"
+          >{{ OUVRIR }}</BaseButton>
+          <button @click="loadAllUsers(true)" class="refresh-btn" :disabled="loading">
+            <i class="fa fa-refresh btn-icon"></i>
+            <span class="btn-text">Actualiser</span>
+          </button>
+        </div>
       </div>
 
-      <!-- #648 : seulement dans une école qui tient sa propre liste (capacité peutInscrireLocalement) ; ailleurs, les
-           comptes viennent du système de gestion de l'école. Une création, même incertaine, fait relire la liste. -->
-      <CompteCreation v-if="auth.peutInscrireLocalement" @cree="loadAllUsers(true)" @incertain="loadAllUsers(true)" />
+      <!-- Une création, même incertaine, fait relire la liste ; le compte créé y est mis en évidence. -->
+      <CompteCreation
+        v-if="auth.peutInscrireLocalement && panneauOuvert"
+        :id="PANNEAU"
+        @cree="apresCreation"
+        @incertain="loadAllUsers(true)"
+        @fermer="fermerPanneau"
+      />
 
       <!-- Compteurs MESURÉS : `null` quand la ressource n'a pas répondu, jamais
            un `.length` de tableau vide qui ferait passer une panne pour un fait. -->
       <UsersStatsCards
-        :total="measuredTotal"
+        :total="totalComptes"
         :etudiants="counts.etudiants"
         :enseignants="counts.enseignants"
+        :encadrement="counts.encadrement"
         :classes="counts.classes"
       />
 
@@ -30,6 +49,7 @@
         v-model:search="searchQuery"
         v-model:role="filterRole"
         v-model:classe="filterClasse"
+        v-model:statut="filterStatut"
         :classes="classes"
       />
 
@@ -55,7 +75,7 @@
         <div v-if="filteredUsers.length === 0" class="empty-state">
           <i class="fa fa-users empty-icon"></i>
           <h3 class="empty-title">{{ notices.length > 0 ? 'Liste indisponible' : 'Aucun Utilisateur Trouvé' }}</h3>
-          <p class="empty-message" v-if="searchQuery || filterRole !== 'all' || filterClasse !== 'all'">
+          <p class="empty-message" v-if="searchQuery || filterRole !== 'all' || filterClasse !== 'all' || filterStatut !== 'all'">
             Aucun résultat pour les filtres sélectionnés. Essayez de modifier vos critères.
           </p>
           <!-- Une source en échec (bannières ci-dessus) : la liste vide n'est pas un constat. -->
@@ -71,6 +91,7 @@
         <UsersTable
           v-else
           :users="paginatedUsers"
+          :courriel-en-evidence="courrielEnEvidence"
           :sort-field="sortField"
           :sort-asc="sortAsc"
           v-model:current-page="currentPage"
@@ -104,19 +125,26 @@ import UsersFilters from '@/components/admin/UsersFilters.vue'
 import UsersTable from '@/components/admin/UsersTable.vue'
 import CompteCreation from '@/components/admin/CompteCreation.vue'
 import CompteActions from '@/components/admin/CompteActions.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import { useAuthStore } from '@/stores/auth'
-import { computed } from 'vue'
 import { useAdminUsers } from '@/composables/useAdminUsers'
-import { measuredSum } from '@/utils/measuredSum'
+import { useNouvelUtilisateur } from '@/composables/useNouvelUtilisateur'
 
 const {
   classes, loading, loadingProgress, counts, notices, selectedUser,
-  searchQuery, filterRole, filterClasse, currentPage, sortField, sortAsc,
-  filteredUsers, totalPages, paginatedUsers,
-  sortBy, selectUser, closeModal, loadAllUsers, peutReessayer,
+  searchQuery, filterRole, filterClasse, filterStatut, currentPage, sortField, sortAsc,
+  filteredUsers, totalPages, paginatedUsers, totalComptes,
+  sortBy, selectUser, closeModal, loadAllUsers, peutReessayer, allerAuCourriel,
 } = useAdminUsers()
 
 const auth = useAuthStore()
+
+// #787 : « Nouvel utilisateur » ouvre le formulaire en panneau (useNouvelUtilisateur).
+const OUVRIR = 'Nouvel utilisateur'
+const PANNEAU = 'nouvel-utilisateur-panneau'
+const { panneauOuvert, boutonNouvel, courrielEnEvidence, fermerPanneau, apresCreation } = useNouvelUtilisateur({
+  relire: loadAllUsers, allerAuCourriel,
+})
 
 /**
  * Après un acte sur un compte (#656 b) : une modification ou une désactivation change la liste, la fiche se ferme et
@@ -128,9 +156,6 @@ function apresActe({ acte }) {
   closeModal()
   loadAllUsers(true)
 }
-
-/** Total affichable : non mesuré dès qu'UNE des deux populations ne l'est (jamais l'autre seule). */
-const measuredTotal = computed(() => measuredSum([counts.value.etudiants, counts.value.enseignants]))
 </script>
 
 <style scoped lang="scss">
@@ -143,6 +168,14 @@ const measuredTotal = computed(() => measuredSum([counts.value.etudiants, counts
 
 .btn-icon {
   font-size: 1.25rem;
+}
+
+/* #787 : « Nouvel utilisateur » à côté d'« Actualiser », sur une ligne, aux deux tailles. */
+.utilisateurs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
 }
 
 /* Loading State */

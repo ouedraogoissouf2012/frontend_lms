@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import { extractList } from '@/utils/apiList'
 import { trainingSessionsService } from '@/services/trainingSessions'
 import { useConfirm } from '@/composables/useConfirm'
-import { IRREVERSIBLES, LIBELLES_TRANSITION } from '@/constants/trainingSessionTransitions'
+import { CONSEQUENCES_A_CONFIRMER, IRREVERSIBLES, LIBELLES_TRANSITION } from '@/constants/trainingSessionTransitions'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
 
 const PHASES = {
@@ -28,7 +28,7 @@ const STATUTS = {
  * (lms_backend#1208). `purgee` n'a aucun texte : aucune route n'y mène.
  */
 const DESCRIPTIONS_STATUT = Object.freeze({
-  brouillon: 'En préparation. Elle peut être publiée (une date de début est exigée) ou annulée.',
+  brouillon: 'En préparation. Elle peut être publiée (une date de début des cours est exigée) ou annulée.',
   publiee: 'Elle peut être clôturée ou annulée.',
   cloturee: 'Close. Elle ne peut plus qu’être archivée.',
   annulee: 'Annulée : cela ne se défait pas, et aucune inscription n’est retirée. Elle ne peut plus qu’être archivée.',
@@ -66,8 +66,10 @@ export function useAdminTrainingSessions() {
   const notice = ref('')
   const page = ref(1)
   const lastPage = ref(1)
-  const dernierProgrammeId = ref(null)
-  const saving = ref(false)
+  // #783 : la formation qui vient d'être créée, marquée « Nouvelle » et proposée à la section 2.
+  const programmeNouveauId = ref(null)
+  // #784 : la période qui vient d'être créée, en tête de liste et marquée « Nouvelle » jusqu'au prochain chargement.
+  const periodeNouvelleId = ref(null)
   // #611 : les archivées sont masquées par défaut (lms_backend#1290) ; la case de l'écran les montre.
   const voirArchivees = ref(false)
   // #606 : la liste des formations (GET /programs), pour CHOISIR celle d'une session.
@@ -85,6 +87,7 @@ export function useAdminTrainingSessions() {
   async function load(cible = page.value) {
     loading.value = true
     error.value = ''
+    periodeNouvelleId.value = null
     try {
       const response = await trainingSessionsService.list(cible, { archivees: voirArchivees.value })
       periodes.value = extractList(response)
@@ -147,45 +150,32 @@ export function useAdminTrainingSessions() {
     }
   }
 
-  async function creerProgramme(titre, description) {
-    saving.value = true
-    error.value = ''
-    notice.value = ''
-    try {
-      const response = await trainingSessionsService.createProgram({ titre, description })
-      dernierProgrammeId.value = response.data?.id ?? null
-      notice.value = 'Programme créé.'
-      // #606 : la liste est relue, pour que le programme créé puisse être choisi.
-      await chargerProgrammes()
-      return true
-    } catch (err) {
-      error.value = err.userMessage || 'La création du programme a échoué.'
-      return false
-    } finally {
-      saving.value = false
-    }
+  /**
+   * #783 : une formation vient d'être créée (useCreationDeFormation, qui dit le succès dans sa section). La liste est
+   * relue AVANT de la retenir : la section 2 la choisit alors parmi ses options, et la liste la marque « Nouvelle ».
+   * @returns {Promise<boolean>} true si la liste est relue
+   */
+  async function formationCreee(programme) {
+    const relue = await chargerProgrammes()
+    programmeNouveauId.value = Number.isInteger(programme?.id) ? programme.id : null
+    return relue
   }
 
-  async function creerPeriode(payload) {
-    saving.value = true
-    error.value = ''
-    notice.value = ''
-    try {
-      await trainingSessionsService.createPeriod(payload)
-      notice.value = 'Session de formation créée.'
-      await load(1)
-      return true
-    } catch (err) {
-      error.value = err.userMessage || 'La création de la période a échoué.'
-      return false
-    } finally {
-      saving.value = false
-    }
+  /**
+   * #784 : une période vient d'être créée (useCreationDePeriode, qui dit le succès dans sa section). La liste repart de
+   * sa page 1, puis la période RENDUE par le serveur y est placée en tête, une seule fois : le tri du serveur (en cours,
+   * puis début décroissant) peut la mettre hors de la page 1, et un brouillon créé doit se voir.
+   */
+  async function periodeCreee(periode) {
+    await load(1)
+    if (!Number.isInteger(periode?.id)) return
+    periodes.value = [periode, ...periodes.value.filter((p) => p.id !== periode.id)]
+    periodeNouvelleId.value = periode.id
   }
 
   /**
    * Fait avancer une période (#391, ADR-845-01). Annuler et archiver ne se défont
-   * pas : une confirmation les précède. Au succès, la période est remplacée par la
+   * pas : une confirmation les précède. #785 : Clôturer aussi, avec sa conséquence. Au succès, la période est remplacée par la
    * réponse du serveur (statut et phase font foi). Sur 409, l'état a changé
    * ailleurs : la liste est rechargée, et le message ne dit « actualisée » que si ce
    * rechargement a RÉUSSI (revue #441, B2/A2) — sinon l'erreur du rechargement reste.
@@ -199,6 +189,14 @@ export function useAdminTrainingSessions() {
       const ok = await useConfirm().confirm({
         message: `${LIBELLES_TRANSITION[action]} « ${periode.libelle} » ? Cette opération est irréversible ; les inscriptions déjà faites sont conservées.`,
         variant: 'danger',
+        confirmLabel: `${LIBELLES_TRANSITION[action]} la période`,
+        cancelLabel: 'Garder la période',
+      })
+      if (!ok) return false
+    } else if (Object.hasOwn(CONSEQUENCES_A_CONFIRMER, action)) {
+      // #785 (D5) : Clôturer se confirme, avec sa conséquence ; ce n'est pas une perte (pas de variante « danger »).
+      const ok = await useConfirm().confirm({
+        message: `${LIBELLES_TRANSITION[action]} « ${periode.libelle} » ? ${CONSEQUENCES_A_CONFIRMER[action]}`,
         confirmLabel: `${LIBELLES_TRANSITION[action]} la période`,
         cancelLabel: 'Garder la période',
       })
@@ -283,8 +281,8 @@ export function useAdminTrainingSessions() {
 
   return {
     periodes, loading, error, notice, page, lastPage,
-    dernierProgrammeId, saving, estOccupee, voirArchivees, programmes, programmesErreur, programmesTronques,
-    load, creerProgramme, creerPeriode, transitionner, basculerArchivees, chargerProgrammes,
+    programmeNouveauId, periodeNouvelleId, estOccupee, voirArchivees, programmes, programmesErreur, programmesTronques,
+    load, formationCreee, periodeCreee, transitionner, basculerArchivees, chargerProgrammes,
     majPeriode, supprimer, designerEnCours,
   }
 }

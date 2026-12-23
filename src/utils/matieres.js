@@ -77,7 +77,7 @@ export function groupMatieresByNiveau(filteredMatieres = [], niveaux = []) {
         // Combinaisons vides → « Niveau non défini »
         if (!niveauxMap.has('undefined')) {
           niveauxMap.set('undefined', {
-            niveau: { id: 'undefined', nom: 'Niveau non défini', code: 'N/A' },
+            niveau: { id: 'undefined', nom: 'Niveau non défini', code: null },
             matieres: []
           })
         }
@@ -87,7 +87,7 @@ export function groupMatieresByNiveau(filteredMatieres = [], niveaux = []) {
       // Aucune combinaison → « Sans niveau »
       if (!niveauxMap.has('none')) {
         niveauxMap.set('none', {
-          niveau: { id: 'none', nom: 'Sans niveau', code: 'N/A' },
+          niveau: { id: 'none', nom: 'Sans niveau', code: null },
           matieres: []
         })
       }

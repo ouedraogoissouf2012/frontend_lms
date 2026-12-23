@@ -68,6 +68,7 @@
 </template>
 
 <script>
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import lessonService from '@/services/lesson'
 
 export default {
@@ -118,7 +119,7 @@ export default {
       return `${mins}min`
     },
     formatDate(dateString) {
-      if (!dateString) return 'N/A'
+      if (!dateString) return VALEUR_ABSENTE.dateInconnue
       const date = new Date(dateString)
       return date.toLocaleDateString('fr-FR', {
         day: '2-digit',

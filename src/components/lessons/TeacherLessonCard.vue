@@ -41,6 +41,7 @@
 </template>
 
 <script setup>
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import { formatDateLong } from '@/utils/formatters'
 import { getLessonMatiereLabel } from '@/utils/matieres'
 /**
@@ -75,9 +76,9 @@ function getStatusClass(status) {
   return classes[status] || 'status-draft'
 }
 
-// #283 : délègue au formatter canonique (repli local conservé).
+// #283 : délègue au formatter canonique ; #855 : une date de création absente se dit.
 function formatDate(dateString) {
-  return formatDateLong(dateString, { fallback: 'N/A' })
+  return formatDateLong(dateString, { fallback: VALEUR_ABSENTE.dateInconnue })
 }
 </script>
 

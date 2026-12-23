@@ -99,10 +99,9 @@ export function useAdminSeances() {
     return load()
   }
 
+  // #794 : la promesse dit quand la liste est rechargée (la séance créée y est alors mise en évidence).
   function refreshData() {
-    load()
-    loadTeachers()
-    loadClasses()
+    return Promise.all([load(), loadTeachers(), loadClasses()])
   }
 
   function viewSeanceDetails(seance) {

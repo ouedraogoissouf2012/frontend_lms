@@ -8,14 +8,14 @@ import { buildUserRows, ESPACES } from '@/utils/adminUsersRows'
 import { buildUsersNotices, noticePeutReessayer } from '@/utils/usersNotices'
 import { lmsTeachersService } from '@/services/lmsTeachers'
 import { listAdministrationUsers, listComptesLocaux } from '@/services/adminUsers'
-import { toId } from '@/utils/toId'
+import { filtrerComptes } from '@/utils/filtrerComptes'
 import { ROLES } from '@/constants/roles'
 import { useAuthStore } from '@/stores/auth'
 
 const PAGE_SIZE = 25
 
 /** Aucune ressource mesurée — état initial et repli d'échec. */
-const noCounts = () => ({ classes: null, enseignants: null, etudiants: null, classesOk: null })
+const noCounts = () => ({ classes: null, enseignants: null, etudiants: null, classesOk: null, encadrement: null })
 
 /**
  * Compteurs décrivant un jeu restauré depuis le cache.
@@ -33,6 +33,8 @@ const countsFromCache = (cached) => cached.counts ?? {
   enseignants: cached.enseignants?.length ?? null,
   etudiants: cached.etudiants?.length ? cached.etudiants.length : null,
   classesOk: null,
+  // #787 : l'encadrement n'est pas mis en cache ; il reste non mesuré jusqu'à la revalidation.
+  encadrement: null,
 }
 
 /**
@@ -71,17 +73,20 @@ export function useAdminUsers() {
   // #788 : les comptes LMS (élèves, enseignants) de l'école autonome, pour le statut d'activation de leurs lignes.
   const comptesLocaux = ref([])
   const elevesLocauxEchec = ref(false)
+  // #787 : la DERNIÈRE lecture a-t-elle rendu chaque source de la liste, en entier ? Faux avant toute lecture (cache).
+  const listeComplete = ref(false)
   const selectedUser = ref(null)
 
   // Filtres / tri / pagination
   const searchQuery = ref('')
   const filterRole = ref('all')
   const filterClasse = ref('all')
+  const filterStatut = ref('all')
   const currentPage = ref(1)
   const sortField = ref('name')
   const sortAsc = ref(true)
 
-  watch([searchQuery, filterRole, filterClasse], () => { currentPage.value = 1 })
+  watch([searchQuery, filterRole, filterClasse, filterStatut], () => { currentPage.value = 1 })
 
   /** Avertissements DÉRIVÉS de la mesure — aucun état d'erreur stocké. */
   const notices = computed(() => buildUsersNotices({
@@ -106,35 +111,15 @@ export function useAdminUsers() {
   }))
 
   const totalUsers = computed(() => allUsers.value.length)
+  // #787 : le Total est le NOMBRE DE LIGNES de la liste, sans filtre, seulement quand sa dernière lecture est complète ;
+  // sinon `null` (« — »), jamais un nombre partiel qui passerait pour le total.
+  const totalComptes = computed(() => (listeComplete.value ? allUsers.value.length : null))
 
-  const filteredUsers = computed(() => {
-    let result = allUsers.value
-    if (filterRole.value !== 'all') result = result.filter(u => u.role === filterRole.value)
-    // Étudiant = 1 classe, enseignant = N : test d'appartenance. Comparaison en
-    // CHAÎNE (ids KLASSCI number vs string selon l'endpoint, cf. classStats::toId
-    // — sinon un `===` strict laisserait tomber l'enseignant en silence).
-    if (filterClasse.value !== 'all') {
-      const target = toId(filterClasse.value)
-      result = result.filter(u =>
-        toId(u.classe_id) === target
-        || (u.classe_ids ?? []).some((id) => toId(id) === target))
-    }
-    if (searchQuery.value.trim()) {
-      const q = searchQuery.value.toLowerCase().trim()
-      result = result.filter(u =>
-        (u.name && u.name.toLowerCase().includes(q)) ||
-        (u.email && u.email.toLowerCase().includes(q)) ||
-        (u.matricule && String(u.matricule).toLowerCase().includes(q)))
-    }
-    // COPIE avant tri : sans filtre actif, `result` EST le tableau mémoïsé
-    // d'`allUsers` — le trier en place corrompait le cache d'un autre computed.
-    return [...result].sort((a, b) => {
-      const valA = (a[sortField.value] || '').toString().toLowerCase()
-      const valB = (b[sortField.value] || '').toString().toLowerCase()
-      const cmp = valA.localeCompare(valB)
-      return sortAsc.value ? cmp : -cmp
-    })
-  })
+  // Filtrage et tri : fonction pure (utils/filtrerComptes), sur une COPIE de la liste mémoïsée.
+  const filteredUsers = computed(() => filtrerComptes(allUsers.value, {
+    role: filterRole.value, classe: filterClasse.value, statut: filterStatut.value,
+    recherche: searchQuery.value, champTri: sortField.value, croissant: sortAsc.value,
+  }))
 
   const totalPages = computed(() => Math.max(1, Math.ceil(filteredUsers.value.length / PAGE_SIZE)))
   const paginatedUsers = computed(() => {
@@ -145,6 +130,11 @@ export function useAdminUsers() {
   function sortBy(field) {
     if (sortField.value === field) sortAsc.value = !sortAsc.value
     else { sortField.value = field; sortAsc.value = true }
+  }
+  /** #787 : montre la page de la liste filtrée qui porte ce courriel (le compte que la page vient de créer). */
+  function allerAuCourriel(courriel) {
+    const i = filteredUsers.value.findIndex((u) => String(u.email ?? '').toLowerCase() === courriel)
+    if (i >= 0) currentPage.value = Math.floor(i / PAGE_SIZE) + 1
   }
   const selectUser = (user) => { selectedUser.value = user }
   const closeModal = () => { selectedUser.value = null }
@@ -216,6 +206,9 @@ export function useAdminUsers() {
     // Un statut non lu reste « — » : un échec ici n'efface rien d'autre (#788).
     comptesLocaux.value = [...(loadedEleves ?? []), ...(comptesEnsOutcome.status === 'fulfilled' ? comptesEnsOutcome.value : [])]
     rosterForbidden.value = forbidden
+    // Les classes et TOUTES leurs listes (sans refus), les enseignants, l'encadrement et les élèves sans classe.
+    listeComplete.value = rosterComplet && !forbidden && loadedEnseignants !== null && loadedAdministration !== null
+      && loadedEleves !== null
 
     // Roster nominatif : on n'applique le résultat frais que s'il fait AUTORITÉ —
     // au moins une classe chargée (ok>0), ou établissement RÉELLEMENT vide (classes
@@ -238,6 +231,8 @@ export function useAdminUsers() {
       // classesOk décrit le roster AFFICHÉ : mesuré (ok) si on vient de l'appliquer,
       // sinon la mesure précédente (on montre le cache, pas une liste « incomplète »).
       classesOk: preserveCached ? counts.value.classesOk : ok,
+      // #787 : l'encadrement (admins, coordinateurs) MESURÉ ; une lecture en échec garde la mesure précédente.
+      encadrement: loadedAdministration !== null ? loadedAdministration.length : counts.value.encadrement,
     }
 
     writeCache('admin_users', {
@@ -290,8 +285,8 @@ export function useAdminUsers() {
   return {
     etudiants, enseignants, classes, loading, loadingProgress, counts, notices, rosterForbidden, selectedUser,
     peutReessayer: noticePeutReessayer,
-    searchQuery, filterRole, filterClasse, currentPage, sortField, sortAsc,
-    totalUsers, filteredUsers, totalPages, paginatedUsers,
-    sortBy, selectUser, closeModal, loadAllUsers,
+    searchQuery, filterRole, filterClasse, filterStatut, currentPage, sortField, sortAsc,
+    totalUsers, totalComptes, filteredUsers, totalPages, paginatedUsers,
+    sortBy, selectUser, closeModal, loadAllUsers, allerAuCourriel,
   }
 }

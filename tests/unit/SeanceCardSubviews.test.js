@@ -25,12 +25,14 @@ describe('SeanceCardHeader (#H6)', () => {
 })
 
 describe('SeanceCardInfo (#H6)', () => {
-  it('affiche classe, salle et replis N/A', () => {
+  it('affiche classe, salle, et des replis en français (#855)', () => {
     const seance = { classe: { nom: '5e B' }, salle: 'A3', programmation: {} }
     const w = mount(SeanceCardInfo, { props: { seance } })
     expect(w.text()).toContain('5e B')
     expect(w.text()).toContain('A3')
-    // date/heure absentes → repli 'N/A' du formatter
-    expect(w.text()).toContain('N/A')
+    // date/heure absentes → replis dits en français, jamais le sigle anglais
+    expect(w.text()).toContain('Date non fixée')
+    expect(w.text()).toContain('Heure non fixée')
+    expect(w.text()).not.toMatch(/N\/A/)
   })
 })

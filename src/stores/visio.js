@@ -8,7 +8,7 @@ import { useVisioHeartbeat } from '@/composables/useVisioHeartbeat'
 import { useRetourDePresence } from '@/composables/useRetourDePresence'
 import { sendVisioLeaveBeacon } from '@/services/visioLeave'
 import { buildRoomConfigFromResponse } from '@/constants/visio'
-import { isTeacher } from '@/constants/roles'
+import { peutTerminerLaSeance } from '@/utils/departDeLaVisio'
 
 const ROOM_NOT_JOINED_MESSAGE =
   "Rejoignez d'abord la salle : l'enregistrement se pilote depuis la visioconférence."
@@ -201,9 +201,9 @@ export const useVisioStore = defineStore('visio', () => {
 
     void leaveVisio().finally(() => { leaving = false })
 
-    // Le store reste sans UI native : les écrans dédiés exposent l'action
-    // « terminer pour tous » avec confirmation modale avant d'appeler endVisio().
-    if (isTeacher(useAuthStore().currentUser)) {
+    // Le store reste sans UI native : la fenêtre de départ (ChoixDeDepart, #796) écoute cet événement. Il part pour
+    // qui peut terminer la séance (enseignant ET coordinateur : `visio.animer`), plus pour l'enseignant seul.
+    if (peutTerminerLaSeance(useAuthStore().currentUser)) {
       window.dispatchEvent(new CustomEvent('visio:teacher-left', {
         detail: { seanceId: closedSeanceId }
       }))

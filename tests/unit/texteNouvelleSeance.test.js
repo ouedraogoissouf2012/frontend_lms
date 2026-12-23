@@ -14,7 +14,9 @@ describe('#580 — « Nouvelle séance » ne dit plus que la visio est indisponi
     expect(source).not.toContain("La visioconférence n'est pas encore disponible pour une séance créée ici.")
   })
 
-  it('l’écran dit où se pilote la visio : sur la carte de la séance, une fois créée', () => {
-    expect(source).toContain('La visioconférence s’active ensuite depuis la carte de la séance.')
+  // #794 : la visio s'active et démarre désormais dans la suite de la création, plus « depuis la carte ».
+  it('l’écran dit ce qui suit : la visio s’active et démarre une fois la séance créée', () => {
+    expect(source).toContain('Une fois la séance créée, vous pourrez activer et démarrer sa visio.')
+    expect(source).not.toContain('depuis la carte de la séance')
   })
 })

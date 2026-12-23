@@ -34,7 +34,8 @@ export function verifsEcoleLms(jeu) {
     // Le parcours réel d'un admin d'école : ses comptes et ses codes d'inscription.
     'admin /admin/users': {
       // Sur cet écran, le chiffre est AU-DESSUS de son libellé.
-      chiffres: [chiffre('Étudiants', [5, 6], 'avant'), chiffre('Enseignants', 2, 'avant'), chiffre('Classes', 2, 'avant')],
+      // #787 : la carte « Étudiants » s'appelle « Inscrits en classe » (les places occupées, même mesure).
+      chiffres: [chiffre('Inscrits en classe', [5, 6], 'avant'), chiffre('Enseignants', 2, 'avant'), chiffre('Classes', 2, 'avant')],
       contient: ['Enseignant Un E2E', 'Eleve 1 E2E'],
     },
     // #631 : les deux classes sont montées avec une capacité de 30 (e2e/ecole-lms.ps1, `effectif = 30`).

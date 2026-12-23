@@ -31,8 +31,8 @@ beforeEach(() => {
   document.body.innerHTML = ''
   etat = {
     periodes: ref([]), loading: ref(false), error: ref(''), notice: ref(''), page: ref(1), lastPage: ref(1),
-    dernierProgrammeId: ref(null), saving: ref(false), estOccupee: () => false, voirArchivees: ref(false),
-    load: vi.fn(), creerProgramme: vi.fn(), creerPeriode: vi.fn(), transitionner: vi.fn(),
+    programmeNouveauId: ref(null), estOccupee: () => false, voirArchivees: ref(false),
+    load: vi.fn(), formationCreee: vi.fn(), periodeCreee: vi.fn(), transitionner: vi.fn(),
     basculerArchivees: vi.fn(async (v) => { etat.voirArchivees.value = v }),
     // #606 (2ᵉ PR) : la liste des formations, doublée.
     programmes: ref([]), programmesErreur: ref(''), programmesTronques: ref(false), chargerProgrammes: vi.fn(async () => true),

@@ -22,9 +22,9 @@ describe('utils/formatters — formatTime (parité Attendance + SeanceCard)', ()
     const ref = new Date('2026-06-19T14:05:00').toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
     expect(formatTime('2026-06-19T14:05:00')).toBe(ref)
   })
-  it('replis personnalisés "-" et "N/A" préservés', () => {
+  it('replis personnalisés préservés', () => {
     expect(formatTime(null, { fallback: '-' })).toBe('-')
-    expect(formatTime(null, { fallback: 'N/A' })).toBe('N/A')
+    expect(formatTime(null, { fallback: 'Heure non fixée' })).toBe('Heure non fixée')
   })
 })
 

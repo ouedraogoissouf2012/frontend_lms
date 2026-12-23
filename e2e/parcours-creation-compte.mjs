@@ -21,6 +21,8 @@ export const DONNEES_COMPTE = Object.freeze({
 // Les libellés du composant (src/components/admin/CompteCreation.vue), recopiés : l'outil est copié seul en CI. Leur
 // égalité est verrouillée par tests/unit/e2eParcoursCreationCompte648.test.js.
 export const ETIQUETTES = Object.freeze({ nom: 'Nom complet', courriel: 'Courriel', role: 'Rôle', bouton: 'Créer le compte' })
+// #787 : le bouton de la page (AdminUsers.vue) qui ouvre le formulaire, replié au chargement.
+export const OUVRIR = 'Nouvel utilisateur'
 
 const ECRAN = '/admin/users'
 const RECHERCHE = 'Rechercher par nom, email ou matricule…'
@@ -72,6 +74,11 @@ export function jugerConnexion({ activation, connecte, alerte, chemin }, d) {
 
 async function ecran(page, base) {
   await page.goto(`${base}${ECRAN}`, { waitUntil: 'domcontentloaded' })
+  // #787 : le formulaire est replié derrière « Nouvel utilisateur ». Le bouton est cliqué s'il est là (avant #787, le
+  // formulaire était toujours déplié), puis on ATTEND le formulaire visible, sans délai fixe.
+  const ouvrir = page.getByRole('button', { name: OUVRIR, exact: true })
+  await ouvrir.or(page.locator('form.compte-creation')).first().waitFor({ state: 'visible', timeout: ATTENTE })
+  if (await ouvrir.isVisible()) await ouvrir.click()
   await page.locator('form.compte-creation').waitFor({ state: 'visible', timeout: ATTENTE })
 }
 
