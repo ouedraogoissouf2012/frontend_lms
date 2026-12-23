@@ -68,7 +68,7 @@ export function useRetourDePresence({ getSeanceId, rejoindre, reprendre, fermer 
 
   const surPerte = async (reason) => {
     if (reason === MOTIF_RETOUR) {
-      if (retourSansSignal && reason === null) fermerAvec(ERROR_MESSAGES.presenceNonRetablie) // D74 : falsification
+      if (retourSansSignal) fermerAvec(ERROR_MESSAGES.presenceNonRetablie)
       else await revenir()
       return
     }
