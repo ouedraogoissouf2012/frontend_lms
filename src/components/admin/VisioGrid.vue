@@ -4,7 +4,7 @@
       <div class="visio-header">
         <div class="visio-title-group">
           <VideoCameraIcon class="visio-icon" />
-          <h3 class="visio-title" :title="`Matière: ${visio.matiere || 'N/A'}`">
+          <h3 class="visio-title" :title="`Matière: ${visio.matiere || VALEUR_ABSENTE.matiere}`">
             {{ visio.matiere || 'Matière inconnue' }}
           </h3>
         </div>
@@ -17,14 +17,14 @@
       </div>
 
       <div class="visio-body">
-        <div class="info-row" :title="`Classe: ${visio.classe || 'N/A'}`">
+        <div class="info-row" :title="`Classe: ${visio.classe || VALEUR_ABSENTE.classe}`">
           <BuildingLibraryIcon class="info-icon" />
-          <span class="info-text">{{ visio.classe || 'N/A' }}</span>
+          <span class="info-text">{{ visio.classe || VALEUR_ABSENTE.classe }}</span>
         </div>
 
-        <div class="info-row" :title="`Enseignant: ${visio.enseignant || 'N/A'}`">
+        <div class="info-row" :title="`Enseignant: ${visio.enseignant || VALEUR_ABSENTE.enseignant}`">
           <UserIcon class="info-icon" />
-          <span class="info-text">{{ visio.enseignant || 'N/A' }}</span>
+          <span class="info-text">{{ visio.enseignant || VALEUR_ABSENTE.enseignant }}</span>
         </div>
 
         <div class="info-row" :title="`Date: ${formatDate(visio.date_debut)}`">
@@ -75,6 +75,7 @@
  * reçoit la liste filtrée + les helpers de statut/format en props ; émet `join` et
  * `view` (parité avec joinVisio / viewVisioDetails).
  */
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import {
   VideoCameraIcon,
   CalendarIcon,

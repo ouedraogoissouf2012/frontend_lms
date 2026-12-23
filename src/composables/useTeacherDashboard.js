@@ -1,3 +1,4 @@
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import { ref, onMounted } from 'vue'
 import { toast } from '@/composables/useToast'
 import { formatDateLong } from '@/utils/formatters'
@@ -122,9 +123,9 @@ export function useTeacherDashboard() {
     }
   }
 
-  // #283 : délègue au formatter canonique (repli local conservé).
+  // #283 : délègue au formatter canonique ; #855 : la date d'une évaluation absente se dit.
   function formatDate(dateString) {
-    return formatDateLong(dateString, { fallback: 'N/A' })
+    return formatDateLong(dateString, { fallback: VALEUR_ABSENTE.dateNonFixee })
   }
 
   function navigateToMatiere(matiere) {

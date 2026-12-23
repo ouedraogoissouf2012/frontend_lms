@@ -7,7 +7,7 @@ import { BORNES, CHAMPS_MATIERE, codeDejaPris, entierBorne } from '@/composables
  * Modifier une matière de l'école (#660), `PATCH /matieres/{matiere}` (lms_backend#1653).
  *
  * Le formulaire part des valeurs BRUTES que le serveur range dans `matiere.edition` (#1653 PR C) : un code vide reste
- * vide, jamais le « N/A » affiché par la liste. Sans `edition`, la matière ne se modifie pas ici (miroir de KLASSCI).
+ * vide, jamais le repli affiché par la liste. Sans `edition`, la matière ne se modifie pas ici (miroir de KLASSCI).
  *
  * Mêmes contrôles locaux que la création, puis les refus du serveur à leur place :
  *   - 422 : sous SON champ ; un code déjà employé dans l'école (`subject_code_already_used`) arrive sous le code ;

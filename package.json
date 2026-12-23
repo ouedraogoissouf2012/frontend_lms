@@ -33,6 +33,7 @@
     "lint:api-contract": "node scripts/lint-api-contract.mjs",
     "lint:api-contract:baseline": "node scripts/lint-api-contract.mjs --update",
     "lint:catalogues": "node scripts/lint-catalogues.mjs",
+    "lint:na": "node scripts/lint-sans-na.mjs",
     "lint:fonts": "node scripts/check-dist-fonts.mjs"
   },
   "dependencies": {

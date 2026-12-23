@@ -5,7 +5,7 @@
  * la classe 1 : `jour` et `salle` vivent sous `programmation`, PAS à la racine
  * de la séance. Le composant lisait `seance.jour` (racine, toujours absent) et
  * `seance.salle` (racine, absent alors que `programmation.salle` porte une
- * vraie valeur) -> colonne Jour vide et Salle affichant "N/A" sur une donnée
+ * vraie valeur) -> colonne Jour vide et Salle affichant un repli sur une donnée
  * pourtant présente.
  */
 import { mount } from '@vue/test-utils'
@@ -39,20 +39,20 @@ describe('ClassePlanningTab (#H9)', () => {
     expect(ligne(w)[4]).toBe('VISIBLO')
   })
 
-  it('affiche N/A pour un enseignant reellement absent du payload', () => {
+  it('dit « Enseignant non précisé » pour un enseignant reellement absent du payload (#855)', () => {
     const w = mount(ClassePlanningTab, { props: { emploiTemps: [SEANCE_MESUREE] } })
-    expect(ligne(w)[3]).toBe('N/A')
+    expect(ligne(w)[3]).toBe('Enseignant non précisé')
   })
 
-  it('affiche N/A pour une salle reellement absente, sans planter', () => {
+  it('dit « Salle non précisée » pour une salle reellement absente, sans planter (#855)', () => {
     const sansSalle = { ...SEANCE_MESUREE, programmation: { ...SEANCE_MESUREE.programmation, salle: null } }
     const w = mount(ClassePlanningTab, { props: { emploiTemps: [sansSalle] } })
-    expect(ligne(w)[4]).toBe('N/A')
+    expect(ligne(w)[4]).toBe('Salle non précisée')
   })
 
-  it('affiche N/A pour un jour absent ou hors plage, jamais un jour invente', () => {
+  it('dit « Jour non fixé » pour un jour absent ou hors plage, jamais un jour invente (#855)', () => {
     const sansJour = { ...SEANCE_MESUREE, programmation: { ...SEANCE_MESUREE.programmation, jour: null } }
     const w = mount(ClassePlanningTab, { props: { emploiTemps: [sansJour] } })
-    expect(ligne(w)[0]).toBe('N/A')
+    expect(ligne(w)[0]).toBe('Jour non fixé')
   })
 })

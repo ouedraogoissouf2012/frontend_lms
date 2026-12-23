@@ -173,7 +173,7 @@ describe('useTeacherDashboard (#H11)', () => {
 
   it('formate les dates et gère l\'absence de date', async () => {
     const d = await setup()
-    expect(d.formatDate(null)).toBe('N/A')
+    expect(d.formatDate(null)).toBe('Date non fixée')
     expect(d.formatDate('2024-03-10')).toMatch(/2024/)
   })
 

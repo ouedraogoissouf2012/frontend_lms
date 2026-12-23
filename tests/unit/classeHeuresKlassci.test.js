@@ -24,7 +24,7 @@ describe('D619 — les heures KLASSCI sur la fiche de classe', () => {
   })
 
   it('une heure illisible ne s’affiche jamais en « Invalid Date »', () => {
-    expect(formatTime('pas une heure')).toBe('N/A')
+    expect(formatTime('pas une heure')).toBe('Heure non fixée')
   })
 
   it('calculateDuration compte les minutes entre deux heures KLASSCI', () => {

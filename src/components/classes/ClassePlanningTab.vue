@@ -21,13 +21,13 @@
               {{ formatTime(seance.programmation?.heure_debut) }} - {{ formatTime(seance.programmation?.heure_fin) }}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-              {{ seance.matiere?.nom || 'N/A' }}
+              {{ seance.matiere?.nom || VALEUR_ABSENTE.matiere }}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-              {{ seance.enseignant?.nom || 'N/A' }}
+              {{ seance.enseignant?.nom || VALEUR_ABSENTE.enseignant }}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-              {{ seance.programmation?.salle || 'N/A' }}
+              {{ seance.programmation?.salle || VALEUR_ABSENTE.salle }}
             </td>
             <td class="px-6 py-4 whitespace-nowrap">
               <span :class="[
@@ -55,8 +55,9 @@
  *
  * `jour` et `salle` vivent sous `seance.programmation`, jamais à la racine de
  * la séance — les lire à la racine rendait la colonne Jour vide et masquait
- * une salle pourtant présente derrière un « N/A » fabriqué.
+ * une salle pourtant présente derrière un repli fabriqué.
  */
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import { formatTime, formatJour } from '@/utils/classeDetails'
 
 defineProps({

@@ -5,7 +5,7 @@
       <div v-reveal class="welcome-header">
         <AcademicCapIcon class="welcome-icon" />
         <div>
-          <h1 class="page-title">Dashboard Étudiant</h1>
+          <h1 class="page-title">Tableau de bord</h1>
           <p class="page-subtitle">
             Bienvenue, <strong>{{ getFullName(user) }}</strong>
           </p>

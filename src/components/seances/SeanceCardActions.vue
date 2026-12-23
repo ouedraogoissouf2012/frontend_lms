@@ -118,14 +118,14 @@ defineProps({
 
 defineEmits(['activate', 'start', 'deactivate', 'join', 'end'])
 
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import DemarrerLaVisio from '@/components/visio/DemarrerLaVisio.vue'
 import { statutDeLaVisio } from '@/utils/statutDeLaVisio'
-
-// #23 : l'heure délègue au formatter centralisé (repli 'N/A' identique).
+// #23 : l'heure délègue au formatter centralisé ; #855 : « Démarré à une heure non relevée » si elle manque.
 import { formatTime as fmtTime } from '@/utils/formatters'
 
 function formatTime(dateTimeStr) {
-  return fmtTime(dateTimeStr, { fallback: 'N/A' })
+  return fmtTime(dateTimeStr, { fallback: VALEUR_ABSENTE.heureNonRelevee })
 }
 </script>
 

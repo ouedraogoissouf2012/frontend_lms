@@ -112,10 +112,10 @@ describe('useAdminVisio (#G1)', () => {
     expect(v.getStatusLabel('???')).toBe('Inconnu')
   })
 
-  it('formatDate/formatTime renvoient N/A sans date', async () => {
+  it('formatDate/formatTime disent « non fixée » sans date (#855)', async () => {
     const v = await setup()
-    expect(v.formatDate(null)).toBe('N/A')
-    expect(v.formatTime(null)).toBe('N/A')
+    expect(v.formatDate(null)).toBe('Date non fixée')
+    expect(v.formatTime(null)).toBe('Heure non fixée')
   })
 
   it('normalise les variantes de room (l’entrée en salle : #310, visioAdminJeton.test.js)', async () => {

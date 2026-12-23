@@ -1,3 +1,4 @@
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import lessonService from '@/services/lesson'
 import { lessonStatusBadge, lessonTypeBadge } from '@/utils/lessonStatus'
 import { formatDateShort } from '@/utils/formatters'
@@ -48,7 +49,7 @@ export function useLessonCard() {
   const getContentTypeIcon = (type) => CONTENT_TYPE_ICONS[type] || 'fa-file-o'
   const getContentTypeLabel = (type) => CONTENT_TYPE_LABELS[type] || 'Inconnu'
   const formatDuration = (minutes) => lessonService.formatDuration(minutes)
-  const formatDate = (dateString) => formatDateShort(dateString, { fallback: 'N/A' })
+  const formatDate = (dateString) => formatDateShort(dateString, { fallback: VALEUR_ABSENTE.dateInconnue })
   const getTypeBadge = lessonTypeBadge
   const getStatusBadge = lessonStatusBadge
 

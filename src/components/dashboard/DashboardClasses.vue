@@ -21,7 +21,7 @@
         <div class="class-header">
           <h3 class="class-name">{{ classe.name }}</h3>
           <span class="class-niveau">
-            {{ classe.niveau?.name || 'N/A' }}
+            {{ classe.niveau?.name || VALEUR_ABSENTE.niveau }}
           </span>
         </div>
         <div v-if="classe.filiere" class="class-filiere">
@@ -55,6 +55,7 @@
 
 <script setup>
  /** Widget Classes d'AdminDashboard (#H3 ≤300). Présentation pure. */
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import { computed } from 'vue'
 import {
   AcademicCapIcon,

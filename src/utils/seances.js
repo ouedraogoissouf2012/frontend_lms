@@ -5,7 +5,7 @@
  * (matière / statut visio / période) et statistiques. Fonctions pures.
  */
 
-/** Nom de matière comparable (casse et espaces ignorés), ou null ('N/A' et vide ne sont pas des noms). */
+/** Nom de matière comparable (casse et espaces ignorés), ou null (le sigle « n/a », reçu, et le vide ne sont pas des noms). */
 function normaliserNom(nom) {
   const n = String(nom ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
   return n && n !== 'n/a' ? n : null

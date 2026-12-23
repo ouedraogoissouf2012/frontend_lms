@@ -1,3 +1,4 @@
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import { computed } from 'vue'
 import { formatDateWeekday } from '@/utils/formatters'
 import { copieRendue } from '@/utils/studentEvaluationStatus'
@@ -113,13 +114,13 @@ export function useEventDetail(props, emit) {
     return visioStatus === 'active'
   })
 
-  // #283 : délègue au formatter canonique (repli local conservé).
+  // #283 : délègue au formatter canonique ; #855 : replis dits en français.
   function formatDate(dateString) {
-    return formatDateWeekday(dateString, { fallback: 'N/A' })
+    return formatDateWeekday(dateString, { fallback: VALEUR_ABSENTE.dateNonFixee })
   }
 
   function formatTimeRange(start, end) {
-    if (!start) return 'N/A'
+    if (!start) return VALEUR_ABSENTE.horaireNonFixe
     const startTime = new Date(start).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
     const endTime = end ? new Date(end).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : ''
     return endTime ? `${startTime} - ${endTime}` : startTime

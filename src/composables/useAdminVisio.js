@@ -1,3 +1,4 @@
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import { ref, computed, onMounted } from 'vue'
 import { klassciService } from '@/services/klassci'
 import { readCache, writeCache } from '@/services/cache'
@@ -109,9 +110,10 @@ export function useAdminVisio() {
         const roomId = getVisioRoomId(s)
         return {
           id: s.id,
-          matiere: s.matiere?.nom || 'N/A',
-          classe: s.classe?.name || 'N/A',
-          enseignant: `${s.enseignant?.nom || ''} ${s.enseignant?.prenom || ''}`.trim() || 'N/A',
+          // #855 : une valeur absente reste nulle ; la grille (VisioGrid) la dit en français.
+          matiere: s.matiere?.nom || null,
+          classe: s.classe?.name || null,
+          enseignant: `${s.enseignant?.nom || ''} ${s.enseignant?.prenom || ''}`.trim() || null,
           date_debut: s.date_debut,
           date_fin: s.date_fin,
           // Lecture honnête : la grille dit « fin estimée » quand la fin n'est pas mesurée.
@@ -161,7 +163,7 @@ export function useAdminVisio() {
   }
 
   function formatDate(dateString) {
-    if (!dateString) return 'N/A'
+    if (!dateString) return VALEUR_ABSENTE.dateNonFixee
     const date = new Date(dateString)
     return date.toLocaleDateString('fr-FR', {
       day: 'numeric',
@@ -171,7 +173,7 @@ export function useAdminVisio() {
   }
 
   function formatTime(dateString) {
-    if (!dateString) return 'N/A'
+    if (!dateString) return VALEUR_ABSENTE.heureNonFixee
     const date = new Date(dateString)
     return date.toLocaleTimeString('fr-FR', {
       hour: '2-digit',

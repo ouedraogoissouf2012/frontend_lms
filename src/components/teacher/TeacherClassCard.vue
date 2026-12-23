@@ -30,7 +30,7 @@
     <div
       v-if="classe.filiere"
       class="class-filiere"
-      :title="`Filière: ${classe.filiere.name || classe.filiere.nom} (${classe.filiere.code || 'N/A'})`"
+      :title="`Filière: ${classe.filiere.name || classe.filiere.nom}${classe.filiere.code ? ` (${classe.filiere.code})` : ''}`"
     >
       <AcademicCapIcon class="filiere-icon" />
       <div>

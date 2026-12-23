@@ -76,6 +76,7 @@
 </template>
 
 <script setup>
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import { formatTime as fmtTime } from '@/utils/formatters'
 import { finEstimee } from '@/utils/seanceStatut'
 /**
@@ -99,7 +100,7 @@ defineProps({
 defineEmits(['toggle', 'show-participants', 'join', 'updated'])
 
 // #283 : délègue au formatter canonique (repli local conservé).
-const formatTime = (isoTimestamp) => fmtTime(isoTimestamp, { fallback: 'N/A' })
+const formatTime = (isoTimestamp) => fmtTime(isoTimestamp, { fallback: VALEUR_ABSENTE.heureNonFixee })
 
 const formatDate = (date) => {
   if (!date) return 'Non défini'
