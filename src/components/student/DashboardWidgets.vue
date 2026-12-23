@@ -32,7 +32,7 @@
           <div class="stat-item">
             <p class="stat-label">Moyenne Générale</p>
             <p class="stat-value text-blue-600">
-              {{ dashboardData.statistiques?.moyenne_generale ?? 'N/A' }}
+              {{ dashboardData.statistiques?.moyenne_generale ?? VALEUR_ABSENTE.moyenne }}
             </p>
           </div>
           <div class="stat-item">
