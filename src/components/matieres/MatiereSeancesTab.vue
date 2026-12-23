@@ -96,6 +96,7 @@
  * Émet view-seance / hide-seance / visio-updated ; la logique reste au parent.
  * (Markup Tailwind : aucune CSS scopée à migrer.)
  */
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import VisioManager from '@/components/visio/VisioManager.vue'
 import { getSeanceStatusClass, getSeanceStatusLabel, calculateSeanceDuration } from '@/utils/matiereDetails'
 import { formatDateWeekday, formatTime as fmtTime } from '@/utils/formatters'
@@ -115,7 +116,7 @@ function formatDate(date) {
 }
 
 function formatTime(isoTimestamp) {
-  if (!isoTimestamp) return 'N/A'
+  if (!isoTimestamp) return VALEUR_ABSENTE.heureNonFixee
   if (Number.isNaN(new Date(isoTimestamp).getTime())) return '--:--'
   return fmtTime(isoTimestamp)
 }

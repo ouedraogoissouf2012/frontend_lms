@@ -8,7 +8,7 @@
       <div class="seance-header">
         <div class="seance-title-group">
           <VideoCameraIcon class="seance-icon" />
-          <h3 class="seance-title" :title="`Séance: ${seance.matiere?.nom || 'N/A'}`">
+          <h3 class="seance-title" :title="`Séance: ${seance.matiere?.nom || VALEUR_ABSENTE.matiere}`">
             {{ seance.matiere?.nom || 'Matière inconnue' }}
           </h3>
           <SeanceTypeBadge :type="seance.type_seance" />
@@ -22,15 +22,15 @@
       </div>
 
       <div class="seance-body">
-        <div class="info-row" :title="`Classe: ${seance.classe?.name || 'N/A'}`">
+        <div class="info-row" :title="`Classe: ${seance.classe?.name || VALEUR_ABSENTE.classe}`">
           <BuildingLibraryIcon class="info-icon" />
-          <span class="info-text">{{ seance.classe?.name || 'N/A' }}</span>
+          <span class="info-text">{{ seance.classe?.name || VALEUR_ABSENTE.classe }}</span>
         </div>
 
-        <div class="info-row" :title="`Enseignant: ${seance.enseignant?.nom || 'N/A'} ${seance.enseignant?.prenom || ''}`">
+        <div class="info-row" :title="`Enseignant: ${seance.enseignant?.nom || VALEUR_ABSENTE.enseignant} ${seance.enseignant?.prenom || ''}`">
           <UserIcon class="info-icon" />
           <span class="info-text">
-            {{ seance.enseignant?.nom || 'N/A' }} {{ seance.enseignant?.prenom || '' }}
+            {{ seance.enseignant?.nom || VALEUR_ABSENTE.enseignant }} {{ seance.enseignant?.prenom || '' }}
           </span>
         </div>
 
@@ -77,6 +77,7 @@
 </template>
 
 <script setup>
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import { formatDateLong, formatTime as fmtTime } from '@/utils/formatters'
 /**
  * Grille des cartes de séances d'AdminSeances (#G1 ≤300). Présentation pure :
@@ -114,13 +115,13 @@ function getSeanceStatusLabel(seance) {
   return libelleStatutSeance(getSeanceStatus(seance))
 }
 
-// #283 : délèguent aux formatters canoniques (replis locaux conservés).
+// #283 : délèguent aux formatters canoniques ; #855 : replis dits en français.
 function formatDate(dateString) {
-  return formatDateLong(dateString, { fallback: 'N/A' })
+  return formatDateLong(dateString, { fallback: VALEUR_ABSENTE.dateNonFixee })
 }
 
 function formatTime(dateString) {
-  return fmtTime(dateString, { fallback: 'N/A' })
+  return fmtTime(dateString, { fallback: VALEUR_ABSENTE.heureNonFixee })
 }
 </script>
 

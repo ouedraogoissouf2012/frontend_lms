@@ -1,3 +1,4 @@
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import { klassciService } from '@/services/klassci'
 import { estPannePassagere } from '@/utils/pannePassagere'
 import { analyticsService } from '@/services/analytics'
@@ -210,7 +211,7 @@ export function useAdminDashboardData({
 
         return {
           id: `seance-${seance.id}`,
-          title: `${title} - ${seance.classe?.libelle || seance.classe?.nom || 'N/A'}`,
+          title: `${title} - ${seance.classe?.libelle || seance.classe?.nom || VALEUR_ABSENTE.classe}`,
           start: start.toISOString(),
           ...(end ? { end: end.toISOString() } : {}),
           // #628 : FullCalendar 7 ne lit que `color` (backgroundColor / borderColor seraient ignorés en silence).
@@ -218,15 +219,15 @@ export function useAdminDashboardData({
           extendedProps: {
             type: 'seance',
             seanceId: seance.id,
-            classe: seance.classe?.libelle || seance.classe?.nom || 'N/A',
-            matiere: seance.matiere?.libelle || seance.matiere?.nom || 'N/A',
-            enseignant: seance.enseignant?.nom || 'N/A',
+            classe: seance.classe?.libelle || seance.classe?.nom || VALEUR_ABSENTE.classe,
+            matiere: seance.matiere?.libelle || seance.matiere?.nom || VALEUR_ABSENTE.matiere,
+            enseignant: seance.enseignant?.nom || VALEUR_ABSENTE.enseignant,
             salle: seance.salle || '',
             visioEnabled: seance.visio_enabled || false,
             visioActive: seance.visio_active || false,
             visioStatus: seance.visio_status || null,
             heureFinEstimee: finEstimee(seance),
-            description: `${seance.matiere?.libelle || 'Séance'} - Salle: ${seance.salle || 'N/A'}`,
+            description: `${seance.matiere?.libelle || 'Séance'} - ${seance.salle ? `Salle: ${seance.salle}` : VALEUR_ABSENTE.salle}`,
             url: '/coordinateur/seances'
           }
         }

@@ -6,6 +6,7 @@
  * composant — comportement et formats d'affichage strictement identiques.
  */
 
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import { dateHeureSeance } from './seanceStatut'
 
 const WINDOW_BEFORE_MS = 15 * 60 * 1000 // -15 min avant le début
@@ -51,12 +52,12 @@ export function visioPassee(seance, now = new Date()) {
 }
 
 /**
- * Formate un timestamp ISO en heure locale FR (HH:MM), ou 'N/A' si absent.
+ * Formate un timestamp ISO en heure locale FR (HH:MM), ou « Heure non fixée » si absent (#855).
  * @param {string|null|undefined} isoTimestamp
  * @returns {string}
  */
 export function formatVisioTime(isoTimestamp) {
-  if (!isoTimestamp) return 'N/A'
+  if (!isoTimestamp) return VALEUR_ABSENTE.heureNonFixee
   return new Date(isoTimestamp).toLocaleTimeString('fr-FR', {
     hour: '2-digit',
     minute: '2-digit'

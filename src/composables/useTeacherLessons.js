@@ -1,3 +1,4 @@
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import { ref, reactive, computed, onMounted } from 'vue'
 import { formatDateLong } from '@/utils/formatters'
 import { useRouter } from 'vue-router'
@@ -152,9 +153,9 @@ export function useTeacherLessons() {
     filters.type = ''
   }
 
-  // #283 : délègue au formatter canonique (repli local conservé).
+  // #283 : délègue au formatter canonique ; #855 : une date de leçon absente se dit.
   function formatDate(dateString) {
-    return formatDateLong(dateString, { fallback: 'N/A' })
+    return formatDateLong(dateString, { fallback: VALEUR_ABSENTE.dateInconnue })
   }
 
   function viewChapters(lesson) {

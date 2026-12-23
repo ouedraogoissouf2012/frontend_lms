@@ -6,7 +6,7 @@
       </svg>
       <div>
         <p class="detail-label">Matière</p>
-        <p class="detail-value">{{ eventData.matiere?.nom || eventData.matiere_nom || 'N/A' }}</p>
+        <p class="detail-value">{{ eventData.matiere?.nom || eventData.matiere_nom || VALEUR_ABSENTE.matiere }}</p>
       </div>
     </div>
 
@@ -16,7 +16,7 @@
       </svg>
       <div>
         <p class="detail-label">Enseignant</p>
-        <p class="detail-value">{{ eventData.enseignant?.nom || eventData.enseignant_nom || 'N/A' }}</p>
+        <p class="detail-value">{{ eventData.enseignant?.nom || eventData.enseignant_nom || VALEUR_ABSENTE.enseignant }}</p>
       </div>
     </div>
 
@@ -26,7 +26,7 @@
       </svg>
       <div>
         <p class="detail-label">Classe</p>
-        <p class="detail-value">{{ eventData.classe?.nom || eventData.classe_nom || 'N/A' }}</p>
+        <p class="detail-value">{{ eventData.classe?.nom || eventData.classe_nom || VALEUR_ABSENTE.classe }}</p>
       </div>
     </div>
 
@@ -56,7 +56,7 @@
       </svg>
       <div>
         <p class="detail-label">Salle</p>
-        <p class="detail-value">{{ eventData.programmation?.salle || eventData.salle || 'N/A' }}</p>
+        <p class="detail-value">{{ eventData.programmation?.salle || eventData.salle || VALEUR_ABSENTE.salle }}</p>
       </div>
     </div>
 
@@ -90,10 +90,11 @@
  * EventDetailModal.vue). Sous-composant présentationnel : reçoit `eventData` et les
  * valeurs déjà formatées (date, plage horaire, libellé statut visio). CSS verbatim.
  */
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 defineProps({
   eventData: { type: Object, required: true },
-  formattedDate: { type: String, default: 'N/A' },
-  formattedTimeRange: { type: String, default: 'N/A' },
+  formattedDate: { type: String, default: VALEUR_ABSENTE.dateNonFixee },
+  formattedTimeRange: { type: String, default: VALEUR_ABSENTE.horaireNonFixe },
   visioStatusText: { type: String, default: 'Non défini' }
 })
 </script>

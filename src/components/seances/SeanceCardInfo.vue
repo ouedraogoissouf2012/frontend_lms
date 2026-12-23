@@ -23,7 +23,7 @@
       <i class="fa fa-building info-icon"></i>
       <div>
         <p class="info-label">Classe</p>
-        <p class="info-value">{{ seance.classe?.nom || 'N/A' }}</p>
+        <p class="info-value">{{ seance.classe?.nom || VALEUR_ABSENTE.classe }}</p>
       </div>
     </div>
 
@@ -31,7 +31,7 @@
       <i class="fa fa-diamond info-icon"></i>
       <div>
         <p class="info-label">Salle</p>
-        <p class="info-value">{{ seance.salle || 'N/A' }}</p>
+        <p class="info-value">{{ seance.salle || VALEUR_ABSENTE.salle }}</p>
       </div>
     </div>
   </div>
@@ -46,14 +46,15 @@ defineProps({
   seance: { type: Object, required: true }
 })
 
-// #23 : l'heure délègue au formatter centralisé (repli 'N/A' identique).
+// #23 : l'heure délègue au formatter centralisé ; #855 : replis dits en français.
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import { formatTime as fmtTime } from '@/utils/formatters'
 import { finEstimee } from '@/utils/seanceStatut'
 
 // formatDate gardé local : format « ven. 19 juin 2026 » (weekday court + jour
 // numérique) sans équivalent canonique strict (#23 — pas de convergence forcée).
 function formatDate(dateStr) {
-  if (!dateStr) return 'N/A'
+  if (!dateStr) return VALEUR_ABSENTE.dateNonFixee
   return new Date(dateStr).toLocaleDateString('fr-FR', {
     weekday: 'short',
     day: 'numeric',
@@ -63,7 +64,7 @@ function formatDate(dateStr) {
 }
 
 function formatTime(dateTimeStr) {
-  return fmtTime(dateTimeStr, { fallback: 'N/A' })
+  return fmtTime(dateTimeStr, { fallback: VALEUR_ABSENTE.heureNonFixee })
 }
 </script>
 

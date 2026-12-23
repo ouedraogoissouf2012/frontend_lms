@@ -1,3 +1,4 @@
+import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import api from './api'
 import { formatDuration as fmtDuration } from '../utils/formatters'
 import { endpoints } from './endpoints'
@@ -237,7 +238,7 @@ const lessonService = {
    * @returns {String}
    */
   formatDuration(minutes) {
-    return fmtDuration(minutes, { fallback: 'N/A' })
+    return fmtDuration(minutes, { fallback: VALEUR_ABSENTE.duree })
   },
 
   /**
