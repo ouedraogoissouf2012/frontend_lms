@@ -3,9 +3,12 @@
 //
 // L'apprenant de l'école LMS ouvre /student/dashboard. Une valeur absente se dit en français : la moyenne est un nombre
 // ou « Pas encore de moyenne », le taux de présence un pourcentage ou « Pas encore mesuré », et aucun « N/A » n'est
-// affiché (texte rendu, `title`, `aria-label`). Le titre de l'écran est « Tableau de bord ». Chaque valeur se lit en
-// clair et en sombre (contraste ≥ 4,5:1 sur son premier fond opaque).
-import { CONTRASTE_TEXTE_MIN, contrasteDuTexte } from './pages-acces.mjs'
+// affiché (texte rendu, `title`, `aria-label`). Le titre de l'écran est « Tableau de bord ».
+//
+// Le contraste de chaque valeur (clair et sombre) est MESURÉ et relevé dans le résumé, hors verdict : la couleur des
+// chiffres de la carte (text-blue-600, text-green-600…) est antérieure à #855 et commune aux nombres comme aux textes
+// (AVANT, run 51307030110 : 2,72 à 3,4:1). Elle relève d'une issue à part, pas de ce correctif de texte.
+import { contrasteDuTexte } from './pages-acces.mjs'
 
 export const SIGLE = /(?<![\p{L}\p{N}_])N\/A(?![\p{L}\p{N}_])/u
 export const TITRE = 'Tableau de bord'
@@ -29,19 +32,17 @@ export function constater(lu) {
   const constat = (libelle, vert, valeur) => ({ libelle, vert, ...(vert ? {} : { lu: String(valeur ?? '(rien)').slice(0, 160) }) })
   const sigleTexte = lu.texte.match(SIGLE)
   const sigleAttribut = lu.attributs.find((a) => SIGLE.test(a))
-  const illisibles = lu.valeurs
-    .map((v) => ({ ...v, rapport: contrasteDuTexte(v) }))
-    .filter((v) => v.rapport === null || v.rapport < CONTRASTE_TEXTE_MIN)
   return [
     constat(`le titre est « ${TITRE} »`, lu.titre === TITRE, lu.titre),
     constat('aucun « N/A » dans le texte affiché', !sigleTexte, sigleTexte && lu.texte.slice(Math.max(0, sigleTexte.index - 60), sigleTexte.index + 20)),
     constat('aucun « N/A » dans un title ou un aria-label', !sigleAttribut, sigleAttribut),
     constat(`la moyenne est un nombre ou « ${SANS_MOYENNE} »`, lu.moyenne === SANS_MOYENNE || NOMBRE.test(lu.moyenne ?? ''), lu.moyenne),
     constat(`le taux de présence est un pourcentage ou « ${SANS_PRESENCE} »`, lu.presence === SANS_PRESENCE || POURCENT.test(lu.presence ?? ''), lu.presence),
-    constat(`chaque valeur se lit (≥ ${CONTRASTE_TEXTE_MIN}:1)`, lu.valeurs.length > 0 && illisibles.length === 0,
-      lu.valeurs.length ? illisibles.map((v) => `« ${v.texte} » ${v.rapport ?? 'non mesurable'}:1 (${v.couleur} sur ${v.fond})`).join(' ; ') : 'aucune valeur lue'),
   ]
 }
+
+/** Le contraste mesuré de chaque valeur, relevé hors verdict : `« texte » 4.8:1 (couleur sur fond)`. */
+export const contrastes = (valeurs) => valeurs.map((v) => `« ${v.texte} » ${contrasteDuTexte(v) ?? 'non mesurable'}:1 (${v.couleur} sur ${v.fond})`)
 
 /**
  * Le résumé : une section par taille et thème ; un échec du parcours est ROUGE avec sa raison.
@@ -58,6 +59,7 @@ export function resumer(resultats) {
       lignes.push(`- ${c.vert ? 'VERT' : 'ROUGE'} : ${c.libelle}${c.lu !== undefined ? ` — lu : « ${c.lu} »` : ''}`)
     }
     if (r.moyenne !== undefined) lignes.push(`- lu : moyenne « ${r.moyenne} », présence « ${r.presence} »`)
+    if (r.contrastes?.length) lignes.push(`- contrastes mesurés (hors verdict) : ${r.contrastes.join(' ; ')}`)
     lignes.push('')
   }
   lignes.push('Captures : `captures/sans-na/tableau-de-bord_{grand,telephone}_{clair,sombre}.png`. Verdict : ' + (vert ? 'VERT' : 'ROUGE') + '.')

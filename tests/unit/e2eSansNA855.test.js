@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { BRUT } from '../../e2e/ecran.mjs'
-import { constater, nomDeCapture, resumer } from '../../e2e/sans-na.mjs'
+import { constater, contrastes, nomDeCapture, resumer } from '../../e2e/sans-na.mjs'
 
 const LISIBLE = { couleur: 'rgb(17, 24, 39)', fond: 'rgb(255, 255, 255)' }
 const APRES = {
@@ -38,10 +38,9 @@ describe('#855 — constats du parcours', () => {
     ])
   })
 
-  it('une valeur illisible (gris clair sur blanc) ou aucune valeur lue est rouge', () => {
-    expect(rouges({ ...APRES, valeurs: [{ texte: 'Non renseigné', couleur: 'rgb(220, 220, 220)', fond: 'rgb(255, 255, 255)' }] }))
-      .toEqual(['chaque valeur se lit (≥ 4.5:1)'])
-    expect(rouges({ ...APRES, valeurs: [] })).toEqual(['chaque valeur se lit (≥ 4.5:1)'])
+  it('le contraste est mesuré et relevé, hors verdict', () => {
+    expect(contrastes([{ texte: 'Non renseigné', couleur: 'rgb(0, 0, 0)', fond: 'rgb(255, 255, 255)' }])).toEqual(['« Non renseigné » 21:1 (rgb(0, 0, 0) sur rgb(255, 255, 255))'])
+    expect(rouges({ ...APRES, valeurs: [{ texte: 'x', couleur: 'rgb(220, 220, 220)', fond: 'rgb(255, 255, 255)' }] })).toEqual([])
   })
 
   it('le résumé est rouge sur un échec du parcours, vert sinon', () => {

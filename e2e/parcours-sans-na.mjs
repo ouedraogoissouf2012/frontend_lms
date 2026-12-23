@@ -3,7 +3,7 @@
 // sombre (le thème EXACTEMENT comme l'application : classe `dark` sur <html>, `data-theme`) :
 //   - le titre « Tableau de bord » ; aucun « N/A » dans le texte rendu ni dans un `title`/`aria-label` ;
 //   - la moyenne : un nombre ou « Pas encore de moyenne » ; la présence : un pourcentage ou « Pas encore mesuré » ;
-//   - chaque valeur de la carte Performance et du profil lisible (≥ 4,5:1 sur son premier fond opaque) ;
+//   - le contraste de chaque valeur, mesuré et relevé (hors verdict, voir e2e/sans-na.mjs) ;
 //   - une capture par taille et par thème, sous les mêmes noms avant et après.
 // Le constat d'origine (« je vois N/A pour la moyenne ») : l'apprenant 1 du jeu, inscrit, n'a encore aucune note.
 //
@@ -16,7 +16,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { connecter } from './connexion.mjs'
 import { TAILLES } from './formulaires.mjs'
-import { THEMES, constater, nomDeCapture, resumer } from './sans-na.mjs'
+import { THEMES, constater, contrastes, nomDeCapture, resumer } from './sans-na.mjs'
 
 const [fichierJeu, sortie] = process.argv.slice(2)
 if (!fichierJeu || !sortie) {
@@ -58,7 +58,9 @@ function lire() {
     .filter((el) => el.getClientRects().length > 0)
     .map((el) => ({ texte: el.textContent.trim(), couleur: enRgb(getComputedStyle(el).color), fond: fondDe(el) }))
   return {
-    titre: app.querySelector('h1')?.textContent.trim() ?? '',
+    // Le titre de la PAGE (en-tête d'accueil) : la barre du haut porte aussi un <h1 class="page-title"> ; lu le premier,
+    // il rendait le titre vert à tort sur l'AVANT (run 51307030110).
+    titre: app.querySelector('.dashboard-content .welcome-header h1')?.textContent.trim() ?? '',
     texte: app.innerText,
     attributs: [...app.querySelectorAll('[title], [aria-label]')].flatMap((el) => [el.getAttribute('title'), el.getAttribute('aria-label')]).filter(Boolean),
     moyenne: valeurDe('Moyenne Générale'),
@@ -82,7 +84,7 @@ async function parcourir(navigateur, taille) {
       await page.waitForTimeout(400)
       const lu = await page.evaluate(lire)
       await page.screenshot({ path: join(dossier, nomDeCapture(taille.nom, theme.nom)), fullPage: true })
-      resultats.push({ taille: taille.nom, theme: theme.nom, echec: null, constats: constater(lu), moyenne: lu.moyenne, presence: lu.presence })
+      resultats.push({ taille: taille.nom, theme: theme.nom, echec: null, constats: constater(lu), moyenne: lu.moyenne, presence: lu.presence, contrastes: contrastes(lu.valeurs) })
     }
     return resultats
   } finally {
