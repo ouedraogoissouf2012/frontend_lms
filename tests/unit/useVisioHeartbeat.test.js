@@ -50,6 +50,33 @@ describe('useVisioHeartbeat (#26)', () => {
     expect(onLost).toHaveBeenCalledOnce()
   })
 
+  // #816 : le 404 dit POURQUOI (lms_backend#1903) ; le moteur transmet le motif, sans le juger.
+  it('sur 404, transmet le motif du serveur à onParticipationLost', async () => {
+    const onLost = vi.fn()
+    mockHeartbeat.mockRejectedValue({ response: { status: 404, data: { success: false, reason: 'participation_closed' } } })
+    const hb = useVisioHeartbeat({ getSeanceId: () => 7, isActive: () => true, onParticipationLost: onLost })
+    await hb.sendHeartbeat()
+    expect(onLost).toHaveBeenCalledWith('participation_closed')
+  })
+
+  it('sur 404 sans motif, transmet null', async () => {
+    const onLost = vi.fn()
+    mockHeartbeat.mockRejectedValue({ response: { status: 404, data: { success: false } } })
+    const hb = useVisioHeartbeat({ getSeanceId: () => 7, isActive: () => true, onParticipationLost: onLost })
+    await hb.sendHeartbeat()
+    expect(onLost).toHaveBeenCalledWith(null)
+  })
+
+  it('un signal réussi est annoncé (onHeartbeat) ; un échec ne l’est pas', async () => {
+    const onBeat = vi.fn()
+    const hb = useVisioHeartbeat({ getSeanceId: () => 7, isActive: () => true, onHeartbeat: onBeat })
+    await hb.sendHeartbeat()
+    expect(onBeat).toHaveBeenCalledOnce()
+    mockHeartbeat.mockRejectedValue({ response: { status: 500 } })
+    await hb.sendHeartbeat()
+    expect(onBeat).toHaveBeenCalledOnce()
+  })
+
   it('sur erreur non-404, ne déclenche pas onParticipationLost', async () => {
     const onLost = vi.fn()
     mockHeartbeat.mockRejectedValue({ response: { status: 500 } })

@@ -15,7 +15,9 @@ import { VISIO_CONFIG } from '@/constants/visio'
  * @param {Object} opts
  * @param {() => (number|string|null)} opts.getSeanceId - séance active courante
  * @param {() => boolean} opts.isActive - true si une participation est en cours
- * @param {() => void} [opts.onParticipationLost] - appelé sur 404 (participation perdue côté serveur)
+ * @param {(reason: string|null) => void} [opts.onParticipationLost] - appelé sur 404 (participation perdue côté
+ *   serveur), avec le motif du serveur (`reason`, lms_backend#1903) ou `null` : c'est à l'appelant d'en décider (#816)
+ * @param {() => void} [opts.onHeartbeat] - appelé après chaque signal ACCEPTÉ par le serveur
  * @param {string} [opts.logPrefix] - préfixe des logs (identité de l'appelant)
  * @returns {{ start: () => void, stop: () => void, sendHeartbeat: () => Promise<void> }}
  */
@@ -23,6 +25,7 @@ export function useVisioHeartbeat({
   getSeanceId,
   isActive,
   onParticipationLost,
+  onHeartbeat,
   logPrefix = '[VisioHeartbeat]'
 }) {
   const worker = ref(null)
@@ -36,13 +39,14 @@ export function useVisioHeartbeat({
     try {
       await lmsService.heartbeatVisio(seanceId)
       console.log(`${logPrefix} 💓 Heartbeat envoyé (séance ${seanceId})`)
+      onHeartbeat?.()
     } catch (error) {
       console.error(`${logPrefix} Erreur heartbeat:`, error)
-      // 404 = participation introuvable côté serveur : on arrête et on prévient.
+      // 404 = participation introuvable côté serveur : on arrête et on prévient, avec le motif (#816).
       if (error.response?.status === 404) {
         console.warn(`${logPrefix} ⚠️ Participation non trouvée, arrêt heartbeat`)
         stop()
-        onParticipationLost?.()
+        onParticipationLost?.(error.response?.data?.reason ?? null)
       }
     }
   }

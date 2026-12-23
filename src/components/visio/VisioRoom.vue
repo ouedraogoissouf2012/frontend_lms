@@ -32,6 +32,7 @@
       </button>
     </div>
 
+    <PresenceNonSuivie />
     <div ref="container" class="visio-room__frame"></div>
   </div>
 
@@ -49,6 +50,7 @@ import { useJitsiRoom } from '@/composables/useJitsiRoom'
 import { useVisioRecordingMirror } from '@/composables/useVisioRecordingMirror'
 import { useRoomRecording } from '@/composables/useRoomRecording'
 import VisioJoinChoice from '@/components/visio/VisioJoinChoice.vue'
+import PresenceNonSuivie from '@/components/visio/PresenceNonSuivie.vue'
 import { jitsiConfigForMode } from '@/constants/visioNetwork'
 import { notifyVisioError } from '@/services/visioFeedback'
 import ChoixDeDepart from '@/components/visio/ChoixDeDepart.vue'
