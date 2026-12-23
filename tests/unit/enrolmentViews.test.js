@@ -68,16 +68,18 @@ describe('AdminEnrolmentCodes (#391)', () => {
 })
 
 describe('StudentJoinClass (#391)', () => {
-  it('soumettre le formulaire appelle rejoindre ; le succès affiche message, classe et lien', async () => {
-    join = { code: ref(''), submitting: ref(false), error: ref(''), saisieInvalide: ref(false), result: ref(null), rejoindre: vi.fn() }
+  // #856 (modification DÉCLARÉE) : l'issue suit la maquette validée — `result` porte `issue` et `libelle`, le titre
+  // dit « Vous avez rejoint « … » » (textes : tests/unit/rejoindre856.test.js).
+  it('soumettre le formulaire appelle rejoindre ; le succès affiche l’issue, la classe et le lien', async () => {
+    join = { code: ref(''), submitting: ref(false), error: ref(''), saisieInvalide: ref(false), result: ref(null), rejoindre: vi.fn(), recommencer: vi.fn() }
     const w = mount(StudentJoinClass, { global: { stubs } })
     await w.find('input#code-inscription').setValue('q7rt4k')
     expect(join.code.value).toBe('q7rt4k')
     await w.find('form').trigger('submit')
     expect(join.rejoindre).toHaveBeenCalledTimes(1)
-    join.result.value = { classe: { id: 9, libelle: 'Session Data' }, message: 'Vous avez rejoint la classe.' }
+    join.result.value = { issue: 'rejointe', libelle: 'Session Data' }
     await flushPromises()
-    expect(w.find('[role="status"]').text()).toContain('Vous avez rejoint la classe. — Session Data')
+    expect(w.find('[role="status"]').text()).toContain('Vous avez rejoint « Session Data »')
     expect(w.text()).toContain('Voir mes cours')
   })
 
@@ -96,7 +98,8 @@ describe('StudentJoinClass (#391)', () => {
     const w = mount(StudentJoinClass, { global: { stubs } })
     const champ = w.find('input#code-inscription')
     expect(champ.attributes('aria-invalid')).toBe('false')
-    expect(champ.attributes('aria-describedby')).toBeUndefined()
+    // #856 (modification DÉCLARÉE) : la maquette met une aide sous le champ ; sans erreur, le champ est décrit par elle.
+    expect(champ.attributes('aria-describedby')).toBe('join-aide')
     expect(w.find('[role="alert"]').exists()).toBe(true)
     expect(w.find('[role="status"]').exists()).toBe(true)
     expect(w.find('[role="status"]').text()).toBe('')

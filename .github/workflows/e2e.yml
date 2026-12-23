@@ -345,6 +345,18 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-sans-na.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
 
+      # #856 (remarque n° 6 du test 2) : « Rejoindre une classe » selon la maquette validée par le user (15/12). Deux classes
+      # DÉDIÉES créées par l'API (les classes du jeu ne changent pas) ; l'apprenant 1, par l'écran : saisie, code refusé
+      # (404), rejointe (201), déjà inscrit (200), en attente (201, réglage `inscriptions_a_valider` remis à faux dans un
+      # finally), relu par l'API (409 enrolment_pending). Textes de la maquette, liens, carte de 480px centrée, contraste
+      # (≥ 4,5:1), en grand écran et au téléphone, sombre et clair. Captures, mêmes noms avant/après.
+      - name: Rejoindre une classe, maquette validée (#856, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-rejoindre-une-classe.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
       - name: Résumé, sorties réseau et appels à KLASSCI
         if: always()
         run: |
@@ -378,6 +390,7 @@ jobs:
             cat sortie/pages-acces.md 2>/dev/null || echo "(pas de parcours des pages d'accès)"
             cat sortie/ouvrir-une-ecole.md 2>/dev/null || echo "(pas de parcours de la page ouvrir une école)"
             cat sortie/sans-na.md 2>/dev/null || echo "(pas de parcours du tableau de bord sans N/A)"
+            cat sortie/rejoindre-une-classe.md 2>/dev/null || echo "(pas de parcours de la page rejoindre une classe)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Artefacts (données fictives seulement)
@@ -418,6 +431,8 @@ jobs:
             sortie/ouvrir-une-ecole.md
             sortie/sans-na.json
             sortie/sans-na.md
+            sortie/rejoindre-une-classe.json
+            sortie/rejoindre-une-classe.md
             sortie/captures/
             sortie/ecole-lms.log
             sortie/faux-klassci.jsonl

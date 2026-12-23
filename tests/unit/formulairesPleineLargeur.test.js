@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 import { execSync } from 'node:child_process'
 import { resolve } from 'node:path'
-import { EXCEPTIONS_DECISION_USER_843, EXCEPTIONS_DECISION_USER_847, appliquerLesExceptions, controlerLesFormulaires } from '../../scripts/lib/formulairesPleineLargeur.mjs'
+import { EXCEPTIONS_DECISION_USER_843, EXCEPTIONS_DECISION_USER_847, EXCEPTIONS_DECISION_USER_856, appliquerLesExceptions, controlerLesFormulaires } from '../../scripts/lib/formulairesPleineLargeur.mjs'
 import { borneQuiBride, composeFinal, largeurImposee } from '../../scripts/lib/formulairesStyles.mjs'
 
 const RACINE = resolve(__dirname, '../..')
@@ -177,6 +177,9 @@ describe('#778 — lecture des valeurs et des sélecteurs', () => {
 const PAGES_ACCES_843 = ['src/views/ActivateAccount.vue', 'src/views/ForgotPassword.vue', 'src/views/Login.vue']
 const CARTE_843 = '<div> (conteneur) porte « max-w-md »'
 const COLONNE_847 = '<div> (conteneur) porte « max-w-[440px] »'
+// #856 (décision du user, 15/12, modification DÉCLARÉE de ce test figé) : « Rejoindre une classe » suit sa maquette
+// validée, une carte de 480px au plus centrée dans la page ; sa propre exception exacte, sur la seule vue.
+const CARTE_856 = '<section> (conteneur) porte « max-w-[480px] »'
 
 describe('#843 — l’exception de la décision du user', () => {
   it('exactement les 3 cartes des pages d’accès, figées, chacune avec sa raison', () => {
@@ -220,8 +223,26 @@ describe('#847 — l’exception de la maquette validée par le user', () => {
   })
 })
 
+describe('#856 — l’exception de la maquette « Rejoindre une classe »', () => {
+  it('exactement la carte de 480px de la vue, figée, avec sa raison', () => {
+    expect(Object.isFrozen(EXCEPTIONS_DECISION_USER_856)).toBe(true)
+    expect(EXCEPTIONS_DECISION_USER_856.map((e) => [e.fichier, e.regle, e.detail])).toEqual([['src/views/student/StudentJoinClass.vue', 'classe', CARTE_856]])
+    expect(EXCEPTIONS_DECISION_USER_856.every((e) => Object.isFrozen(e) && /décision du user 15\/12, #856/.test(e.raison))).toBe(true)
+  })
+
+  it('par défaut, elle s’applique à sa seule vue, et à cette seule borne', () => {
+    const carte = { fichier: 'src/views/student/StudentJoinClass.vue', ligne: 4, regle: 'classe', detail: CARTE_856 }
+    const autres = [
+      { ...carte, fichier: 'src/views/student/StudentEmargement.vue' },
+      { ...carte, detail: '<section> (conteneur) porte « max-w-[440px] »' },
+      { ...carte, regle: 'style' },
+    ]
+    expect(appliquerLesExceptions([carte, ...autres])).toEqual({ restantes: autres, exceptees: [carte] })
+  })
+})
+
 describe('#778 — le dépôt', () => {
-  it('aucun formulaire bridé, hors les exceptions exactes de #843 et #847', () => {
+  it('aucun formulaire bridé, hors les exceptions exactes de #843, #847 et #856', () => {
     const fichiers = execSync('git ls-files -- "src/*.vue"', { cwd: RACINE, encoding: 'utf8' }).split('\n').filter(Boolean)
     const lire = (f) => readFileSync(resolve(RACINE, f), 'utf8')
     const { violations, porteurs, inspectes } = controlerLesFormulaires(fichiers, lire, (f) => existsSync(resolve(RACINE, f)))
@@ -234,6 +255,7 @@ describe('#778 — le dépôt', () => {
     expect(exceptees.map((v) => `${v.fichier} ${v.detail}`).sort()).toEqual([
       ...PAGES_ACCES_843.map((f) => `${f} ${CARTE_843}`),
       `src/views/SchoolRequest.vue ${COLONNE_847}`,
+      `src/views/student/StudentJoinClass.vue ${CARTE_856}`,
     ].sort())
   })
 })
