@@ -24,7 +24,7 @@ function issueDeLaReponse(response) {
   if (response?.dejaInscrit === true) return ISSUE.dejaInscrit
   const validation = response?.data?.validation
   if (validation === 'validee') return ISSUE.rejointe
-  if (validation === 'en_attente') return ISSUE.rejointe
+  if (validation === 'en_attente') return ISSUE.enAttente
   return null
 }
 
