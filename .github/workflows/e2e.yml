@@ -427,6 +427,15 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/fenetre-rejoindre.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/fenetre-rejoindre-seances.json"
           en_e2e node "$PWD/outils/parcours-fenetre-rejoindre.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/fenetre-rejoindre-seances.json" "$PWD/sortie"
 
+      # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
+      # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
+      # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
+      # (429), ou si rien n'a été lu. Après tous les parcours, même si l'un d'eux a rougi.
+      - name: Connexions par minute contre le limiteur (#894)
+        if: always()
+        run: |
+          node "$PWD/mesure/e2e/releve-connexions.mjs" "$PWD/sortie/serveur.log" "$PWD/sortie"
+
       - name: Résumé, sorties réseau et appels à KLASSCI
         if: always()
         run: |
@@ -467,6 +476,7 @@ jobs:
             cat sortie/barre-du-bas.md 2>/dev/null || echo "(pas de parcours de la barre du bas au téléphone)"
             cat sortie/emploi-du-temps-telephone.md 2>/dev/null || echo "(pas de parcours de l emploi du temps au telephone)"
             cat sortie/fenetre-rejoindre.md 2>/dev/null || echo "(pas de parcours de la fenetre rejoindre le cours)"
+            cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Artefacts (données fictives seulement)
@@ -525,6 +535,8 @@ jobs:
             sortie/fenetre-rejoindre.json
             sortie/fenetre-rejoindre.md
             sortie/fenetre-rejoindre-seances.json
+            sortie/connexions-par-minute.json
+            sortie/connexions-par-minute.md
             sortie/captures/
             sortie/ecole-lms.log
             sortie/faux-klassci.jsonl
