@@ -68,6 +68,8 @@ export const NAV_SECTIONS = Object.freeze([
 
   // --- Dashboard enseignant/admin (to conditionnel éclaté) ---
   { icon: 'fa-home', label: 'Dashboard', to: '/teacher/dashboard', roles: [ENSEIGNANT] },
+  // #858 : l'écran central de l'enseignant (créer une séance, démarrer la visio), juste après le tableau de bord.
+  { icon: 'fa-video-camera', label: 'Mes séances', to: '/teacher/seances', roles: [ENSEIGNANT] },
   { icon: 'fa-home', label: 'Dashboard', to: '/admin/dashboard', roles: [COORDINATEUR, ADMIN] },
 
   // --- Bloc Enseignant (isTeacherRole) ---
