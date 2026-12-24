@@ -77,7 +77,7 @@ export async function connecter(page, base, email, motDePasse) {
   await page.goto(`${base}/login`, { waitUntil: 'domcontentloaded' })
   await page.fill('#username', email)
   await page.fill('#password', motDePasse)
-  const attente = await reserverUneConnexion()
+  const attente = 0 // SONDE #894 : la reservation est retiree
   if (attente > 0) console.log(`[connexion] ${Math.round(attente / 1000)} s d'attente : budget de connexions pris (#894)`)
   await page.click('button[type="submit"]')
   const connecte = await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 30000 }).then(() => true, () => false)
