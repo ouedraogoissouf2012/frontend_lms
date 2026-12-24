@@ -202,6 +202,19 @@ describe('#857 — l’attente et l’échec à l’endroit du bouton', () => {
     expect(w.find('button').attributes('disabled')).toBeDefined()
   })
 
+  // Vu en E2E (téléphone 390) : un refus rendu SOUS un bouton au bas de l'écran tombait sous la barre de navigation
+  // fixe. Il prend donc la place du bouton (juste au-dessus) : vu dès que le bouton l'était.
+  const precede = (a, b) => Boolean(a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING)
+
+  it('le refus précède le bouton : carte « en direct », fiche, et DemarrerLaVisio', () => {
+    const carte = carteActive({ erreurDeDemarrage: CATALOGUE })
+    expect(precede(carte.find('[role="alert"]'), bouton(carte, 'Rejoindre'))).toBe(true)
+    const f = fiche({ isStudent: true, erreurDeConnexion: CATALOGUE })
+    expect(precede(f.find('[role="alert"]'), f.find('button'))).toBe(true)
+    const d = mount(DemarrerLaVisio, { props: { seance: { visio: { enabled: true, status: 'programmee' }, programmation: EN_COURS }, erreur: CATALOGUE } })
+    expect(precede(d.find('[role="alert"]'), d.find('button'))).toBe(true)
+  })
+
   it('fiche, enseignant ou coordinateur : même règle sur « Rejoindre le cours »', () => {
     const w = fiche({ isTeacher: true, joiningVisio: true, erreurDeConnexion: CATALOGUE })
     expect(bouton(w, 'Ouverture de la visio…').attributes('disabled')).toBeDefined()

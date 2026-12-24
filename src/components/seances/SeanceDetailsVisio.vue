@@ -95,7 +95,9 @@
         <div class="mb-3 p-3 bg-red-50 border-2 border-red-400 rounded-lg text-center">
           <span class="text-red-600 font-bold text-lg"><i class="fa fa-circle text-red"></i> COURS EN DIRECT</span>
         </div>
-        <!-- #857 : l'entrée en vol se dit sur le bouton ; son refus, juste dessous (role="alert"). -->
+        <!-- #857 : l'entrée en vol se dit sur le bouton ; son refus prend SA place (juste au-dessus) : vu dès que le
+             bouton l'était, jamais sous la barre de navigation fixe du téléphone (vu en E2E). -->
+        <p v-if="erreurDeConnexion" class="visio-erreur" role="alert">{{ erreurDeConnexion }}</p>
         <button
           @click="$emit('join')"
           :disabled="joiningVisio"
@@ -104,7 +106,6 @@
           <span v-if="!joiningVisio"><i class="fa fa-dot-circle-o btn-icon"></i> Rejoindre le cours</span>
           <span v-else>Ouverture de la visio…</span>
         </button>
-        <p v-if="erreurDeConnexion" class="visio-erreur" role="alert">{{ erreurDeConnexion }}</p>
 
         <div
           v-if="canManageRecording"
@@ -174,6 +175,8 @@
           <span class="text-red-600 font-bold text-lg"><i class="fa fa-circle text-red"></i> COURS EN DIRECT</span>
         </div>
 
+        <!-- #857 : le refus de l'entrée à la place du bouton (juste au-dessus), jamais dans un toast hors de vue. -->
+        <p v-if="erreurDeConnexion" class="visio-erreur" role="alert">{{ erreurDeConnexion }}</p>
         <button
           @click="$emit('join')"
           :disabled="joiningVisio"
@@ -182,8 +185,6 @@
           <span v-if="!joiningVisio"><i class="fa fa-dot-circle-o btn-icon"></i> Rejoindre le cours</span>
           <span v-else><i class="fa fa-clock-o waiting-icon"></i> Ouverture de la visio…</span>
         </button>
-        <!-- #857 : le refus de l'entrée à côté du bouton, jamais dans un toast hors de vue. -->
-        <p v-if="erreurDeConnexion" class="visio-erreur" role="alert">{{ erreurDeConnexion }}</p>
       </div>
 
       <!-- Cours pas encore démarré -->
@@ -267,9 +268,9 @@ const recordingStatus = computed(() => {
 <style scoped lang="scss">
 @use '../../assets/styles/seance-details';
 
-// #857 : le refus d'une entrée, sous « Rejoindre le cours » (même jeton que celui du démarrage, DemarrerLaVisio).
+// #857 : le refus d'une entrée, à la place de « Rejoindre le cours » (même jeton que celui du démarrage).
 .visio-erreur {
-  margin: 0.5rem 0 0;
+  margin: 0 0 0.5rem;
   font-size: 0.875rem;
   color: var(--error-text);
 }

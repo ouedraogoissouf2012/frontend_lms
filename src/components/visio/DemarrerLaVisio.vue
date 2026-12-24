@@ -1,13 +1,14 @@
 <template>
   <div v-if="visible" class="demarrer-la-visio">
+    <!-- Le refus du serveur (409 `visio_consignee`, `seance_past`…) se lit à côté du bouton qui l'a déclenché (R2) ;
+         #857 : à SA place (juste au-dessus), vu dès que le bouton l'était, jamais sous une barre fixe du téléphone. -->
+    <p v-if="erreur" class="demarrer-erreur" role="alert">{{ erreur }}</p>
     <button v-if="libelle" type="button" :class="classeBouton" :disabled="enCours" @click="$emit('demarrer')">
       <i class="fa fa-play btn-icon" aria-hidden="true"></i>
       <!-- #857 : l'attente se dit à l'endroit même du bouton, jusqu'à l'ouverture de la salle. -->
       {{ enCours ? 'Démarrage de la visio…' : libelle }}
     </button>
     <p v-else-if="mention" class="demarrer-mention">{{ mention }}</p>
-    <!-- Le refus du serveur (409 `visio_consignee`, `seance_past`…) se lit SOUS le bouton qui l'a déclenché (R2). -->
-    <p v-if="erreur" class="demarrer-erreur" role="alert">{{ erreur }}</p>
   </div>
 </template>
 

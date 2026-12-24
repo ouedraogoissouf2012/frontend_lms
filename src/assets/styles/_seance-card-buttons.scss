@@ -67,7 +67,9 @@
   color: var(--text-primary);
 }
 
-/* #857 : les boutons et, juste dessous, le refus d'une entrée (même couleur que celui du démarrage). */
+/* #857 : le refus d'une entrée, à la place des boutons (juste au-dessus). La section « en direct » a un fond
+   sombre dans les deux thèmes (--card-bg-dark = gray-800) : un rouge clair (--red-300), lisible sur ce fond
+   (vu en E2E, thème clair). */
 .action-entree {
   display: flex;
   flex-direction: column;
@@ -78,5 +80,5 @@
 .action-erreur {
   margin: 0;
   font-size: 0.875rem;
-  color: var(--error-text);
+  color: var(--red-300);
 }

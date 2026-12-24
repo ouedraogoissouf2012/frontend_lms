@@ -21,6 +21,12 @@ describe('dansLaFenetre — entièrement visible, sans défilement', () => {
     expect(dansLaFenetre(null, VUE)).toBe(false)
     expect(dansLaFenetre(rect(10, 10), VUE)).toBe(false)
   })
+  it('dans les bords mais recouvert à son centre (barre de navigation fixe) : faux, et dit « recouvert »', () => {
+    const sousLaBarre = { ...rect(795, 835), couvert: true }
+    expect(dansLaFenetre(sousLaBarre, VUE)).toBe(false)
+    expect(position(sousLaBarre, VUE)).toBe('recouvert par un autre élément (haut 795, bas 835, fenêtre 844)')
+    expect(dansLaFenetre({ ...rect(100, 140), couvert: false }, VUE)).toBe(true)
+  })
   it('position dit les bords lus quand c’est hors de la fenêtre', () => {
     expect(position(rect(900, 940), VUE)).toBe('hors de la fenêtre (haut 900, bas 940, fenêtre 844)')
     expect(position(null, VUE)).toBe('absent')

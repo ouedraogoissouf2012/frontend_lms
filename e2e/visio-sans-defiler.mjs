@@ -13,21 +13,25 @@ export const AUCUNE_SALLE = 'aucune salle ni choix du mode affiché'
 export const AUCUN_MOTIF = 'aucun motif à côté du bouton'
 export const MOTIF_LU = 'motif lu'
 
+const dansLesBords = (rect, vue) => rect.top >= 0 && rect.left >= 0 && rect.bottom <= vue.hauteur && rect.right <= vue.largeur
+
 /**
- * Un rectangle (`getBoundingClientRect`) est-il entièrement dans la fenêtre, SANS défilement ?
- * @param {{ top: number, bottom: number, left: number, right: number, width: number, height: number }|null} rect
+ * Un élément est-il VU sans défilement : entièrement dans la fenêtre (`getBoundingClientRect`), et non recouvert à son
+ * centre (`couvert` : `elementFromPoint` y rend un autre élément, comme la barre de navigation fixe du téléphone) ?
+ * @param {{ top: number, bottom: number, left: number, right: number, width: number, height: number, couvert?: boolean }|null} rect
  * @param {{ largeur: number, hauteur: number }} vue
  */
 export function dansLaFenetre(rect, vue) {
   if (!rect || rect.width <= 0 || rect.height <= 0) return false
-  return rect.top >= 0 && rect.left >= 0 && rect.bottom <= vue.hauteur && rect.right <= vue.largeur
+  return dansLesBords(rect, vue) && rect.couvert !== true
 }
 
-/** Où est un élément : « dans la fenêtre », ou hors d'elle, avec ses bords (lus, pas supposés). */
+/** Où est un élément : « dans la fenêtre », recouvert, ou hors d'elle, avec ses bords (lus, pas supposés). */
 export function position(rect, vue) {
   if (!rect) return 'absent'
   if (dansLaFenetre(rect, vue)) return DANS_LA_FENETRE
-  return `hors de la fenêtre (haut ${Math.round(rect.top)}, bas ${Math.round(rect.bottom)}, fenêtre ${vue.hauteur})`
+  const bords = `haut ${Math.round(rect.top)}, bas ${Math.round(rect.bottom)}, fenêtre ${vue.hauteur}`
+  return dansLesBords(rect, vue) && rect.width > 0 ? `recouvert par un autre élément (${bords})` : `hors de la fenêtre (${bords})`
 }
 
 /** Le texte d'un bouton et sa place : « Démarrage de la visio… | dans la fenêtre ». */

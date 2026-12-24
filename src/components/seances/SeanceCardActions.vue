@@ -64,8 +64,9 @@
           </div>
         </div>
         <!-- #857 : l'entrée en vol se dit sur « Rejoindre » ; le refus d'une entrée (après « Démarrer maintenant », ou
-             par « Rejoindre ») se lit juste dessous, à l'endroit du geste. -->
+             par « Rejoindre ») prend la place des boutons (juste au-dessus) : vu dès qu'ils l'étaient. -->
         <div class="action-entree">
+          <p v-if="erreurDeDemarrage" class="action-erreur" role="alert">{{ erreurDeDemarrage }}</p>
           <div class="action-buttons">
             <button @click="$emit('join', seance)" :disabled="entreeEnCours === seance.id" class="btn-action btn-success">
               <i class="fa fa-dot-circle-o btn-icon"></i>
@@ -80,7 +81,6 @@
               {{ actionLoading === seance.id ? 'Arrêt...' : 'Terminer' }}
             </button>
           </div>
-          <p v-if="erreurDeDemarrage" class="action-erreur" role="alert">{{ erreurDeDemarrage }}</p>
         </div>
       </div>
     </div>

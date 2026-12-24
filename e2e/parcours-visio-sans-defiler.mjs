@@ -1,6 +1,7 @@
 // #857 (remarque n° 7 du test 2) — « Démarrer maintenant » mène DIRECTEMENT à la suite, sans défiler. À chaque taille
 // (1920 et 390), l'enseignant 1, sur « Mes séances », amène la carte dans la vue (son geste), clique, et le parcours ne
-// fait plus défiler RIEN : il lit où sont les choses dans la fenêtre (`getBoundingClientRect` contre `innerHeight`).
+// fait plus défiler RIEN : il lit où sont les choses dans la fenêtre (`getBoundingClientRect` contre `innerHeight`), et
+// qu'aucun autre élément ne les recouvre (`elementFromPoint` en leur centre : la barre de navigation fixe du téléphone).
 // 1. pendant que `start-visio` est en vol (sa réponse est retardée, jamais réécrite) : l'état « Démarrage de la
 //    visio… » à l'endroit du bouton ;
 // 2. après : la salle (son choix du mode, qui la précède) au premier plan, entièrement visible ;
@@ -56,9 +57,12 @@ async function capturerLesDeuxThemes(page, etape, taille) {
 }
 
 const vueDe = (page) => page.evaluate(() => ({ largeur: window.innerWidth, hauteur: window.innerHeight }))
+// Le rectangle, et si un AUTRE élément recouvre son centre (la barre de navigation fixe du téléphone, par exemple).
 const rectDe = (cible) => cible.evaluate((e) => {
   const r = e.getBoundingClientRect()
-  return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }
+  const dessus = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+  const couvert = !(dessus && (dessus === e || e.contains(dessus)))
+  return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height, couvert }
 }).catch(() => null)
 const texteDe = (cible) => cible.evaluate((e) => e.innerText).catch(() => '')
 const attendreRendu = (page) => page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {})
