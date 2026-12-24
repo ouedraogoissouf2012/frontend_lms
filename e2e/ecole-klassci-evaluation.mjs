@@ -14,6 +14,7 @@
 //
 // Usage : node e2e/ecole-klassci-evaluation.mjs <api> <jeu.json en sortie> <journal du faux> <journal du montage>
 import { appendFileSync, writeFileSync } from 'node:fs'
+import { reserverUneConnexion } from './connexion.mjs'
 import { CLASSES, COMPTES, EVALUATION, SEANCE, jeuDuParcours } from './klassci-ecole/jeu.mjs'
 import { idsLocauxDeLecon } from './klassci-ecole/idsLocaux.mjs'
 
@@ -56,7 +57,11 @@ const avecId = (data, etape) => { if (data?.id == null) throw new Manque(`répon
 
 const jetons = {}
 async function jetonDe(compte, etape) {
-  jetons[compte] ??= exiger(await essayer(etape, 'POST', '/auth/login', { username: COMPTES[compte].email, password: MOT_DE_PASSE })).token
+  if (jetons[compte] === undefined) {
+    // #894 : la connexion par l'API compte au même limiteur que celle de l'écran : elle se réserve au même journal.
+    await reserverUneConnexion()
+    jetons[compte] = exiger(await essayer(etape, 'POST', '/auth/login', { username: COMPTES[compte].email, password: MOT_DE_PASSE })).token
+  }
   return jetons[compte]
 }
 
