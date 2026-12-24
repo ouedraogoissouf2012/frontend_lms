@@ -239,6 +239,24 @@ jobs:
       - name: Check that no N/A is left under src/
         run: npm run lint:na
 
+  lint-accents:
+    name: Textes de la fenetre Rejoindre le cours guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+
+      # #859 : « Video complete », « d une enveloppe »... La garde lit les TEXTES VISIBLES (litteraux, gabarit,
+      # attributs lus) des trois fichiers de la fenetre, jamais les commentaires. Rouge si un fichier manque ou si
+      # rien n'est lu. Le script n'importe que des modules de Node : pas de `npm ci`.
+      - name: Check accents and elisions in the join window texts
+        run: npm run lint:accents
+
   lint-api-contract:
     name: API contract guard (front vs backend spec)
     runs-on: ubuntu-latest

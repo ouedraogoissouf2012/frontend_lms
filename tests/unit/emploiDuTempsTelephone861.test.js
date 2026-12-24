@@ -257,9 +257,10 @@ describe('#861 — la fenêtre « Rejoindre le cours » tient dans 390 px', () =
     expect(corps.text()).toContain('Enregistrement de la séance')
   })
 
-  it('aucun texte touché (#859) : les mêmes textes, dans le même ordre', () => {
+  // #859 a ensuite corrigé les accents (« Économie de données », « Vidéo complète ») : l'ordre reste celui de #861.
+  it('aucun texte déplacé : les mêmes textes, dans le même ordre', () => {
     const texte = mount(VisioJoinChoice).text()
-    const attendus = ['Comment souhaitez-vous suivre', 'Audio seul', 'Economie de donnees', 'Video complete',
+    const attendus = ['Comment souhaitez-vous suivre', 'Audio seul', 'Économie de données', 'Vidéo complète',
       'Estimation de la', 'Enregistrement de la séance', 'Ne pas rejoindre', 'Rejoindre le cours']
     const positions = attendus.map((t) => texte.indexOf(t))
     expect(positions.every((p) => p >= 0)).toBe(true)
