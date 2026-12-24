@@ -8,7 +8,7 @@
       <li v-for="ligne in parole.lignes.value" :key="ligne.userId" class="moderation-en-salle__apprenant">
         <span class="moderation-en-salle__nom">{{ ligne.nom }}</span>
         <button
-          v-if="ligne.peutParler || true"
+          v-if="ligne.peutParler"
           type="button"
           class="moderation-en-salle__donner"
           :disabled="parole.etats.value[ligne.userId]?.envoi === true"
