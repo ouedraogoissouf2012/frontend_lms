@@ -24,7 +24,9 @@ export function useDemarrerEtEntrer({ repli, nomParDefaut = 'Enseignant' }) {
     requireVisioRoomId(resultat.data)
     const auth = useAuthStore()
     const nom = auth.currentUser?.name ?? auth.user?.name ?? nomParDefaut
-    await useVisioStore().joinVisio(seanceId, { displayName: nom, prejoinDisabled: true })
+    // SONDE #857 : l'entrée est retirée, pour voir les tests rougir.
+    void nom
+    void useVisioStore
   }
 
   return { demarrerEtEntrer }
