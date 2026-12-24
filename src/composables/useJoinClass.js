@@ -35,6 +35,15 @@ function libelleDeLaReponse(response) {
 }
 
 /**
+ * Les motifs que le catalogue dit pour le PERSONNEL, redits ici pour l'apprenant (#880). `class_archived` y demande
+ * « Désarchivez-la d'abord », une action réservée au personnel : les écrans du personnel gardent ce texte, seul celui-ci
+ * le remplace. Même mécanisme, en sens inverse, que `useTransfertDEleve` (POUR_LA_GESTION).
+ */
+const POUR_L_APPRENANT = Object.freeze({
+  class_archived: 'rejoindreClasseArchivee',
+})
+
+/**
  * « Rejoindre une classe » côté apprenant (#391, #856) : POST /me/inscriptions { code }.
  *
  * `result` vaut `{ issue, libelle }` : les textes sont ceux du FRONT (src/constants/rejoindreClasse.js), jamais celui
@@ -78,7 +87,7 @@ export function useJoinClass() {
       const status = err?.response?.status
       error.value = status === 404
         ? ERROR_MESSAGES.codeInconnu
-        : (err?.userMessage || ERROR_MESSAGES.unknown)
+        : (ERROR_MESSAGES[POUR_L_APPRENANT[err?.response?.data?.reason]] || err?.userMessage || ERROR_MESSAGES.unknown)
       saisieInvalide.value = status === 404 || status === 422
       return false
     } finally {

@@ -427,6 +427,17 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/fenetre-rejoindre.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/fenetre-rejoindre-seances.json"
           en_e2e node "$PWD/outils/parcours-fenetre-rejoindre.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/fenetre-rejoindre-seances.json" "$PWD/sortie"
 
+      # #880 : « Rejoindre une classe », l'apprenant redonne le code d'une classe où son inscription attend déjà l'école.
+      # Mise en place de #856 : une classe DÉDIÉE (« 880 E2E ») et son code par l'API admin, réglage `a_valider` mis à
+      # vrai le temps des deux envois puis remis à faux (finally). Le serveur répond 409 `enrolment_pending` (lu au
+      # réseau) ; l'écran dit la raison sous le champ, sans l'accuser. 1920 et 390, clair et sombre ; captures.
+      - name: Rejoindre une classe, inscription deja en attente (#880, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-motifs-rejoindre.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -476,6 +487,7 @@ jobs:
             cat sortie/barre-du-bas.md 2>/dev/null || echo "(pas de parcours de la barre du bas au téléphone)"
             cat sortie/emploi-du-temps-telephone.md 2>/dev/null || echo "(pas de parcours de l emploi du temps au telephone)"
             cat sortie/fenetre-rejoindre.md 2>/dev/null || echo "(pas de parcours de la fenetre rejoindre le cours)"
+            cat sortie/motifs-rejoindre.md 2>/dev/null || echo "(pas de parcours des motifs de rejoindre une classe)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -535,6 +547,8 @@ jobs:
             sortie/fenetre-rejoindre.json
             sortie/fenetre-rejoindre.md
             sortie/fenetre-rejoindre-seances.json
+            sortie/motifs-rejoindre.json
+            sortie/motifs-rejoindre.md
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/
