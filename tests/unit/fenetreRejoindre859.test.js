@@ -26,7 +26,8 @@ vi.mock('@/services/lms', () => ({
 }))
 
 const NBSP = ' '
-const propre = (t) => String(t).replace(/\s+/g, ' ').trim()
+// Les blancs ordinaires seuls : l'espace insécable des guillemets (#897) doit survivre à la comparaison.
+const propre = (t) => String(t).replace(/[ \t\r\n]+/g, ' ').trim()
 
 // Les guillemets français portent une espace insécable de chaque côté (#897).
 const G = (texte) => `«${NBSP}${texte}${NBSP}»`

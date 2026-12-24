@@ -60,25 +60,32 @@ async function capturerLesDeuxThemes(page, etape, taille) {
 const texteDe = async (locator) => (await locator.allInnerTexts().catch(() => [])).join(' ').replace(/\s+/g, ' ')
 const appelsJitsi = (page) => page.evaluate(() => window.__appelsJitsi ?? [])
 
-/** Un dépôt de consentement par le compte lui-même (la vraie route), depuis sa propre session. */
-async function deposer(navigateur, email, choix) {
+/**
+ * La session de l'apprenant A, ouverte UNE fois pour tout le parcours : la connexion est bornée par minute, et chaque
+ * connexion de trop rend « Trop de requêtes » (mesuré au premier passage de ce parcours).
+ */
+let pageApprenant = null
+async function sessionApprenant(navigateur) {
+  if (pageApprenant) return null
   const contexte = await navigateur.newContext()
-  try {
-    const page = await contexte.newPage()
-    const { connecte, alerte } = await connecter(page, BASE, email, MOT_DE_PASSE)
-    if (!connecte) return `connexion de ${email} refusée : ${alerte}`
-    const statut = await page.evaluate(async (c) => {
-      const r = await fetch('/api/lms/visio/consent', {
-        method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${sessionStorage.getItem('token')}` },
-        body: JSON.stringify(c),
-      })
-      return r.status
-    }, choix)
-    return statut === 200 ? null : `dépôt du consentement de ${email} : HTTP ${statut}`
-  } finally {
-    await contexte.close()
-  }
+  pageApprenant = await contexte.newPage()
+  const { connecte, alerte } = await connecter(pageApprenant, BASE, seances.apprenants.A.email, MOT_DE_PASSE)
+  return connecte ? null : `connexion de ${seances.apprenants.A.email} refusée : ${alerte}`
+}
+
+/** Un dépôt de consentement par l'apprenant A lui-même (la vraie route), depuis sa propre session. */
+async function deposer(navigateur, choix) {
+  const refus = await sessionApprenant(navigateur)
+  if (refus) return refus
+  const statut = await pageApprenant.evaluate(async (c) => {
+    const r = await fetch('/api/lms/visio/consent', {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', Authorization: `Bearer ${sessionStorage.getItem('token')}` },
+      body: JSON.stringify(c),
+    })
+    return r.status
+  }, choix)
+  return statut === 200 ? null : `dépôt du consentement de l'apprenant A : HTTP ${statut}`
 }
 
 /**
@@ -119,21 +126,20 @@ async function lireLesLignes(page) {
 const ligneDe = (page, nom) => page.locator('.moderation-en-salle__apprenant', { hasText: nom }).first()
 
 /** Une taille : entrer, démarrer l'enregistrement, lire, donner la parole, voir le refus, arrêter. */
-async function parcourir(navigateur, taille, derniere) {
-  const contexte = await navigateur.newContext({ viewport: { width: taille.width, height: taille.height } })
-  await contexte.addInitScript(FAUX_JITSI_ESPION)
-  const page = await contexte.newPage()
+async function parcourir(navigateur, page, taille, derniere) {
   const seance = seances.seance
-  if (!derniere) {
-    await page.route(`**/api/lms/seances/${seance.id}/recording/stop`, (r) => r.fulfill({
+  await page.setViewportSize({ width: taille.width, height: taille.height })
+  const arretSimule = `**/api/lms/seances/${seance.id}/recording/stop`
+  if (derniere) {
+    await page.unroute(arretSimule)
+  } else {
+    await page.route(arretSimule, (r) => r.fulfill({
       status: 200, contentType: 'application/json', body: JSON.stringify({ success: true }),
     }))
   }
   const lectures = {}
   const echec = (raison) => ({ echec: raison, constats: constater(constatsParler(noms), lectures) })
   try {
-    const { connecte, alerte } = await connecter(page, BASE, jeu.comptes.enseignant, MOT_DE_PASSE)
-    if (!connecte) return echec(`connexion refusée : ${alerte}`)
     const refus = await entrerDansLaSalle(page, seance)
     if (refus) return echec(refus)
 
@@ -157,7 +163,7 @@ async function parcourir(navigateur, taille, derniere) {
     }
     lectures.donnee = await texteDe(ligneDe(page, noms.C))
 
-    const retrait = await deposer(navigateur, seances.apprenants.A.email, { captation: true, diffusion: false, reutilisation: false })
+    const retrait = await deposer(navigateur, { captation: true, diffusion: false, reutilisation: false })
     if (retrait) return echec(retrait)
     const donnerA = ligneDe(page, noms.A).getByRole('button', { name: 'Donner la parole' })
     if (await donnerA.count()) {
@@ -173,15 +179,13 @@ async function parcourir(navigateur, taille, derniere) {
     lectures.defaites = lectureDesCommandes((await appelsJitsi(page)).slice(avantArret))
 
     // A retrouve sa Diffusion : la taille suivante part du même état.
-    const remise = await deposer(navigateur, seances.apprenants.A.email, { captation: true, diffusion: true, reutilisation: false })
+    const remise = await deposer(navigateur, { captation: true, diffusion: true, reutilisation: false })
     if (remise) return echec(remise)
     return { echec: null, constats: constater(constatsParler(noms), lectures) }
   } catch (erreur) {
     // Un échec du parcours se VOIT : l'écran au moment de l'erreur, sous un nom fixe.
     await page.screenshot({ path: join(dossier, `erreur_${taille.nom}.png`), fullPage: true }).catch(() => {})
     throw erreur
-  } finally {
-    await contexte.close()
   }
 }
 
@@ -190,11 +194,24 @@ const journalDeLErreur = (erreur) => String(erreur?.message ?? erreur).split('\n
 
 const navigateur = await chromium.launch()
 const resultats = []
+/** Les appels d'enregistrement de la page de l'enseignant (méthode, chemin, statut) : le diagnostic d'un rouge. */
+const reseau = []
 try {
+  // UNE session d'enseignant, une seule page redimensionnée à chaque taille : la connexion est bornée par minute.
+  const contexte = await navigateur.newContext()
+  await contexte.addInitScript(FAUX_JITSI_ESPION)
+  const page = await contexte.newPage()
+  page.on('response', (r) => {
+    const chemin = new URL(r.url()).pathname
+    if (chemin.includes('/recording')) reseau.push(`${r.request().method()} ${chemin} ${r.status()}`)
+  })
+  const { connecte, alerte } = await connecter(page, BASE, jeu.comptes.enseignant, MOT_DE_PASSE)
   for (const [rang, taille] of TAILLES.entries()) {
     let resultat
     try {
-      resultat = { taille: taille.nom, ...(await parcourir(navigateur, taille, rang === TAILLES.length - 1)) }
+      resultat = connecte
+        ? { taille: taille.nom, ...(await parcourir(navigateur, page, taille, rang === TAILLES.length - 1)) }
+        : { taille: taille.nom, echec: `connexion refusée : ${alerte}`, constats: [] }
     } catch (erreur) {
       resultat = { taille: taille.nom, echec: `erreur du parcours : ${journalDeLErreur(erreur)}`, constats: [] }
     }
@@ -204,8 +221,9 @@ try {
   await navigateur.close()
 }
 
-writeFileSync(join(sortie, 'parler-en-salle.json'), JSON.stringify({ seances, resultats }, null, 2))
+writeFileSync(join(sortie, 'parler-en-salle.json'), JSON.stringify({ seances, resultats, reseau }, null, 2))
 const { markdown, vert } = resumeParler(resultats)
 writeFileSync(join(sortie, 'parler-en-salle.md'), markdown)
 console.log(markdown)
+if (!vert) console.log(`Appels d'enregistrement de l'enseignant :\n${reseau.join('\n')}`)
 process.exit(vert ? 0 : 1)
