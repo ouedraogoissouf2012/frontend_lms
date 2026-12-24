@@ -148,17 +148,18 @@ describe('useSeanceDetails (#H6)', () => {
     expect(u.formatTime(null)).toBe('Non défini')
   })
 
-  it('joinVisio : refuse si visio non active (toast, pas de crash)', async () => {
+  // #857 : le refus se lit à côté de « Rejoindre le cours » (erreurDeConnexion), plus dans un toast.
+  it('joinVisio : refuse si visio non active (motif à côté du bouton, pas de crash)', async () => {
     getSeanceDetails.mockResolvedValue({
       success: true,
       data: { seance: { id: 42 }, visio: { enabled: true, status: 'programmee' } }
     })
     const u = await setup()
     await u.joinVisio()
-    expect(toast.warning).toHaveBeenCalledWith(
+    expect(u.erreurDeConnexion.value).toBe(
       'La visioconférence n\'est pas encore active. Veuillez attendre que l\'enseignant démarre le cours.',
-      'Visio',
     )
+    expect(toast.warning).not.toHaveBeenCalled()
     expect(u.joiningVisio.value).toBe(false)
   })
 
@@ -189,10 +190,9 @@ describe('useSeanceDetails (#H6)', () => {
     await u.joinVisio()
 
     expect(storeJoinVisio).not.toHaveBeenCalled()
-    expect(toast.error).toHaveBeenCalledWith(
-      expect.stringContaining('Identifiant de salle visio'),
-      'Visio',
-    )
+    // #857 : à côté du bouton, plus dans un toast.
+    expect(u.erreurDeConnexion.value).toContain('Identifiant de salle visio')
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   /**
@@ -247,7 +247,8 @@ describe('useSeanceDetails (#H6)', () => {
 
   // #429 : le refus s'affiche par le catalogue (userMessage posé par l'intercepteur),
   // jamais par le texte du serveur ni par un catalogue local de quatre motifs.
-  it('joinVisio refusé : le toast porte le message du catalogue, pas le texte serveur', async () => {
+  // #857 : le motif est lu à côté du bouton (erreurDeConnexion), plus dans un toast.
+  it('joinVisio refusé : le motif porte le message du catalogue, pas le texte serveur', async () => {
     currentUser = { role: 'etudiant', name: 'Eleve Test' }
     getSeanceDetails.mockResolvedValue({ success: true, data: { seance: { id: 42 }, visio: { enabled: true, status: 'active', visio_room_id: 'room-api' } } })
     const refus = Object.assign(new Error('HTTP 403'), {
@@ -257,8 +258,9 @@ describe('useSeanceDetails (#H6)', () => {
     storeJoinVisio.mockRejectedValue(refus)
     const u = await setup()
     await u.joinVisio()
-    expect(toast.error).toHaveBeenCalledWith('Message du catalogue pour ce motif.', 'Visio')
-    expect(JSON.stringify(toast.error.mock.calls)).not.toContain('texte serveur')
+    expect(u.erreurDeConnexion.value).toBe('Message du catalogue pour ce motif.')
+    expect(u.erreurDeConnexion.value).not.toContain('texte serveur')
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   // D17 (invariant await) : un 2ᵉ clic pendant le join en vol écrirait une 2ᵉ présence.
