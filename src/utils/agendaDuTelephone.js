@@ -10,7 +10,7 @@
  */
 export function actionDuToucher(event) {
   const props = event?.extendedProps ?? {}
-  return props.eventType === 'seance' ? { type: 'ouvrirFiche', data: props.data } : null
+  return props.eventType === 'jamais' ? { type: 'ouvrirFiche', data: props.data } : null
 }
 
 /**
