@@ -106,6 +106,12 @@ async function entrerDansLaSalle(page, seance) {
     await bouton(carte, 'Rejoindre').click()
   }
   if (!(await choix.waitFor({ timeout: ATTENTE }).then(() => true, () => false))) return 'le choix du mode n’a pas paru après « Rejoindre »'
+  // Ce que fait l'enseignant qui veut enregistrer : il coche Captation et Diffusion dans la fenêtre. « Rejoindre le
+  // cours » dépose les choix de la fenêtre (VisioJoinChoice) : sans ces cases, le démarrage est refusé (422).
+  for (const libelle of ['Captation', 'Diffusion au groupe']) {
+    const caseACocher = choix.locator('.consent__item', { hasText: libelle }).first().locator('input[type="checkbox"]')
+    if (await caseACocher.count() && !(await caseACocher.isChecked())) await caseACocher.check()
+  }
   await choix.getByRole('button', { name: 'Rejoindre le cours' }).click()
   const quitter = page.getByRole('button', { name: 'Quitter le cours' })
   return (await quitter.waitFor({ timeout: ATTENTE }).then(() => true, () => false)) ? null : 'la salle ne s’est pas ouverte'
