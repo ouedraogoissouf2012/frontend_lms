@@ -53,6 +53,17 @@ function positions(contenu) {
 }
 
 /**
+ * Un échappement à la position `j` (la barre oblique inverse) : le caractère qu'il désigne, et sa longueur dans le
+ * code. ` ` rend l'espace insécable ; tout autre échappement rend le caractère qui suit. Après un échappement, la
+ * colonne citée d'une faute du même littéral peut décaler de quelques caractères : la ligne reste juste.
+ */
+function echappement(code, j) {
+  const hexa = /^u([0-9a-fA-F]{4})/.exec(code.slice(j + 1, j + 6))
+  if (hexa) return [String.fromCharCode(parseInt(hexa[1], 16)), 6]
+  return [code[j + 1] ?? '', 2]
+}
+
+/**
  * Les littéraux de chaîne d'un code JS, hors commentaires : `[{ debut, texte }]` (le texte sans ses guillemets).
  * Un gabarit `…${expr}…` rend son texte, et le code de ses expressions est relu comme du code.
  */
@@ -73,8 +84,9 @@ export function litteraux(code, base = 0) {
       let texte = ''
       while (j < code.length && code[j] !== c && code[j] !== '\n') {
         if (code[j] === '\\' && j + 1 < code.length) {
-          texte += code[j + 1]
-          j += 2
+          const [car, longueur] = echappement(code, j)
+          texte += car
+          j += longueur
         } else {
           texte += code[j]
           j += 1
@@ -88,8 +100,9 @@ export function litteraux(code, base = 0) {
       let debutMorceau = j
       while (j < code.length && code[j] !== '`') {
         if (code[j] === '\\') {
-          morceau += code[j + 1] ?? ''
-          j += 2
+          const [car, longueur] = echappement(code, j)
+          morceau += car
+          j += longueur
         } else if (code[j] === '$' && code[j + 1] === '{') {
           trouves.push({ debut: base + debutMorceau, texte: morceau })
           let profondeur = 1

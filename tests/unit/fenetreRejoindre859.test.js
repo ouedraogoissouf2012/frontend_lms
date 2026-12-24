@@ -147,3 +147,14 @@ describe('#859 — les cases restent les mêmes', () => {
     expect(lms.saveVisioConsent).toHaveBeenLastCalledWith({ captation: true, diffusion: false, reutilisation: false })
   })
 })
+
+describe('#859 — blocDeConsentement (le choix du bloc)', () => {
+  it('l’enseignant, et lui seul, reçoit le bloc de l’enseignant ; un rôle inconnu ou absent, celui du participant', async () => {
+    const { blocDeConsentement } = await import('@/utils/consentementVisio')
+    expect(blocDeConsentement({ role: 'enseignant' }).nom).toBe('enseignant')
+    for (const u of [{ role: 'etudiant' }, { role: 'coordinateur' }, { role: 'admin' }, { role: 'inconnu' }, null]) {
+      expect(blocDeConsentement(u).nom).toBe('participant')
+    }
+    expect(blocDeConsentement(null).portee).toBe(RETRAIT_ICI)
+  })
+})

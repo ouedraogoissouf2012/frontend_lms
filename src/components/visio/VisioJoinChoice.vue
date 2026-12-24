@@ -89,21 +89,21 @@ const options = computed(() => [
   {
     mode: VISIO_MODES.AUDIO,
     nom: 'Audio seul',
-    detail: 'Aucune video recue ni envoyee. Le moins couteux, et le plus sur en cas de coupure.',
+    detail: 'Aucune vidéo reçue ni envoyée. Le moins coûteux, et le plus sûr en cas de coupure.',
     mo: megaoctetsParHeure(VISIO_MODES.AUDIO),
   },
   {
     mode: VISIO_MODES.ECONOME,
-    nom: 'Economie de donnees',
+    nom: 'Économie de données',
     // Honnetete : Jitsi n'offre aucun reglage pour recevoir l'ecran partage en
     // refusant les cameras. On promet UN flux, pas « les diapositives ».
-    detail: 'Un seul flux video recu, celui de la personne qui parle ou de l ecran partage.',
+    detail: "Un seul flux vidéo reçu, celui de la personne qui parle ou de l'écran partagé.",
     mo: megaoctetsParHeure(VISIO_MODES.ECONOME),
   },
   {
     mode: VISIO_MODES.COMPLET,
-    nom: 'Video complete',
-    detail: 'Votre camera est active et vous recevez plusieurs flux.',
+    nom: 'Vidéo complète',
+    detail: 'Votre caméra est active et vous recevez plusieurs flux.',
     mo: megaoctetsParHeure(VISIO_MODES.COMPLET),
   },
 ])
@@ -112,9 +112,10 @@ const options = computed(() => [
 const ENVELOPPE_MENSUELLE_MO = 2048
 
 function formaterCout(mo) {
-  if (mo === 0) return 'Aucune video : 0 Mo/h'
+  if (mo === 0) return 'Aucune vidéo\u00a0: 0 Mo/h'
   const part = Math.round((mo / ENVELOPPE_MENSUELLE_MO) * 100)
-  return `environ ${mo} Mo par heure — ${part}% d une enveloppe de 2 Go`
+  // #859 : français correct, espace insécable avant « % » et « : » (typographie française).
+  return `environ ${mo} Mo par heure — ${part}\u00a0% d'une enveloppe de 2 Go`
 }
 </script>
 

@@ -1,10 +1,8 @@
 <template>
-  <section class="consent" aria-labelledby="consent-titre">
+  <!-- #859 : un bloc propre au rôle ; chaque phrase est adossée au serveur (constants/visioConsent.js). -->
+  <section class="consent" aria-labelledby="consent-titre" :data-bloc="bloc.nom">
     <h3 id="consent-titre" class="consent__titre">Enregistrement de la séance</h3>
-    <p class="consent__politique">{{ politique }}</p>
-    <p class="consent__note">
-      Refuser est un choix normal : vous suivez le cours, vous n'êtes simplement pas capté.
-    </p>
+    <p v-for="phrase in bloc.phrases" :key="phrase" class="consent__politique">{{ phrase }}</p>
     <ul class="consent__liste">
       <li v-for="finalite in finalites" :key="finalite.key">
         <label class="consent__item">
@@ -16,20 +14,28 @@
           <span>
             <span class="consent__nom">{{ finalite.label }}</span>
             <span class="consent__detail">{{ finalite.detail }}</span>
+            <span v-if="bloc.consequences[finalite.key]" class="consent__consequence">
+              {{ bloc.consequences[finalite.key] }}
+            </span>
           </span>
         </label>
       </li>
     </ul>
+    <p class="consent__note">{{ bloc.portee }}</p>
   </section>
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useVisioConsent } from '@/composables/useVisioConsent'
-import { VISIO_CAPTURE_POLICY, VISIO_CONSENT_FINALITES } from '@/constants/visioConsent'
+import { VISIO_CONSENT_FINALITES } from '@/constants/visioConsent'
+import { useAuthStore } from '@/stores/auth'
+import { blocDeConsentement } from '@/utils/consentementVisio'
 
-const politique = VISIO_CAPTURE_POLICY
 const finalites = VISIO_CONSENT_FINALITES
 const consent = useVisioConsent()
+const auth = useAuthStore()
+const bloc = computed(() => blocDeConsentement(auth.currentUser))
 
 function basculer(key, accepte) {
   consent.enregistrer({ ...consent.choix.value, [key]: accepte })
@@ -79,8 +85,15 @@ function basculer(key, accepte) {
   font-weight: 600;
 }
 
-.consent__detail {
+.consent__detail,
+.consent__consequence {
   display: block;
   margin: 0;
+}
+
+.consent__consequence {
+  margin-top: 0.2rem;
+  font-size: 0.85rem;
+  color: var(--text-primary);
 }
 </style>

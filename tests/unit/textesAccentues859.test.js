@@ -50,6 +50,11 @@ describe('#859 — la garde attrape les fautes des textes visibles', () => {
     expect(litteraux('`a ${f(\'b\')} c`').map((l) => l.texte)).toEqual(['a ', 'b', ' c'])
   })
 
+  it('litteraux : décode l’échappement \\u00a0, qui ne masque donc pas une faute', () => {
+    expect(litteraux(String.raw`'a b' + 'd\'une'`).map((l) => l.texte)).toEqual(['a b', "d'une"])
+    expect(mots('src/x.js', String.raw`const t = 'la video : d une'`)).toEqual(['video', 'd'])
+  })
+
   it('rapport : vert à 0, rouge sur une faute, rouge si rien n’est lu, rouge si un fichier manque', () => {
     expect(rapport([], { lus: 3, textes: 40, absents: [] }).vert).toBe(true)
     const une = [{ fichier: 'src/a.js', ligne: 2, colonne: 14, faute: 'mot sans accent', extrait: 'Video' }]
