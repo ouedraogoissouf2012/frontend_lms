@@ -90,7 +90,8 @@ async function entrerDansLaSalle(page, seance) {
   await page.goto(`${BASE}/teacher/seances`, { waitUntil: 'domcontentloaded' })
   await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {})
   const choix = page.getByRole('dialog', { name: 'Comment souhaitez-vous suivre ?' })
-  if (!(await choix.isVisible().catch(() => false))) {
+  // La reprise attend `visio/active` puis `join` : quelques secondes au plus après le chargement.
+  if (!(await choix.waitFor({ timeout: 5000 }).then(() => true, () => false))) {
     const carte = page.locator('.seance-card', { hasText: seance.plage }).first()
     if (!(await carte.waitFor({ state: 'visible', timeout: ATTENTE }).then(() => true, () => false))) {
       return `carte de la visio en cours (${seance.plage}) introuvable sur /teacher/seances`
