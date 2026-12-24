@@ -27,5 +27,7 @@ export const cheminsVisio = (lms) => ({
     recordingStatus: (id) => `${lms}/seances/${id}/recording`,
     recordingStart: (id) => `${lms}/seances/${id}/recording/start`,
     recordingStop: (id) => `${lms}/seances/${id}/recording/stop`,
+    // #897 : les apprenants présents et leur consentement (modérateur), et la parole qu'il leur rend (lms#1922).
+    recordingIntervenants: (id) => `${lms}/seances/${id}/recording/intervenants`,
   },
 })

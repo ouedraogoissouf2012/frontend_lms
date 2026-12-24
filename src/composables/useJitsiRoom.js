@@ -190,7 +190,21 @@ export function useJitsiRoom({
   const startRecording = () => command('startRecording', true, { mode: RECORDING_MODE })
   const stopRecording = () => command('stopRecording', false, RECORDING_MODE)
 
-  return { isRecording, isJoined, mount, dispose, on, startRecording, stopRecording }
+  /**
+   * #897 — une commande de modération, transmise telle quelle (`toggleModeration`, `setFollowMe`). Vérifié contre
+   * l'API de la version déployée (`stable/jitsi-meet_11146`, modules/API/API.js) : `'toggle-moderation': (enabled,
+   * mediaType)` et `'set-follow-me': (value, recorderOnly)`. Jitsi ne confirme rien, et ignore l'ordre d'un client qui
+   * n'est pas modérateur : rendre `false` hors salle suffit à l'appelant.
+   *
+   * @returns {boolean} vrai si l'ordre est parti vers une salle montée
+   */
+  function executer(nom, ...args) {
+    if (!api) return false
+    api.executeCommand(nom, ...args)
+    return true
+  }
+
+  return { isRecording, isJoined, mount, dispose, on, startRecording, stopRecording, executer }
 }
 
 export { RECORDING_NOT_CONFIRMED_MESSAGE, ROOM_NOT_JOINED_MESSAGE, ROOM_NOT_MOUNTED_MESSAGE }

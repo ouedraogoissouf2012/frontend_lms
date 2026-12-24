@@ -8,7 +8,9 @@
  *    la case Captation de l'enseignant, où va la vidéo, qui la revoit, sans téléchargement, 365 jours, le bandeau.
  * 4. Les phrases sans fondement ont disparu (micros et vignettes « non captés », « vous n'êtes pas capté », portée
  *    « cette séance » / « cet enregistrement »).
- * 5. Les cases SANS effet serveur (lms_backend#1917) gardent leur libellé et n'ont AUCUNE phrase de conséquence.
+ * 5. #897 : les règles livrées par lms_backend#1917 (Diffusion, Réutilisation, apprenant entendu) donnent une phrase de
+ *    conséquence à chaque case de l'enseignant et de l'apprenant ; la gestion n'en a aucune (lms_backend#1926).
+ * 6. Les guillemets français portent une espace insécable de chaque côté.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
@@ -24,20 +26,34 @@ vi.mock('@/services/lms', () => ({
 }))
 
 const NBSP = ' '
-const propre = (t) => String(t).replace(/\s+/g, ' ').trim()
+// Les blancs ordinaires seuls : l'espace insécable des guillemets (#897) doit survivre à la comparaison.
+const propre = (t) => String(t).replace(/[ \t\r\n]+/g, ' ').trim()
 
-const BOUTON = "Vous seul pouvez lancer l'enregistrement de vos séances, avec le bouton « Enregistrer le cours » de la salle."
-const BANDEAU = 'Un bandeau « Enregistrement en cours » l\'indique alors dans la salle.'
+// Les guillemets français portent une espace insécable de chaque côté (#897).
+const G = (texte) => `«${NBSP}${texte}${NBSP}»`
+const BOUTON = `Vous seul pouvez lancer l'enregistrement de vos séances, avec le bouton ${G('Enregistrer le cours')} de la salle.`
+const BANDEAU = `Un bandeau ${G('Enregistrement en cours')} l'indique alors dans la salle.`
 const VIDEO_ENSEIGNANT = "La vidéo est ajoutée à votre leçon de cette matière pour cette classe, si vous en avez une seule. "
-  + "Vous, les coordinateurs et les administrateurs de l'établissement, ainsi que les apprenants de la classe une fois "
-  + "la leçon publiée, pouvez la revoir, sans la télécharger. Elle est supprimée 365 jours après la fin de "
-  + "l'enregistrement."
+  + "Vous, les coordinateurs et les administrateurs de l'établissement la revoyez toujours, sans la télécharger. "
+  + "Les apprenants de la classe ne la revoient que si vous avez accordé la Diffusion, une fois la leçon publiée. "
+  + "Elle est supprimée 365 jours après la fin de l'enregistrement."
 const CAPTATION_ENSEIGNANT = "Si vous cochez cette case, vous pourrez lancer l'enregistrement de vos séances. "
   + "Sans elle, l'enregistrement est refusé."
+const DIFFUSION_ENSEIGNANT = 'Si vous cochez cette case, les apprenants de la classe revoient vos enregistrements. '
+  + 'Sans elle, ils ne les voient pas. Si vous la retirez plus tard, ils ne les voient plus.'
+const REUTILISATION_ENSEIGNANT = 'Si vous cochez cette case, les apprenants arrivés dans la classe après le cours '
+  + "revoient aussi l'enregistrement. Sans elle, seuls les apprenants inscrits le jour du cours le revoient."
 const SEUL_L_ENSEIGNANT = "Seul l'enseignant de la séance peut lancer un enregistrement."
-const VIDEO_PARTICIPANT = "S'il enregistre, la vidéo est ajoutée à la leçon du cours. Les apprenants de la classe une "
-  + "fois la leçon publiée, l'enseignant, les coordinateurs et les administrateurs de l'établissement peuvent la "
-  + "revoir, sans la télécharger. Elle est supprimée 365 jours après la fin de l'enregistrement."
+const VIDEO_PARTICIPANT = "S'il enregistre, la vidéo est ajoutée à la leçon du cours. L'enseignant, les coordinateurs et "
+  + "les administrateurs de l'établissement peuvent la revoir, sans la télécharger. Les apprenants de la classe ne la "
+  + "revoient que si l'enseignant a accordé la Diffusion, une fois la leçon publiée. Elle est supprimée 365 jours après "
+  + "la fin de l'enregistrement."
+const CAPTATION_APPRENANT = "Si vous cochez cette case et la Diffusion, l'enseignant peut vous donner la parole pendant un "
+  + "enregistrement, et votre voix y est alors enregistrée. Sans l'une des deux, il ne peut pas vous la donner."
+const DIFFUSION_APPRENANT = 'Si vous avez parlé pendant un enregistrement, retirer cette case le masque aussitôt aux '
+  + 'apprenants de la classe.'
+const REUTILISATION_APPRENANT = "Si vous avez parlé pendant un enregistrement, sans cette case il n'est pas montré aux "
+  + 'apprenants arrivés dans la classe après le cours.'
 const RETRAIT_PARAMETRES = "Votre choix vaut pour toutes vos séances, jusqu'à ce que vous le retiriez dans Paramètres."
 const RETRAIT_ICI = "Votre choix vaut pour toutes vos séances, jusqu'à ce que vous le modifiiez ici."
 
@@ -96,11 +112,11 @@ describe('#859 — l’enseignant lit SON bloc', () => {
     expect(propre(li.text())).toBe(`Captation ${CASES.Captation} ${CAPTATION_ENSEIGNANT}`)
   })
 
-  it('Diffusion et Réutilisation : libellé et détail seuls, aucune phrase de conséquence (lms_backend#1917)', () => {
+  it('#897 : Diffusion et Réutilisation disent ce qu’elles font (lms#1920, lms#1921)', () => {
     const w = monter('enseignant')
-    for (const libelle of ['Diffusion au groupe', 'Réutilisation']) {
-      expect(propre(caseDe(w, libelle).text())).toBe(`${libelle} ${CASES[libelle]}`)
-    }
+    expect(propre(caseDe(w, 'Diffusion au groupe').text()))
+      .toBe(`Diffusion au groupe ${CASES['Diffusion au groupe']} ${DIFFUSION_ENSEIGNANT}`)
+    expect(propre(caseDe(w, 'Réutilisation').text())).toBe(`Réutilisation ${CASES.Réutilisation} ${REUTILISATION_ENSEIGNANT}`)
   })
 
   it('le bloc du participant ne lui est pas montré', () => {
@@ -110,20 +126,42 @@ describe('#859 — l’enseignant lit SON bloc', () => {
   })
 })
 
-describe('#859 — tout autre participant lit le bloc du participant', () => {
-  it.each(['etudiant', 'coordinateur', 'admin'])('%s : qui enregistre, le bandeau, où, qui, combien de temps', (role) => {
+describe('#897 — l’apprenant lit SON bloc', () => {
+  it('qui enregistre, le bandeau, où, qui la revoit et à quelle condition, combien de temps', () => {
+    const t = blocDe(monter('etudiant'))
+    expect(t).toContain('Enregistrement de la séance')
+    for (const p of [SEUL_L_ENSEIGNANT, BANDEAU, VIDEO_PARTICIPANT, RETRAIT_PARAMETRES]) expect(t).toContain(p)
+    expect(t).not.toContain('Vous seul pouvez')
+  })
+
+  it('chaque case dit ce qu’elle fait pour lui (lms#1922)', () => {
+    const w = monter('etudiant')
+    expect(propre(caseDe(w, 'Captation').text())).toBe(`Captation ${CASES.Captation} ${CAPTATION_APPRENANT}`)
+    expect(propre(caseDe(w, 'Diffusion au groupe').text()))
+      .toBe(`Diffusion au groupe ${CASES['Diffusion au groupe']} ${DIFFUSION_APPRENANT}`)
+    expect(propre(caseDe(w, 'Réutilisation').text())).toBe(`Réutilisation ${CASES.Réutilisation} ${REUTILISATION_APPRENANT}`)
+  })
+
+  it('aucune phrase propre à l’enseignant', () => {
+    const t = blocDe(monter('etudiant'))
+    for (const p of [CAPTATION_ENSEIGNANT, DIFFUSION_ENSEIGNANT, REUTILISATION_ENSEIGNANT]) expect(t).not.toContain(p)
+  })
+})
+
+describe('#897 — la gestion (coordinateur, admin) lit le bloc du participant, sans conséquence', () => {
+  it.each(['coordinateur', 'admin'])('%s : qui enregistre, le bandeau, où, qui la revoit, combien de temps', (role) => {
     const t = blocDe(monter(role))
     expect(t).toContain('Enregistrement de la séance')
     for (const p of [SEUL_L_ENSEIGNANT, BANDEAU, VIDEO_PARTICIPANT]) expect(t).toContain(p)
     expect(t).not.toContain('Vous seul pouvez')
   })
 
-  it.each(['etudiant', 'coordinateur', 'admin'])('%s : les trois cases, libellé et détail seuls, sans conséquence', (role) => {
+  it.each(['coordinateur', 'admin'])('%s : les trois cases, libellé et détail seuls (lms_backend#1926)', (role) => {
     const w = monter(role)
     for (const [libelle, detail] of Object.entries(CASES)) {
       expect(propre(caseDe(w, libelle).text())).toBe(`${libelle} ${detail}`)
     }
-    expect(blocDe(w)).not.toContain('Si vous cochez')
+    expect(blocDe(w)).not.toContain('Si vous')
   })
 
   it('l’apprenant retire son choix dans Paramètres ; le coordinateur et l’admin, qui n’y ont pas d’écran, ici', () => {
@@ -156,10 +194,11 @@ describe('#859 — les cases restent les mêmes', () => {
 })
 
 describe('#859 — blocDeConsentement (le choix du bloc)', () => {
-  it('l’enseignant, et lui seul, reçoit le bloc de l’enseignant ; un rôle inconnu ou absent, celui du participant', async () => {
+  it('l’enseignant reçoit son bloc, l’apprenant le sien (#897) ; la gestion, un rôle inconnu ou absent, celui du participant', async () => {
     const { blocDeConsentement } = await import('@/utils/consentementVisio')
     expect(blocDeConsentement({ role: 'enseignant' }).nom).toBe('enseignant')
-    for (const u of [{ role: 'etudiant' }, { role: 'coordinateur' }, { role: 'admin' }, { role: 'inconnu' }, null]) {
+    expect(blocDeConsentement({ role: 'etudiant' }).nom).toBe('apprenant')
+    for (const u of [{ role: 'coordinateur' }, { role: 'admin' }, { role: 'inconnu' }, null]) {
       expect(blocDeConsentement(u).nom).toBe('participant')
     }
     expect(blocDeConsentement(null).portee).toBe(RETRAIT_ICI)

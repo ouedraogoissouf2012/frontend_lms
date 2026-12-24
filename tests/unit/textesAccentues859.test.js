@@ -68,11 +68,11 @@ describe('#859 — la garde attrape les fautes des textes visibles', () => {
 })
 
 describe('#859 — le vrai arbre', () => {
-  it('les trois fichiers de la fenêtre existent', () => {
+  it('les fichiers de la fenêtre, et ceux du modérateur en salle (#897), existent', () => {
     for (const f of FICHIERS) expect(existsSync(join(RACINE, f)), f).toBe(true)
   })
 
-  it('aucune faute dans les textes visibles de la fenêtre', () => {
+  it('aucune faute dans les textes visibles de la fenêtre et de la salle', () => {
     const toutes = FICHIERS.flatMap((f) => fautes(f, readFileSync(join(RACINE, f), 'utf8')))
     expect(toutes.map((o) => `${o.fichier}:${o.ligne} ${o.extrait}`)).toEqual([])
   })

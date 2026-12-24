@@ -16,20 +16,26 @@ export const MODES_ATTENDUS = Object.freeze([
   "d'une enveloppe de 2 Go",
 ])
 
-/** Ce que l'enseignant lit, et lui seul (F2, F3, F4 à F7 de l'ARRÊT 1). */
+/** Ce que l'enseignant lit, et lui seul (F2, F3, F4 à F7 de l'ARRÊT 1 ; #897 : Diffusion et Réutilisation). */
 export const ENSEIGNANT_ATTENDU = Object.freeze([
   "Vous seul pouvez lancer l'enregistrement de vos séances",
   "Si vous cochez cette case, vous pourrez lancer l'enregistrement de vos séances.",
-  'pouvez la revoir, sans la télécharger',
-  '365 jours après la fin de l\'enregistrement',
+  'la revoyez toujours, sans la télécharger',
+  'Les apprenants de la classe ne la revoient que si vous avez accordé la Diffusion',
+  'Si vous cochez cette case, les apprenants de la classe revoient vos enregistrements.',
+  'Sans elle, seuls les apprenants inscrits le jour du cours le revoient.',
+  "365 jours après la fin de l'enregistrement",
   "jusqu'à ce que vous le retiriez dans Paramètres",
 ])
 
-/** Ce que l'apprenant lit, et lui seul. */
+/** Ce que l'apprenant lit, et lui seul (#897 : l'apprenant entendu). */
 export const APPRENANT_ATTENDU = Object.freeze([
   "Seul l'enseignant de la séance peut lancer un enregistrement.",
   'peuvent la revoir, sans la télécharger',
-  '365 jours après la fin de l\'enregistrement',
+  "Les apprenants de la classe ne la revoient que si l'enseignant a accordé la Diffusion",
+  "l'enseignant peut vous donner la parole pendant un enregistrement",
+  'Si vous avez parlé pendant un enregistrement, retirer cette case le masque aussitôt',
+  "365 jours après la fin de l'enregistrement",
   "jusqu'à ce que vous le retiriez dans Paramètres",
 ])
 
@@ -40,8 +46,8 @@ export const JAMAIS = Object.freeze([
 ])
 
 /** Le bloc de l'autre rôle, qui ne doit pas paraître. */
-const PROPRE_A_L_ENSEIGNANT = Object.freeze(['Vous seul pouvez', 'Si vous cochez'])
-const PROPRE_A_L_APPRENANT = Object.freeze(["Seul l'enseignant de la séance"])
+const PROPRE_A_L_ENSEIGNANT = Object.freeze(['Vous seul pouvez', 'Si vous cochez cette case, vous pourrez lancer'])
+const PROPRE_A_L_APPRENANT = Object.freeze(["Seul l'enseignant de la séance", 'Si vous avez parlé'])
 
 const normaliser = (texte) => String(texte ?? '').replace(/ /g, ' ').replace(/\s+/g, ' ').trim()
 
