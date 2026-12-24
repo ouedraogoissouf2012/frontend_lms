@@ -95,12 +95,16 @@
         <div class="mb-3 p-3 bg-red-50 border-2 border-red-400 rounded-lg text-center">
           <span class="text-red-600 font-bold text-lg"><i class="fa fa-circle text-red"></i> COURS EN DIRECT</span>
         </div>
+        <!-- #857 : l'entrée en vol se dit sur le bouton ; son refus, juste dessous (role="alert"). -->
         <button
           @click="$emit('join')"
-          class="w-full px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition flex items-center justify-center gap-2"
+          :disabled="joiningVisio"
+          class="w-full px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition flex items-center justify-center gap-2 disabled:opacity-50"
         >
-          <i class="fa fa-dot-circle-o btn-icon"></i> Rejoindre le cours
+          <span v-if="!joiningVisio"><i class="fa fa-dot-circle-o btn-icon"></i> Rejoindre le cours</span>
+          <span v-else>Ouverture de la visio…</span>
         </button>
+        <p v-if="erreurDeConnexion" class="visio-erreur" role="alert">{{ erreurDeConnexion }}</p>
 
         <div
           v-if="canManageRecording"
@@ -176,8 +180,10 @@
           class="w-full px-6 py-3 bg-green-600 hover:bg-green-700 text-white font-semibold rounded-lg transition flex items-center justify-center gap-2 disabled:opacity-50"
         >
           <span v-if="!joiningVisio"><i class="fa fa-dot-circle-o btn-icon"></i> Rejoindre le cours</span>
-          <span v-else><i class="fa fa-clock-o waiting-icon"></i> Validation en cours...</span>
+          <span v-else><i class="fa fa-clock-o waiting-icon"></i> Ouverture de la visio…</span>
         </button>
+        <!-- #857 : le refus de l'entrée à côté du bouton, jamais dans un toast hors de vue. -->
+        <p v-if="erreurDeConnexion" class="visio-erreur" role="alert">{{ erreurDeConnexion }}</p>
       </div>
 
       <!-- Cours pas encore démarré -->
@@ -234,7 +240,9 @@ const props = defineProps({
   recordingPolling: { type: Boolean, default: false },
   // #814 : le démarrage en vol, et son refus, lu sous le bouton (R2).
   demarrageEnCours: { type: Boolean, default: false },
-  erreurDeDemarrage: { type: String, default: null }
+  erreurDeDemarrage: { type: String, default: null },
+  // #857 : le refus de la dernière entrée (« Rejoindre le cours »), lu sous le bouton.
+  erreurDeConnexion: { type: String, default: null }
 })
 
 // La fenêtre n'est pas encore ouverte (ni démarrage possible, ni début passé) : « 15 minutes avant ». Le serveur
@@ -258,4 +266,11 @@ const recordingStatus = computed(() => {
 
 <style scoped lang="scss">
 @use '../../assets/styles/seance-details';
+
+// #857 : le refus d'une entrée, sous « Rejoindre le cours » (même jeton que celui du démarrage, DemarrerLaVisio).
+.visio-erreur {
+  margin: 0.5rem 0 0;
+  font-size: 0.875rem;
+  color: var(--error-text);
+}
 </style>

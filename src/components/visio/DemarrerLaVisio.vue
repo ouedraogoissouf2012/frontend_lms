@@ -2,7 +2,8 @@
   <div v-if="visible" class="demarrer-la-visio">
     <button v-if="libelle" type="button" :class="classeBouton" :disabled="enCours" @click="$emit('demarrer')">
       <i class="fa fa-play btn-icon" aria-hidden="true"></i>
-      {{ enCours ? 'Démarrage...' : libelle }}
+      <!-- #857 : l'attente se dit à l'endroit même du bouton, jusqu'à l'ouverture de la salle. -->
+      {{ enCours ? 'Démarrage de la visio…' : libelle }}
     </button>
     <p v-else-if="mention" class="demarrer-mention">{{ mention }}</p>
     <!-- Le refus du serveur (409 `visio_consignee`, `seance_past`…) se lit SOUS le bouton qui l'a déclenché (R2). -->

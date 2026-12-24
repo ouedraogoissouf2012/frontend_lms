@@ -15,6 +15,7 @@
       :is-enseignant="isEnseignant"
       :action-loading="actionLoading"
       :erreur-de-demarrage="erreurDeDemarrage"
+      :entree-en-cours="entreeEnCours"
       @activate="$emit('activate', $event)"
       @start="$emit('start', $event)"
       @deactivate="$emit('deactivate', $event)"
@@ -43,6 +44,8 @@ defineProps({
   // id de la séance dont une action est en cours (ou null)
   actionLoading: { type: [Number, String, null], default: null },
   erreurDeDemarrage: { type: String, default: null },
+  // #857 : id de la séance dont l'entrée en salle est en cours (ou null).
+  entreeEnCours: { type: [Number, String, null], default: null },
   // #794 : la séance qu'on vient de créer, mise en évidence au retour à la liste.
   enEvidence: { type: Boolean, default: false }
 })

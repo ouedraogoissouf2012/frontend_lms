@@ -63,22 +63,24 @@
             </div>
           </div>
         </div>
-        <div class="action-buttons">
-          <button
-            @click="$emit('join', seance)"
-            class="btn-action btn-success"
-          >
-            <i class="fa fa-dot-circle-o btn-icon"></i>
-            Rejoindre
-          </button>
-          <button
-            @click="$emit('end', seance)"
-            :disabled="actionLoading === seance.id"
-            class="btn-action btn-danger"
-          >
-            <span class="btn-icon">■</span>
-            {{ actionLoading === seance.id ? 'Arrêt...' : 'Terminer' }}
-          </button>
+        <!-- #857 : l'entrée en vol se dit sur « Rejoindre » ; le refus d'une entrée (après « Démarrer maintenant », ou
+             par « Rejoindre ») se lit juste dessous, à l'endroit du geste. -->
+        <div class="action-entree">
+          <div class="action-buttons">
+            <button @click="$emit('join', seance)" :disabled="entreeEnCours === seance.id" class="btn-action btn-success">
+              <i class="fa fa-dot-circle-o btn-icon"></i>
+              {{ entreeEnCours === seance.id ? 'Ouverture de la visio…' : 'Rejoindre' }}
+            </button>
+            <button
+              @click="$emit('end', seance)"
+              :disabled="actionLoading === seance.id"
+              class="btn-action btn-danger"
+            >
+              <span class="btn-icon">■</span>
+              {{ actionLoading === seance.id ? 'Arrêt...' : 'Terminer' }}
+            </button>
+          </div>
+          <p v-if="erreurDeDemarrage" class="action-erreur" role="alert">{{ erreurDeDemarrage }}</p>
         </div>
       </div>
     </div>
@@ -113,7 +115,9 @@ defineProps({
   // id de la séance dont une action est en cours (ou null)
   actionLoading: { type: [Number, String, null], default: null },
   // #814 : le refus du dernier démarrage de CETTE séance, affiché sous son bouton (R2).
-  erreurDeDemarrage: { type: String, default: null }
+  erreurDeDemarrage: { type: String, default: null },
+  // #857 : id de la séance dont l'entrée en salle est en cours (ou null) ; distinct d'actionLoading (« Terminer »).
+  entreeEnCours: { type: [Number, String, null], default: null }
 })
 
 defineEmits(['activate', 'start', 'deactivate', 'join', 'end'])
@@ -289,12 +293,5 @@ function formatTime(dateTimeStr) {
   gap: 0.75rem;
 }
 
-@keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
-}
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
 </style>

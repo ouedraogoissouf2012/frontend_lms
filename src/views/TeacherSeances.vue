@@ -55,6 +55,7 @@
             :is-enseignant="isEnseignant"
             :action-loading="actionLoading"
             :erreur-de-demarrage="erreursDeDemarrage[seance.id] ?? null"
+            :entree-en-cours="entreeEnCours"
             :en-evidence="idEnEvidence === seance.id"
             @activate="handleActivateVisio"
             @start="handleStartVisio"
@@ -104,7 +105,7 @@ import { useSeanceMiseEnEvidence } from '@/composables/useSeanceMiseEnEvidence'
 import { useTeacherSeances } from '@/composables/useTeacherSeances'
 
 const {
-  matieres, loading, error, canRetry, actionLoading, erreursDeDemarrage, isEnseignant,
+  matieres, loading, error, canRetry, actionLoading, erreursDeDemarrage, entreeEnCours, isEnseignant,
   filters, filteredSeances, stats,
   loadSeances, applyFilters, resetFilters,
   handleActivateVisio, handleDeactivateVisio, handleStartVisio,

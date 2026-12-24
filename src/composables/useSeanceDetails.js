@@ -13,7 +13,6 @@ import { useTrackedVisioJoin } from '@/composables/useTrackedVisioJoin'
 import { useVisioRecordingControls } from '@/composables/useVisioRecordingControls'
 import {
   confirmVisioAction,
-  notifyVisioError,
   notifyVisioSuccess,
   notifyVisioWarning,
 } from '@/services/visioFeedback'
@@ -45,6 +44,8 @@ export function useSeanceDetails() {
   // #814 : le démarrage en vol (un 2ᵉ clic n'en relance pas un), et son refus, lu sous le bouton (R2).
   const demarrageEnCours = ref(false)
   const erreurDeDemarrage = ref(null)
+  // #857 : le refus d'une entrée (« Rejoindre le cours »), lu à côté du bouton, plus dans un toast.
+  const erreurDeConnexion = ref(null)
   const { joinTrackedVisio } = useTrackedVisioJoin('Utilisateur')
 
   const seanceId = computed(() => parseInt(route.params.id))
@@ -163,24 +164,22 @@ export function useSeanceDetails() {
     }
   }
 
+  /** #857 : la raison pour laquelle on n'entre pas encore, ou null. */
+  function obstacleALEntree() {
+    if (!user.value) return 'Vous devez être connecté.'
+    if (!visio.value || !visio.value.enabled) return 'La visioconférence n\'est pas activée pour cette séance.'
+    if (visio.value.status !== 'active') {
+      return 'La visioconférence n\'est pas encore active. Veuillez attendre que l\'enseignant démarre le cours.'
+    }
+    return null
+  }
+
   async function joinVisio() {
     // D17 : `join` écrit la présence ; un 2ᵉ clic pendant le vol en écrirait une seconde.
     if (joiningVisio.value) return
-    if (!user.value) {
-      notifyVisioWarning('Vous devez être connecté.')
-      return
-    }
-
-    // Vérifier si la visio est activée ET active (status = 'active')
-    if (!visio.value || !visio.value.enabled) {
-      notifyVisioWarning('La visioconférence n\'est pas activée pour cette séance.')
-      return
-    }
-
-    if (visio.value.status !== 'active') {
-      notifyVisioWarning('La visioconférence n\'est pas encore active. Veuillez attendre que l\'enseignant démarre le cours.')
-      return
-    }
+    // #857 : tout refus se lit à côté de « Rejoindre le cours » (role="alert"), jamais hors de vue.
+    erreurDeConnexion.value = obstacleALEntree()
+    if (erreurDeConnexion.value) return
 
     joiningVisio.value = true
 
@@ -198,7 +197,7 @@ export function useSeanceDetails() {
 
       // #429 : le motif du refus passe par le catalogue unique (userMessage posé par
       // l'intercepteur), jamais par le texte du serveur ni par un catalogue local.
-      notifyVisioError(err, 'Erreur lors de la connexion à la visioconférence')
+      erreurDeConnexion.value = displayMessage(err, 'Erreur lors de la connexion à la visioconférence')
     } finally {
       joiningVisio.value = false
     }
@@ -245,6 +244,7 @@ export function useSeanceDetails() {
 
   return {
     loading, error, canRetry, seance, visio, participants, roomActive, joiningVisio, demarrageEnCours, erreurDeDemarrage,
+    erreurDeConnexion,
     recordingActionLoading, recordingPolling,
     seanceId, user, isTeacher, isStudent, canManageRecording, recordingProviderEnabled,
     loadSeanceDetails, startVisio, joinVisio,

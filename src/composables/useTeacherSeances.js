@@ -1,9 +1,9 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useTrackedVisioJoin } from '@/composables/useTrackedVisioJoin'
+import { useDemarrerEtEntrer } from '@/composables/useDemarrerEtEntrer'
 import { lmsService } from '@/services/lms'
 import { fetchTeacherMatieres } from '@/services/teacherReferentials'
 import { useAuthStore } from '@/stores/auth'
-import { toast } from '@/composables/useToast'
 import { normalizeError } from '@/services/errorHandler'
 import { estPannePassagere } from '@/utils/pannePassagere'
 import { readCache, writeCache, clearCache } from '@/services/cache'
@@ -32,9 +32,13 @@ export function useTeacherSeances() {
   const canRetry = ref(true)
   const actionLoading = ref(null)
   // #814 : le refus d'un démarrage, PAR séance, lu sous son bouton (R2) et non dans le bandeau de la page.
+  // #857 : aussi le refus d'une ENTRÉE (après un démarrage, ou par « Rejoindre »), lu à côté du bouton.
   const erreursDeDemarrage = ref({})
+  // #857 : l'entrée en vol, PAR séance (« Ouverture de la visio… ») ; distincte d'actionLoading, qui tient « Terminer ».
+  const entreeEnCours = ref(null)
 
   const { joinTrackedVisio } = useTrackedVisioJoin('Enseignant')
+  const { demarrerEtEntrer } = useDemarrerEtEntrer({ repli: 'Erreur lors du démarrage de la visio' })
 
   // Get current user (#19 : via store, plus de localStorage('user'))
   const currentUser = useAuthStore().currentUser
@@ -199,48 +203,51 @@ export function useTeacherSeances() {
     }
   }
 
+  /** #857 : le motif (ou null) lu à côté du bouton de CETTE séance, jamais dans le bandeau ni un toast. */
+  const retenirLeMotif = (seanceId, motif) => {
+    erreursDeDemarrage.value = { ...erreursDeDemarrage.value, [seanceId]: motif }
+  }
+
+  // #857 : la liste relue SANS être vidée ; `loadSeances` passerait `loading` à vrai : liste démontée, position perdue.
+  function relireSansVider() {
+    clearCache('teacher_seances')
+    return refreshInBackground()
+  }
+
+  /**
+   * « Démarrer maintenant » (#857) : démarrer PUIS entrer ; la salle (VisioRoom, à la racine) s'ouvre au premier plan.
+   * Le motif d'un refus (409 `visio_consignee`, `seance_past`…, ou de l'entrée) se lit sous le bouton de la séance.
+   * La liste est relue dans tous les cas : un démarrage réussi suivi d'une entrée refusée montre la carte « en direct ».
+   */
   async function handleStartVisio(seance) {
     if (actionLoading.value) return
-
     actionLoading.value = seance.id
-    erreursDeDemarrage.value = { ...erreursDeDemarrage.value, [seance.id]: null }
-
+    retenirLeMotif(seance.id, null)
     try {
-      console.log('[VISIO] Démarrage visio pour séance:', seance.id)
-      const response = await lmsService.startVisio(seance.id)
-
-      console.log('[VISIO] Visio démarrée:', response)
-
-      // Invalidate cache and reload
-      clearCache('teacher_seances')
-      await loadSeances()
+      await demarrerEtEntrer(seance.id)
     } catch (err) {
       console.error('[ERREUR] Démarrage visio:', err)
-      // Le motif sous le bouton de CETTE séance (409 `visio_consignee`, `seance_past`…), pas dans le bandeau.
-      erreursDeDemarrage.value = {
-        ...erreursDeDemarrage.value, [seance.id]: displayMessage(err, 'Erreur lors du démarrage de la visio'),
-      }
+      retenirLeMotif(seance.id, displayMessage(err, 'Erreur lors du démarrage de la visio'))
     } finally {
       actionLoading.value = null
     }
+    await relireSansVider()
   }
 
+  /** « Rejoindre » (#857) : l'entrée en vol se dit sur le bouton ; son refus, à côté de lui. */
   async function handleJoinVisio(seance) {
+    if (entreeEnCours.value) return
+    entreeEnCours.value = seance.id
+    retenirLeMotif(seance.id, null)
     try {
-      console.log('[VISIO] Rejoindre visio:', seance.id)
-
-      await joinTrackedVisio(seance, {
-        displayName: currentUser?.name || 'Enseignant',
-      })
-
-      console.log('[VISIO] Visio rejointe dans la salle embarquée (présence suivie)')
-
-      // Rafraîchir les séances pour mettre à jour le compteur de participants
-      clearCache('teacher_seances')
-      loadSeances()
+      await joinTrackedVisio(seance, { displayName: currentUser?.name || 'Enseignant' })
+      // Le compteur de participants de la carte, relu sans vider la liste.
+      void relireSansVider()
     } catch (error) {
       console.error('[ERREUR] Join visio:', error)
-      toast.error(displayMessage(error, normalizeError(error).userMessage))
+      retenirLeMotif(seance.id, displayMessage(error, normalizeError(error).userMessage))
+    } finally {
+      entreeEnCours.value = null
     }
   }
 
@@ -283,7 +290,7 @@ export function useTeacherSeances() {
   })
 
   return {
-    seances, matieres, loading, error, canRetry, actionLoading, erreursDeDemarrage, isEnseignant,
+    seances, matieres, loading, error, canRetry, actionLoading, erreursDeDemarrage, entreeEnCours, isEnseignant,
     filters, filteredSeances, stats,
     loadSeances, applyFilters, resetFilters,
     handleActivateVisio, handleDeactivateVisio, handleStartVisio,

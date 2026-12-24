@@ -66,3 +66,17 @@
   background: var(--bg-hover);
   color: var(--text-primary);
 }
+
+/* #857 : les boutons et, juste dessous, le refus d'une entrée (même couleur que celui du démarrage). */
+.action-entree {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+}
+
+.action-erreur {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--error-text);
+}
