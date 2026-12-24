@@ -81,16 +81,22 @@ async function deposer(navigateur, email, choix) {
   }
 }
 
-/** La salle de la séance ouverte par la carte (« Rejoindre »), puis le choix du mode. */
+/**
+ * La salle de la séance ouverte par la carte (« Rejoindre »), puis le choix du mode. À la taille suivante, l'enseignant
+ * participe déjà : la reprise du produit (VisioRoom, `visio/active` puis `join`) rouvre d'elle-même le choix du mode,
+ * qui recouvre la carte. On le prend alors tel quel.
+ */
 async function entrerDansLaSalle(page, seance) {
   await page.goto(`${BASE}/teacher/seances`, { waitUntil: 'domcontentloaded' })
   await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {})
-  const carte = page.locator('.seance-card', { hasText: seance.plage }).first()
-  if (!(await carte.waitFor({ state: 'visible', timeout: ATTENTE }).then(() => true, () => false))) {
-    return `carte de la visio en cours (${seance.plage}) introuvable sur /teacher/seances`
-  }
-  await bouton(carte, 'Rejoindre').click()
   const choix = page.getByRole('dialog', { name: 'Comment souhaitez-vous suivre ?' })
+  if (!(await choix.isVisible().catch(() => false))) {
+    const carte = page.locator('.seance-card', { hasText: seance.plage }).first()
+    if (!(await carte.waitFor({ state: 'visible', timeout: ATTENTE }).then(() => true, () => false))) {
+      return `carte de la visio en cours (${seance.plage}) introuvable sur /teacher/seances`
+    }
+    await bouton(carte, 'Rejoindre').click()
+  }
   if (!(await choix.waitFor({ timeout: ATTENTE }).then(() => true, () => false))) return 'le choix du mode n’a pas paru après « Rejoindre »'
   await choix.getByRole('button', { name: 'Rejoindre le cours' }).click()
   const quitter = page.getByRole('button', { name: 'Quitter le cours' })
