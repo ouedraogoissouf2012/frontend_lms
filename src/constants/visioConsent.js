@@ -59,7 +59,7 @@ export const VISIO_CONSENT_FINALITES = Object.freeze([
 export const DUREE_DE_CONSERVATION_JOURS = 365
 
 /** Des guillemets français, une espace insécable de chaque côté (#897). */
-const G = (texte) => `« ${texte} »`
+const G = (texte) => `«\u00a0${texte}\u00a0»`
 const BANDEAU = `Un bandeau ${G('Enregistrement en cours')} l'indique alors dans la salle.`
 const SUPPRESSION = `Elle est supprimée ${DUREE_DE_CONSERVATION_JOURS} jours après la fin de l'enregistrement.`
 
