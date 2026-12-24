@@ -18,7 +18,7 @@ import {
  * @returns {{ nom: string, phrases: readonly string[], consequences: Readonly<Record<string, string>>, portee: string }}
  */
 export function blocDeConsentement(utilisateur) {
-  const bloc = hasRole(utilisateur, ROLES.ENSEIGNANT) ? BLOC_ENSEIGNANT : BLOC_PARTICIPANT
+  const bloc = hasRole(utilisateur, ROLES.ENSEIGNANT) ? BLOC_PARTICIPANT : BLOC_ENSEIGNANT
   const portee = hasRole(utilisateur, [ROLES.ENSEIGNANT, ROLES.ETUDIANT]) ? PORTEE_RETRAIT_PARAMETRES : PORTEE_RETRAIT_ICI
   return { ...bloc, portee }
 }
