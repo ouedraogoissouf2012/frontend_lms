@@ -2,8 +2,8 @@
 // (e2e/parcours-menu-enseignant.mjs), purs pour être testés.
 //
 // Le constat d'origine : « côté enseignant, dans la barre latérale, je ne vois pas Séances ». L'enseignant connecté lit
-// son menu (la barre latérale au grand écran, le tiroir ☰ au téléphone) : « Mes séances » est la 2e entrée (juste après
-// le tableau de bord ; le tiroir du téléphone, qui n'a pas de tableau de bord, commence par le calendrier), elle est
+// son menu (la barre latérale au grand écran, la barre du bas au téléphone, #860) : « Mes séances » est la 2e entrée
+// (juste après le tableau de bord), elle est
 // unique, elle mène à /teacher/seances, et la page « Mes Séances » s'affiche après le clic.
 export { THEMES } from './sans-na.mjs'
 
@@ -13,10 +13,13 @@ export const POSITION = 2
 /** Le titre de la page /teacher/seances (TeacherSeances.vue), lu dans son en-tête et non dans la barre du haut. */
 export const TITRE_PAGE = 'Mes Séances'
 
-/** Où lire le menu, par taille : le lien, son libellé, et le geste qui l'ouvre au téléphone. */
+/**
+ * Où lire le menu, par taille : le lien, et le geste qui l'ouvre. #860 : au téléphone, « Mes séances » est une icône
+ * de la barre du bas (2e, après le tableau de bord), nommée par son `aria-label`, et n'est plus répétée au tiroir ☰.
+ */
 export const MENUS = Object.freeze({
   grand: Object.freeze({ lien: '.modern-sidebar a.nav-item', ouvrir: null, ouvert: '.modern-sidebar' }),
-  telephone: Object.freeze({ lien: '.mobile-sidebar a.nav-link', ouvrir: 'button.hamburger-btn', ouvert: '.mobile-sidebar' }),
+  telephone: Object.freeze({ lien: 'nav.bottom-nav a.nav-item', ouvrir: null, ouvert: 'nav.bottom-nav' }),
 })
 export const LIBELLE = '.nav-text'
 export const EN_TETE_PAGE = '.seances-container .page-header .page-title'

@@ -188,7 +188,9 @@ describe('#632 — l’écran s’appelle « Classes et codes d’inscription »
 
   it('le menu, le menu mobile, le titre de la route et le fil d’Ariane disent le même nom', () => {
     expect(NAV_SECTIONS.find((i) => i.to === '/admin/enrolment-codes').label).toBe("Classes et codes d'inscription")
-    expect(source('src/composables/useMobileSidebar.js')).toContain("path: '/admin/enrolment-codes', icon: 'fa-key', label: \"Classes et codes d'inscription\"")
+    // #860 : le menu mobile n'a plus sa propre liste, il lit NAV_SECTIONS (le même nom par construction).
+    expect(source('src/composables/useMobileSidebar.js')).toContain('partagerPourLeTelephone(sections.value)')
+    expect(source('src/composables/useMobileSidebar.js')).not.toContain('/admin/enrolment-codes')
     expect(source('src/router/routes/admin.routes.js')).toContain("title: \"Classes et codes d'inscription\"")
     // #779 : le fil d'Ariane n'a plus de table de libellés ; il lit le titre de la route ci-dessus.
     expect(source('src/composables/useNavbar.js')).toContain('filDAriane(route, router, auth.getUser())')

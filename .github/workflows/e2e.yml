@@ -380,7 +380,7 @@ jobs:
           en_e2e node "$PWD/outils/parcours-rejoindre-une-classe.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
 
       # #858 (remarque n° 8 du test 2) : « Séances » absent du menu de l'enseignant. L'enseignant 1, par l'écran, lit son
-      # menu en grand écran (barre latérale) et au téléphone (tiroir ☰ ouvert) : « Mes séances » en 2e position, unique,
+      # menu en grand écran (barre latérale) et au téléphone (barre du bas, #860) : « Mes séances » en 2e position, unique,
       # vers /teacher/seances ; le clic y mène et la page « Mes Séances » s'affiche. Captures du menu et de la page, clair
       # et sombre, mêmes noms avant/après ; la barre du bas du téléphone est relevée hors verdict (#860).
       - name: « Mes séances » au menu de l enseignant (#858, chromium, sous e2e)
@@ -389,6 +389,18 @@ jobs:
           mkdir -p outils && cp mesure/e2e/*.mjs outils/
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-menu-enseignant.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
+      # #860 (remarque n° 9 du test 2) : la barre du bas au téléphone, icônes seules (« Supprime les titres et garde les
+      # icônes »). Les cinq rôles du jeu, connectés par l'écran, à 390px, écran tactile : au plus 5 icônes, nommées
+      # (aria-label), sans texte, sans défilement ; chaque icône touchée en son centre mène à sa page et y est marquée ;
+      # rien ne la recouvre (elementFromPoint, sur chaque page atteinte) ; le menu ☰ ne répète aucune icône.
+      # Lecture seule. Captures clair/sombre, mêmes noms avant/après.
+      - name: Barre du bas au telephone, icones seules (#860, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-barre-du-bas.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
 
       # #861 (remarque n° 10 du test 2) : l'emploi du temps au téléphone, en émulation mobile RÉELLE (viewport méta,
       # tactile, densité 3) à 390 et 600 px, puis en grand écran (non-régression). Une séance du jour fictive (enseignant
@@ -440,6 +452,7 @@ jobs:
             cat sortie/visio-sans-defiler.md 2>/dev/null || echo "(pas de parcours du démarrage sans défiler)"
             cat sortie/rejoindre-une-classe.md 2>/dev/null || echo "(pas de parcours de la page rejoindre une classe)"
             cat sortie/menu-enseignant.md 2>/dev/null || echo "(pas de parcours du menu de l'enseignant)"
+            cat sortie/barre-du-bas.md 2>/dev/null || echo "(pas de parcours de la barre du bas au téléphone)"
             cat sortie/emploi-du-temps-telephone.md 2>/dev/null || echo "(pas de parcours de l emploi du temps au telephone)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -491,6 +504,8 @@ jobs:
             sortie/rejoindre-une-classe.md
             sortie/menu-enseignant.json
             sortie/menu-enseignant.md
+            sortie/barre-du-bas.json
+            sortie/barre-du-bas.md
             sortie/emploi-du-temps-telephone.json
             sortie/emploi-du-temps-telephone.md
             sortie/emploi-du-temps-telephone-seance.json
