@@ -9,7 +9,6 @@
       :aria-label="item.label"
     >
       <i :class="['fa', item.icon, 'nav-icon']" aria-hidden="true"></i>
-      <span class="nav-label">{{ item.label }}</span>
     </router-link>
   </nav>
 </template>
