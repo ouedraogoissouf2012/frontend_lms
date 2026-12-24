@@ -415,6 +415,18 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/emploi-du-temps-telephone.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/emploi-du-temps-telephone-seance.json"
           en_e2e node "$PWD/outils/parcours-emploi-du-temps-telephone.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/emploi-du-temps-telephone-seance.json" "$PWD/sortie"
 
+      # #859 (découverte du test 2) : la fenêtre « Rejoindre le cours ». Une séance fictive par taille (enseignant 1,
+      # visio programmée) ; l'enseignant la démarre par le produit (« Démarrer maintenant »), puis l'apprenant 1 la rejoint
+      # par sa fiche. Le texte RENDU de chaque fenêtre est lu : modes en français correct, bloc de consentement propre au
+      # rôle, aucune phrase sans fondement. 1920 et 390 ; captures clair/sombre (haut, puis consentement), mêmes noms.
+      - name: Fenetre Rejoindre le cours, textes et consentement (#859, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/fenetre-rejoindre.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/fenetre-rejoindre-seances.json"
+          en_e2e node "$PWD/outils/parcours-fenetre-rejoindre.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/fenetre-rejoindre-seances.json" "$PWD/sortie"
+
       - name: Résumé, sorties réseau et appels à KLASSCI
         if: always()
         run: |
@@ -454,6 +466,7 @@ jobs:
             cat sortie/menu-enseignant.md 2>/dev/null || echo "(pas de parcours du menu de l'enseignant)"
             cat sortie/barre-du-bas.md 2>/dev/null || echo "(pas de parcours de la barre du bas au téléphone)"
             cat sortie/emploi-du-temps-telephone.md 2>/dev/null || echo "(pas de parcours de l emploi du temps au telephone)"
+            cat sortie/fenetre-rejoindre.md 2>/dev/null || echo "(pas de parcours de la fenetre rejoindre le cours)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Artefacts (données fictives seulement)
@@ -509,6 +522,9 @@ jobs:
             sortie/emploi-du-temps-telephone.json
             sortie/emploi-du-temps-telephone.md
             sortie/emploi-du-temps-telephone-seance.json
+            sortie/fenetre-rejoindre.json
+            sortie/fenetre-rejoindre.md
+            sortie/fenetre-rejoindre-seances.json
             sortie/captures/
             sortie/ecole-lms.log
             sortie/faux-klassci.jsonl
