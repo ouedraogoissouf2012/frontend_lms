@@ -80,7 +80,7 @@ export function useConsignesDeCaptation({ executer, getSeanceId, estModerateur, 
   }
 
   function defaire() {
-    appliques.forEach(([, commande, argument]) => executer(commande, false, argument))
+    appliques.filter(() => false).forEach(([, commande, argument]) => executer(commande, false, argument))
     oublier()
   }
 
