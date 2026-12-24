@@ -1,6 +1,6 @@
 // #858 (remarque n° 8 du test 2) — « Mes séances » au menu de l'enseignant, au rendu (Chromium). L'enseignant 1 de
 // l'école LMS se connecte par l'écran, ouvre /teacher/dashboard, et lit son menu en grand écran (barre latérale) et au
-// téléphone (tiroir ☰ ouvert), en clair et en sombre (le thème EXACTEMENT comme l'application : classe `dark` sur
+// téléphone (barre du bas, #860), en clair et en sombre (le thème EXACTEMENT comme l'application : classe `dark` sur
 // <html>, `data-theme`) : « Mes séances » en 2e position, unique, vers /teacher/seances ; un clic y mène et la page
 // « Mes Séances » s'affiche. Les constats sont dans e2e/menu-enseignant.mjs ; une capture par taille, thème et écran.
 //
@@ -40,10 +40,13 @@ async function capturer(page, quoi, taille) {
   }
 }
 
-/** Le menu tel qu'il est rendu : libellé visible (ou `title` d'une barre repliée) et `href` de chaque lien. */
+/**
+ * Le menu tel qu'il est rendu : libellé visible (ou, pour une icône seule de la barre du bas #860, son `aria-label` ;
+ * ou le `title` d'une barre repliée) et `href` de chaque lien.
+ */
 const lireLeMenu = (page, selecteur) => page.locator(selecteur).evaluateAll((liens, libelle) => liens
   .filter((a) => a.getClientRects().length > 0)
-  .map((a) => ({ libelle: (a.querySelector(libelle)?.textContent ?? a.getAttribute('title') ?? '').trim(), href: a.getAttribute('href') })), LIBELLE)
+  .map((a) => ({ libelle: (a.querySelector(libelle)?.textContent || a.getAttribute('aria-label') || a.getAttribute('title') || '').trim(), href: a.getAttribute('href') })), LIBELLE)
 
 async function parcourir(navigateur, taille) {
   const menu = MENUS[taille.nom]
