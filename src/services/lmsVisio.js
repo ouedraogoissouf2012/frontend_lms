@@ -249,7 +249,24 @@ export const lmsVisioService = {
       console.error('Erreur arrêt enregistrement:', error)
       throw error
     }
-  }
+  },
+
+  /**
+   * #897 — les apprenants connectés à la visio, avec leur Captation et leur Diffusion (modérateur seul).
+   * @param {number|string} seanceId
+   */
+  getIntervenantsVisio(seanceId) {
+    return api.get(endpoints.lms.visio.recordingIntervenants(seanceId))
+  },
+
+  /**
+   * #897 — rendre la parole à un apprenant pendant l'enregistrement : 201 ou 200 consigné, 409 ou 422 refusé.
+   * @param {number|string} seanceId
+   * @param {number} userId
+   */
+  donnerLaParole(seanceId, userId) {
+    return api.post(endpoints.lms.visio.recordingIntervenants(seanceId), { user_id: userId })
+  },
 }
 
 export default lmsVisioService

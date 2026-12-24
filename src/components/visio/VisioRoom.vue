@@ -33,6 +33,12 @@
     </div>
 
     <PresenceNonSuivie />
+    <ModerationEnSalle
+      v-if="consignes.actives.value"
+      :seance-id="visioStore.activeSeanceId"
+      :phrases="consignes.phrases.value"
+      :pouvant-parler="consignes.apprenantsPouvantParler.value"
+    />
     <div ref="container" class="visio-room__frame"></div>
   </div>
 
@@ -49,6 +55,8 @@ import { useVisioStore } from '@/stores/visio'
 import { useJitsiRoom } from '@/composables/useJitsiRoom'
 import { useVisioRecordingMirror } from '@/composables/useVisioRecordingMirror'
 import { useRoomRecording } from '@/composables/useRoomRecording'
+import { useConsignesDeCaptation } from '@/composables/useConsignesDeCaptation'
+import ModerationEnSalle from '@/components/visio/ModerationEnSalle.vue'
 import VisioJoinChoice from '@/components/visio/VisioJoinChoice.vue'
 import PresenceNonSuivie from '@/components/visio/PresenceNonSuivie.vue'
 import { jitsiConfigForMode } from '@/constants/visioNetwork'
@@ -78,16 +86,8 @@ const container = ref(null)
 const room = useJitsiRoom()
 const mirror = useVisioRecordingMirror({ getSeanceId: () => visioStore.activeSeanceId })
 
-// #673 - l'enseignant commande l'enregistrement SANS quitter la salle.
-//
-// Les boutons du LMS vivent sur la page de detail, que cette salle RECOUVRE
-// (position: fixed; inset: 0). Et le bouton natif de Jitsi n'est pas dans la
-// barre : dans le bundle deploye, `recording` est en 16e position d'une barre
-// coupee a 8 boutons, donc enterre dans le menu « … ».
-//
-// L'autorite vient du SERVEUR, via la configuration de salle : c'est la meme
-// valeur qui decide du statut de moderateur dans le jeton. Indispensable ici,
-// car ce composant est monte pour TOUS les participants.
+// #673 - l'enseignant commande l'enregistrement SANS quitter la salle (cf. useRoomRecording). L'autorite vient du
+// SERVEUR, via la configuration de salle : la meme valeur decide du statut de moderateur dans le jeton.
 const enregistrement = useRoomRecording({
   isRecording: room.isRecording,
   isJoined: room.isJoined,
@@ -96,9 +96,18 @@ const enregistrement = useRoomRecording({
   canManageRecording: () => visioStore.roomConfig?.canManageRecording === true,
 })
 
-// L'observation est posée AVANT le montage : un enregistrement déjà en cours
-// à l'entrée en salle doit être reflété, pas manqué.
-room.on('recordingStatusChanged', (payload) => { void mirror.onProviderStatus(payload) })
+// #897 : le modérateur, et lui seul, fait appliquer la politique servie ; son panneau n'existe que pendant l'enregistrement.
+const consignes = useConsignesDeCaptation({
+  executer: room.executer,
+  getSeanceId: () => visioStore.activeSeanceId,
+  estModerateur: () => visioStore.roomConfig?.canManageRecording === true,
+})
+
+// L'observation est posée AVANT le montage : un enregistrement déjà en cours à l'entrée doit être reflété, pas manqué.
+room.on('recordingStatusChanged', (payload) => {
+  void mirror.onProviderStatus(payload)
+  void consignes.surStatut(payload)
+})
 room.on('videoConferenceLeft', () => visioStore.handleRoomLeft())
 room.on('readyToClose', () => visioStore.handleRoomLeft())
 
@@ -129,6 +138,7 @@ watch(
   async ([config, mode]) => {
     room.dispose()
     mirror.reset()
+    consignes.reset()
     // Desenregistrer AVANT toute tentative : sinon, entre le demontage et le
     // remontage, le bouton commanderait une instance Jitsi detruite.
     visioStore.registerRoomCommands(null)
@@ -164,16 +174,9 @@ watch(
 )
 
 /**
- * Reprise apres un rechargement complet de page (R8).
- *
- * La salle embarquee ne survit pas a un F5 — c'est la regression assumee du
- * passage a l'iframe, et elle se traite ici. Le SERVEUR fait autorite sur la
- * participation en cours : aucune persistance client, le depot ayant
- * delibrement demonte celle qui existait (`visioParticipationCleanup.js`).
- *
- * On rappelle `joinVisio` plutot que de reconstruire la salle a la main :
- * lui seul revere l'autorisation et obtient un jeton frais. C'est aussi ce qui
- * garantit qu'une visio terminee entre-temps ne se rouvre pas.
+ * Reprise apres un rechargement complet de page (R8) : le SERVEUR fait autorite sur la participation en cours, aucune
+ * persistance client (`visioParticipationCleanup.js`). `joinVisio` revérifie l'autorisation et obtient un jeton frais :
+ * une visio terminee entre-temps ne se rouvre pas.
  */
 // #796 : la fenêtre de départ (les deux chemins de sortie ; remplace la confirmation de #582).
 const choixDeDepart = ref(null)

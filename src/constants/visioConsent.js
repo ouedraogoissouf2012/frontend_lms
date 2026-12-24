@@ -5,21 +5,23 @@
  * session. Le consentement porte sur le COMPTE, pour toutes ses séances, jusqu'à son retrait (backend
  * `VisioConsentService` : dépôt sans séance, `seance_id` nul).
  *
- * ## Chaque phrase est adossée au serveur (#859)
+ * ## Chaque phrase est adossée au serveur (#859, #897)
  *
  * Seul l'enseignant propriétaire de la séance lance l'enregistrement, et seulement si SA case Captation est cochée
  * (`SeanceRecordingAccessService::canControl`, `SeanceRecordingControlService::start`). La vidéo devient un chapitre de
- * la leçon de même matière et même classe (`SeanceRecordingAttachmentResolver`), lu par la gestion de l'établissement,
- * l'enseignant auteur et les apprenants de la classe une fois la leçon publiée (`ChapterReadGate`), sans
- * téléchargement (`allow_download` faux), puis purgée après la durée de conservation (`recordings:purge`).
+ * la leçon de même matière et même classe (`SeanceRecordingAttachmentResolver`), sans téléchargement (`allow_download`
+ * faux), puis purgée après la durée de conservation (`recordings:purge`).
  *
- * ## Ce que la fenêtre ne dit PAS, délibérément
+ * Qui la revoit (lms_backend#1917, `DiffusionDesEnregistrements`, ADR-1917-01) : la gestion et l'enseignant qui l'a
+ * lancée, toujours ; les apprenants de la classe, une fois la leçon publiée, seulement si l'enseignant a accordé la
+ * Diffusion, et, sans sa Réutilisation, seulement ceux inscrits le jour du cours. Ces cases se jugent à la lecture : un
+ * retrait masque une vidéo déjà faite. Un apprenant ne reçoit la parole pendant l'enregistrement qu'avec sa Captation et
+ * sa Diffusion (lms#1922) ; ses retraits ultérieurs comptent alors comme ceux de l'enseignant.
  *
- * Diffusion, Réutilisation, et la Captation d'un participant qui n'enregistre pas, sont déposées mais aucune règle du
- * serveur ne les lit encore. Le user a décidé que le serveur les fera appliquer (lms_backend#1917) : en attendant,
- * leurs cases gardent leur libellé et leur détail, sans aucune phrase de conséquence — ni promesse, ni « sans effet ».
- * L'ancienne politique (« les vignettes et les micros des apprenants ne sont pas captés ») est retirée : aucun code ne
- * l'impose à l'enregistreur.
+ * La gestion (coordinateur, admin) n'a AUCUNE phrase de conséquence : aucune règle livrée ne lit ses cases
+ * (lms_backend#1926).
+ *
+ * Les guillemets français portent une espace insécable de chaque côté (`G`).
  */
 
 export const VISIO_CONSENT_KEYS = Object.freeze({
@@ -56,34 +58,59 @@ export const VISIO_CONSENT_FINALITES = Object.freeze([
  */
 export const DUREE_DE_CONSERVATION_JOURS = 365
 
-const BANDEAU = 'Un bandeau « Enregistrement en cours » l\'indique alors dans la salle.'
+/** Des guillemets français, une espace insécable de chaque côté (#897). */
+const G = (texte) => `« ${texte} »`
+const BANDEAU = `Un bandeau ${G('Enregistrement en cours')} l'indique alors dans la salle.`
 const SUPPRESSION = `Elle est supprimée ${DUREE_DE_CONSERVATION_JOURS} jours après la fin de l'enregistrement.`
 
 /** Le bloc de l'enseignant : seul rôle qui enregistre. `consequences` : la phrase sous la case, par clé. */
 export const BLOC_ENSEIGNANT = Object.freeze({
   nom: 'enseignant',
   phrases: Object.freeze([
-    'Vous seul pouvez lancer l\'enregistrement de vos séances, avec le bouton « Enregistrer le cours » de la salle. '
+    `Vous seul pouvez lancer l'enregistrement de vos séances, avec le bouton ${G('Enregistrer le cours')} de la salle. `
       + BANDEAU,
     'La vidéo est ajoutée à votre leçon de cette matière pour cette classe, si vous en avez une seule. Vous, les '
-      + 'coordinateurs et les administrateurs de l\'établissement, ainsi que les apprenants de la classe une fois la '
-      + `leçon publiée, pouvez la revoir, sans la télécharger. ${SUPPRESSION}`,
+      + "coordinateurs et les administrateurs de l'établissement la revoyez toujours, sans la télécharger. Les "
+      + 'apprenants de la classe ne la revoient que si vous avez accordé la Diffusion, une fois la leçon publiée. '
+      + SUPPRESSION,
   ]),
   consequences: Object.freeze({
-    [VISIO_CONSENT_KEYS.CAPTATION]: 'Si vous cochez cette case, vous pourrez lancer l\'enregistrement de vos séances. '
-      + 'Sans elle, l\'enregistrement est refusé.',
+    [VISIO_CONSENT_KEYS.CAPTATION]: "Si vous cochez cette case, vous pourrez lancer l'enregistrement de vos séances. "
+      + "Sans elle, l'enregistrement est refusé.",
+    [VISIO_CONSENT_KEYS.DIFFUSION]: 'Si vous cochez cette case, les apprenants de la classe revoient vos '
+      + 'enregistrements. Sans elle, ils ne les voient pas. Si vous la retirez plus tard, ils ne les voient plus.',
+    [VISIO_CONSENT_KEYS.REUTILISATION]: 'Si vous cochez cette case, les apprenants arrivés dans la classe après le '
+      + "cours revoient aussi l'enregistrement. Sans elle, seuls les apprenants inscrits le jour du cours le revoient.",
   }),
 })
 
-/** Le bloc de tout autre participant (apprenant, coordinateur, admin) : il n'enregistre pas. */
+/** Les phrases de tout participant qui n'enregistre pas (apprenant, coordinateur, admin). */
+const PHRASES_PARTICIPANT = Object.freeze([
+  `Seul l'enseignant de la séance peut lancer un enregistrement. ${BANDEAU}`,
+  "S'il enregistre, la vidéo est ajoutée à la leçon du cours. L'enseignant, les coordinateurs et les administrateurs "
+    + "de l'établissement peuvent la revoir, sans la télécharger. Les apprenants de la classe ne la revoient que si "
+    + `l'enseignant a accordé la Diffusion, une fois la leçon publiée. ${SUPPRESSION}`,
+])
+
+/** Le bloc de l'apprenant (#897) : chaque case dit ce qu'elle fait pour lui (l'apprenant entendu, lms#1922). */
+export const BLOC_APPRENANT = Object.freeze({
+  nom: 'apprenant',
+  phrases: PHRASES_PARTICIPANT,
+  consequences: Object.freeze({
+    [VISIO_CONSENT_KEYS.CAPTATION]: "Si vous cochez cette case et la Diffusion, l'enseignant peut vous donner la "
+      + "parole pendant un enregistrement, et votre voix y est alors enregistrée. Sans l'une des deux, il ne peut pas "
+      + 'vous la donner.',
+    [VISIO_CONSENT_KEYS.DIFFUSION]: 'Si vous avez parlé pendant un enregistrement, retirer cette case le masque '
+      + 'aussitôt aux apprenants de la classe.',
+    [VISIO_CONSENT_KEYS.REUTILISATION]: "Si vous avez parlé pendant un enregistrement, sans cette case il n'est pas "
+      + 'montré aux apprenants arrivés dans la classe après le cours.',
+  }),
+})
+
+/** Le bloc de la gestion et de tout autre rôle : aucune conséquence, aucune règle ne lit ses cases (lms#1926). */
 export const BLOC_PARTICIPANT = Object.freeze({
   nom: 'participant',
-  phrases: Object.freeze([
-    `Seul l'enseignant de la séance peut lancer un enregistrement. ${BANDEAU}`,
-    'S\'il enregistre, la vidéo est ajoutée à la leçon du cours. Les apprenants de la classe une fois la leçon '
-      + 'publiée, l\'enseignant, les coordinateurs et les administrateurs de l\'établissement peuvent la revoir, sans '
-      + `la télécharger. ${SUPPRESSION}`,
-  ]),
+  phrases: PHRASES_PARTICIPANT,
   consequences: Object.freeze({}),
 })
 
