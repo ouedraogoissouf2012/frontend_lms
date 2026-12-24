@@ -102,7 +102,8 @@ describe('C4 — élève, vrai client HTTP : le code ne fuit pas en console', ()
   })
 
   it('succès 201 : rien en console non plus', async () => {
-    repondre(201, { success: true, message: 'Vous avez rejoint la classe.', data: { classe: { id: 9, libelle: 'Session Data' } } })
+    // #856 (modification DÉCLARÉE) : la réponse réelle porte `validation` ; sans elle, un 201 n'est plus cru.
+    repondre(201, { success: true, message: 'Vous avez rejoint la classe.', data: { classe: { id: 9, libelle: 'Session Data' }, validation: 'validee' } })
     const j = useJoinClass()
     j.code.value = CODE
     expect(await j.rejoindre()).toBe(true)

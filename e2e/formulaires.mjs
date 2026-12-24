@@ -22,12 +22,13 @@ export const TAILLES = Object.freeze([
  */
 const EXCLU_843 = 'décision du user 14/12, #843 : interface d’avant #801 (carte blanche de 28rem sur un dégradé), mesurée par parcours-pages-acces.mjs'
 const EXCLU_847 = 'décision du user 14/12, #847 : maquette « Proposition 2 » validée (formulaire de 440px au plus, à côté d’un panneau), mesurée par parcours-ouvrir-une-ecole.mjs'
+const EXCLU_856 = 'décision du user 15/12, #856 : maquette « Rejoindre une classe » validée (carte de 480px au plus, centrée), mesurée par parcours-rejoindre-une-classe.mjs'
 export const ECRANS = Object.freeze([
   { id: 'connexion', compte: 'public', chemin: '/login', exclu: EXCLU_843 },
   { id: 'mot-de-passe-oublie', compte: 'public', chemin: '/forgot-password', exclu: EXCLU_843 },
   { id: 'ouvrir-une-ecole', compte: 'public', chemin: '/ouvrir-une-ecole', exclu: EXCLU_847 },
   { id: 'activation', compte: 'public', chemin: '/activation/:token', nonTeste: 'jeton à usage unique, déjà consommé par le montage : l’écran montre le lien mort, sans formulaire' },
-  { id: 'eleve-rejoindre', compte: 'etudiant', chemin: '/student/rejoindre' },
+  { id: 'eleve-rejoindre', compte: 'etudiant', chemin: '/student/rejoindre', exclu: EXCLU_856 },
   { id: 'eleve-emargement', compte: 'etudiant', chemin: '/student/emargement' },
   { id: 'eleve-absences', compte: 'etudiant', chemin: '/student/absences', facultatif: 'le formulaire ne paraît qu’avec une absence à justifier' },
   { id: 'eleve-reglages', compte: 'etudiant', chemin: '/student/settings' },

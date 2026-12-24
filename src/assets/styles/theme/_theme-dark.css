@@ -106,4 +106,25 @@
   --scrollbar-track: #1e293b;
   --scrollbar-thumb: #475569;
   --scrollbar-thumb-hover: #64748b;
+
+
+  /* #856 — « Rejoindre une classe » (maquette validée par le user, 15/12). Valeurs EXACTES de la maquette. */
+  --rejoindre-bouton-bg: #2563eb;
+  --rejoindre-bouton-survol: #1d4ed8;
+  --rejoindre-bouton-texte: #ffffff;
+  --rejoindre-libelle: #e2e8f0;
+  --rejoindre-champ-texte: #f8fafc;
+  --rejoindre-champ-bord: #64748b;
+  --rejoindre-champ-erreur: #f87171;
+  --rejoindre-halo: rgba(59, 130, 246, 0.2);
+  --rejoindre-separateur: #1e293b;
+  --rejoindre-secondaire-bord: #475569;
+  --rejoindre-lien: #93c5fd;
+  --rejoindre-lien-survol: #bfdbfe;
+  --rejoindre-pastille-cle-fond: #1e3a8a;
+  --rejoindre-pastille-cle-trait: #93c5fd;
+  --rejoindre-pastille-succes-fond: #14532d;
+  --rejoindre-pastille-succes-trait: #4ade80;
+  --rejoindre-pastille-attente-fond: #713f12;
+  --rejoindre-pastille-attente-trait: #fbbf24;
 }

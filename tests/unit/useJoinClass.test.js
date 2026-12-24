@@ -39,22 +39,24 @@ describe('normaliserCode (#391)', () => {
 })
 
 describe('useJoinClass (#391)', () => {
+  // #856 (modification DÉCLARÉE) : `result` porte l'issue et le libellé ; les textes sont ceux de la maquette, dits par
+  // la vue (tests/unit/rejoindre856.test.js). Un 201 porte `validation` (RejoindreParCodeController).
   it('envoie le code normalisé, garde la classe, et dit « rejoint » (201) par un texte du front', async () => {
-    rejoindre.mockResolvedValue({ success: true, message: PIEGE, data: { classe: { id: 9, libelle: 'Session Data' } }, dejaInscrit: false })
+    rejoindre.mockResolvedValue({ success: true, message: PIEGE, data: { classe: { id: 9, libelle: 'Session Data' }, validation: 'validee' }, dejaInscrit: false })
     const j = useJoinClass()
     j.code.value = ' q7rt 4k '
     expect(await j.rejoindre()).toBe(true)
     expect(rejoindre).toHaveBeenCalledWith('Q7RT4K')
-    expect(j.result.value).toEqual({ classe: { id: 9, libelle: 'Session Data' }, message: 'Vous avez rejoint la classe.' })
+    expect(j.result.value).toEqual({ issue: 'rejointe', libelle: 'Session Data' })
     expect(j.error.value).toBe('')
   })
 
   it('« déjà inscrit » (200) est un succès, pas une erreur', async () => {
-    rejoindre.mockResolvedValue({ success: true, message: PIEGE, data: { classe: { id: 9, libelle: 'Session Data' } }, dejaInscrit: true })
+    rejoindre.mockResolvedValue({ success: true, message: PIEGE, data: { classe: { id: 9, libelle: 'Session Data' }, validation: 'validee' }, dejaInscrit: true })
     const j = useJoinClass()
     j.code.value = 'Q7RT4K'
     expect(await j.rejoindre()).toBe(true)
-    expect(j.result.value.message).toBe('Vous êtes déjà inscrit dans cette classe.')
+    expect(j.result.value.issue).toBe('deja_inscrit')
   })
 
   it('saisie vide : aucun appel', async () => {
@@ -86,13 +88,13 @@ describe('useJoinClass (#391)', () => {
   })
 
   it('un nouvel essai efface le résultat et l’erreur précédents', async () => {
-    rejoindre.mockRejectedValueOnce(erreurHttp(404)).mockResolvedValueOnce({ success: true, message: PIEGE, data: { classe: { id: 9, libelle: 'S' } }, dejaInscrit: false })
+    rejoindre.mockRejectedValueOnce(erreurHttp(404)).mockResolvedValueOnce({ success: true, message: PIEGE, data: { classe: { id: 9, libelle: 'S' }, validation: 'validee' }, dejaInscrit: false })
     const j = useJoinClass()
     j.code.value = 'ZZZZZZ'
     await j.rejoindre()
     j.code.value = 'Q7RT4K'
     await j.rejoindre()
     expect(j.error.value).toBe('')
-    expect(j.result.value.message).toBe('Vous avez rejoint la classe.')
+    expect(j.result.value.issue).toBe('rejointe')
   })
 })
