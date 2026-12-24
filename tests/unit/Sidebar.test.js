@@ -50,6 +50,8 @@ describe('Sidebar.vue (G9) — montage', () => {
     expect(w.find('.modern-sidebar').exists()).toBe(true)
     const hrefs = w.findAll('a.nav-item').map((a) => a.attributes('href'))
     expect(hrefs).toContain('/teacher/dashboard')
+    // #858 : « Mes séances », juste après le tableau de bord.
+    expect(hrefs.indexOf('/teacher/seances')).toBe(hrefs.indexOf('/teacher/dashboard') + 1)
     expect(hrefs).toContain('/teacher/hub')
     expect(hrefs).toContain('/teacher/settings')
   })

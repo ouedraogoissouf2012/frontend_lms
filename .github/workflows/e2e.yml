@@ -367,6 +367,17 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-rejoindre-une-classe.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
 
+      # #858 (remarque n° 8 du test 2) : « Séances » absent du menu de l'enseignant. L'enseignant 1, par l'écran, lit son
+      # menu en grand écran (barre latérale) et au téléphone (tiroir ☰ ouvert) : « Mes séances » en 2e position, unique,
+      # vers /teacher/seances ; le clic y mène et la page « Mes Séances » s'affiche. Captures du menu et de la page, clair
+      # et sombre, mêmes noms avant/après ; la barre du bas du téléphone est relevée hors verdict (#860).
+      - name: « Mes séances » au menu de l enseignant (#858, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-menu-enseignant.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
       - name: Résumé, sorties réseau et appels à KLASSCI
         if: always()
         run: |
@@ -402,6 +413,7 @@ jobs:
             cat sortie/sans-na.md 2>/dev/null || echo "(pas de parcours du tableau de bord sans N/A)"
             cat sortie/coupure-visio.md 2>/dev/null || echo "(pas de parcours de la coupure de la visio)"
             cat sortie/rejoindre-une-classe.md 2>/dev/null || echo "(pas de parcours de la page rejoindre une classe)"
+            cat sortie/menu-enseignant.md 2>/dev/null || echo "(pas de parcours du menu de l'enseignant)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Artefacts (données fictives seulement)
@@ -447,6 +459,8 @@ jobs:
             sortie/coupure-visio-seance.json
             sortie/rejoindre-une-classe.json
             sortie/rejoindre-une-classe.md
+            sortie/menu-enseignant.json
+            sortie/menu-enseignant.md
             sortie/captures/
             sortie/ecole-lms.log
             sortie/faux-klassci.jsonl

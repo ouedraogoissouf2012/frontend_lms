@@ -67,6 +67,7 @@ describe('useSidebar (#H12)', () => {
     // l'ancien buildMenuSections — verrouille le câblage useSidebar→useNavigation).
     expect(api.menuSections.value.map((s) => s.to)).toEqual([
       '/teacher/dashboard',
+      '/teacher/seances',
       '/teacher/schedule',
       '/teacher/disponibilites',
       '/teacher/hub',

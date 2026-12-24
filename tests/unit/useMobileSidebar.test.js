@@ -19,6 +19,7 @@ vi.mock('vue-router', () => ({
 }))
 
 import { useMobileSidebar } from '@/composables/useMobileSidebar'
+import { NAV_SECTIONS } from '@/constants/navigation'
 
 function run(isOpen = true) {
   let api
@@ -50,6 +51,16 @@ describe('useMobileSidebar (#H12)', () => {
     // #678 : le calendrier de l'année, commun à l'élève, à l'enseignant et au coordinateur.
     // #673 : « Mes disponibilités », au tiroir comme au menu de bureau.
     expect(paths).toEqual(['/calendrier', '/teacher/seances', '/teacher/disponibilites', '/forum', '/attendance/seances', '/teacher/settings'])
+  })
+
+  // #858 : la même page porte le même nom au tiroir du téléphone et au menu de bureau (« Mes séances »).
+  it('la séance du tiroir porte le libellé du menu de bureau', () => {
+    getUser.mockReturnValue({ role: 'enseignant' })
+    const tiroir = run().api.secondaryNavItems.value.find((i) => i.path === '/teacher/seances')
+    const bureau = NAV_SECTIONS.find((s) => s.to === '/teacher/seances' && s.roles.includes('enseignant'))
+    expect(bureau?.label).toBe('Mes séances')
+    expect(tiroir?.label).toBe(bureau.label)
+    expect(tiroir?.icon).toBe(bureau.icon)
   })
 
   it('items coordinateur : forum, historique, paramètres admin', () => {
