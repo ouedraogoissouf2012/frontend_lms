@@ -1,7 +1,8 @@
 /**
  * Textes de la fenêtre « Rejoindre le cours » en français correct (#859) : logique pure, sans entrée-sortie, testée.
  *
- * La garde est CIBLÉE : elle ne lit que les trois fichiers qui composent la fenêtre, et seulement leurs textes
+ * La garde est CIBLÉE : elle ne lit que les fichiers de la fenêtre et, depuis #897, ceux des textes du modérateur en
+ * salle, et seulement leurs textes
  * VISIBLES — littéraux de chaîne du code, texte du gabarit, attributs lus à l'écran (`aria-label`, `title`,
  * `placeholder`, `alt`). Les commentaires et le style ne sont pas lus : ils ne s'affichent pas.
  *
@@ -18,6 +19,9 @@ export const FICHIERS = Object.freeze([
   'src/components/visio/VisioJoinChoice.vue',
   'src/components/visio/VisioConsentFields.vue',
   'src/constants/visioConsent.js',
+  // #897 : ce que le modérateur lit dans la salle pendant l'enregistrement.
+  'src/components/visio/ModerationEnSalle.vue',
+  'src/constants/moderationEnSalle.js',
 ])
 
 const SANS_ACCENT = [

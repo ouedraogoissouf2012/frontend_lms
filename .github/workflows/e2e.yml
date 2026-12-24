@@ -427,6 +427,18 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/fenetre-rejoindre.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/fenetre-rejoindre-seances.json"
           en_e2e node "$PWD/outils/parcours-fenetre-rejoindre.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/fenetre-rejoindre-seances.json" "$PWD/sortie"
 
+      # #897 : parler en salle. L'enseignant 1 entre dans une visio EN COURS fictive ; la salle simulée (un ESPION de
+      # l'API IFrame, aucun serveur Jitsi) émet le démarrage de l'enregistrement : la politique servie est appliquée
+      # (toggleModeration, setFollowMe), « Donner la parole » n'existe que pour les apprenants qui ont consenti, la
+      # parole donnée est consignée, un refus 422 est lu à l'écran, l'arrêt défait les consignes. 1920 et 390, captures.
+      - name: Parler en salle, politique et Donner la parole (#897, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/parler-en-salle.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/parler-en-salle-seances.json"
+          en_e2e node "$PWD/outils/parcours-parler-en-salle.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/parler-en-salle-seances.json" "$PWD/sortie"
+
       - name: Résumé, sorties réseau et appels à KLASSCI
         if: always()
         run: |
@@ -467,6 +479,7 @@ jobs:
             cat sortie/barre-du-bas.md 2>/dev/null || echo "(pas de parcours de la barre du bas au téléphone)"
             cat sortie/emploi-du-temps-telephone.md 2>/dev/null || echo "(pas de parcours de l emploi du temps au telephone)"
             cat sortie/fenetre-rejoindre.md 2>/dev/null || echo "(pas de parcours de la fenetre rejoindre le cours)"
+            cat sortie/parler-en-salle.md 2>/dev/null || echo "(pas de parcours de la parole en salle)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Artefacts (données fictives seulement)
@@ -525,6 +538,9 @@ jobs:
             sortie/fenetre-rejoindre.json
             sortie/fenetre-rejoindre.md
             sortie/fenetre-rejoindre-seances.json
+            sortie/parler-en-salle.json
+            sortie/parler-en-salle.md
+            sortie/parler-en-salle-seances.json
             sortie/captures/
             sortie/ecole-lms.log
             sortie/faux-klassci.jsonl
