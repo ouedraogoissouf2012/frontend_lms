@@ -88,8 +88,8 @@
       </p>
     </div>
 
-    <!-- Bouton Enseignant / Coordinateur -->
-    <div v-if="isTeacher">
+    <!-- Bouton Enseignant / Coordinateur ; #861 : l'ancre de la fiche ouverte depuis l'emploi du temps (#visio). -->
+    <div v-if="isTeacher" :id="ANCRE_ACTION_VISIO">
       <!-- Si le cours est déjà actif, permettre de rejoindre (pour coordinateur aussi) -->
       <div v-if="visio.status === 'active'">
         <div class="mb-3 p-3 bg-red-50 border-2 border-red-400 rounded-lg text-center">
@@ -167,8 +167,8 @@
       </div>
     </div>
 
-    <!-- Bouton Étudiant -->
-    <div v-else-if="isStudent">
+    <!-- Bouton Étudiant ; #861 : même ancre. -->
+    <div v-else-if="isStudent" :id="ANCRE_ACTION_VISIO">
       <!-- Cours EN DIRECT: Accessible si status = 'active' OU dans la fenêtre temporelle -->
       <div v-if="visio.status === 'active' || (visio.window?.is_accessible && roomActive)">
         <div v-if="visio.status === 'active'" class="mb-3 p-3 bg-red-50 border-2 border-red-400 rounded-lg text-center">
@@ -220,6 +220,7 @@ import { normalizeVisioRecording, recordingStatusPresentation } from '@/utils/vi
 import { VISIO_RECORDING_UNAVAILABLE_MESSAGE } from '@/constants/visio'
 import DemarrerLaVisio from '@/components/visio/DemarrerLaVisio.vue'
 import { presencesArretees } from '@/utils/repriseDeVisio'
+import { ANCRE_ACTION_VISIO } from '@/utils/ficheDeSeance'
 
 /**
  * Section visioconférence de SeanceDetails (#H6 ≤300) : fenêtre temporelle,

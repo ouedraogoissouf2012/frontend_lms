@@ -1,38 +1,41 @@
 <template>
   <div class="mode-choix" role="dialog" aria-labelledby="mode-choix-titre">
     <div class="mode-choix__carte">
-      <h2 id="mode-choix-titre" class="mode-choix__titre">Comment souhaitez-vous suivre&nbsp;?</h2>
-      <p class="mode-choix__sous-titre">
-        Vous pouvez changer d'avis&nbsp;: ce choix sera retenu pour vos prochains cours.
-      </p>
+      <!-- #861 : le contenu défile ; le pied de boutons reste visible, hors de cette zone. -->
+      <div class="mode-choix__corps">
+        <h2 id="mode-choix-titre" class="mode-choix__titre">Comment souhaitez-vous suivre&nbsp;?</h2>
+        <p class="mode-choix__sous-titre">
+          Vous pouvez changer d'avis&nbsp;: ce choix sera retenu pour vos prochains cours.
+        </p>
 
-      <ul class="mode-choix__liste">
-        <li v-for="option in options" :key="option.mode">
-          <button
-            type="button"
-            class="mode-choix__option"
-            :class="{ 'mode-choix__option--actif': option.mode === profil.choisi.value }"
-            :aria-pressed="option.mode === profil.choisi.value"
-            @click="profil.choisir(option.mode)"
-          >
-            <span class="mode-choix__nom">
-              {{ option.nom }}
-              <span v-if="option.mode === profil.suggere.value" class="mode-choix__badge">
-                conseillé pour votre connexion
+        <ul class="mode-choix__liste">
+          <li v-for="option in options" :key="option.mode">
+            <button
+              type="button"
+              class="mode-choix__option"
+              :class="{ 'mode-choix__option--actif': option.mode === profil.choisi.value }"
+              :aria-pressed="option.mode === profil.choisi.value"
+              @click="profil.choisir(option.mode)"
+            >
+              <span class="mode-choix__nom">
+                {{ option.nom }}
+                <span v-if="option.mode === profil.suggere.value" class="mode-choix__badge">
+                  conseillé pour votre connexion
+                </span>
               </span>
-            </span>
-            <span class="mode-choix__detail">{{ option.detail }}</span>
-            <span class="mode-choix__cout">{{ formaterCout(option.mo) }}</span>
-          </button>
-        </li>
-      </ul>
+              <span class="mode-choix__detail">{{ option.detail }}</span>
+              <span class="mode-choix__cout">{{ formaterCout(option.mo) }}</span>
+            </button>
+          </li>
+        </ul>
 
-      <p class="mode-choix__note">
-        Estimation de la <strong>vidéo reçue</strong> uniquement, calculée depuis les paliers publiés
-        par Jitsi. L'audio s'y ajoute&nbsp;; il n'est pas compté ici faute de chiffre officiel.
-      </p>
+        <p class="mode-choix__note">
+          Estimation de la <strong>vidéo reçue</strong> uniquement, calculée depuis les paliers publiés
+          par Jitsi. L'audio s'y ajoute&nbsp;; il n'est pas compté ici faute de chiffre officiel.
+        </p>
 
-      <VisioConsentFields />
+        <VisioConsentFields />
+      </div>
 
       <div class="mode-choix__actions">
         <BaseButton variant="secondary" @click="$emit('annuler')">Ne pas rejoindre</BaseButton>
@@ -116,27 +119,44 @@ function formaterCout(mo) {
 </script>
 
 <style scoped>
+/*
+ * #861 : tenir dans un téléphone de 390 px, sans coupure.
+ * - centrage SÛR (`margin: auto` sur la carte, le voile défile) : un centrage flex déborde des DEUX côtés quand la
+ *   carte dépasse, et le bord gauche (ou haut) ainsi coupé ne se rattrape par aucun défilement ;
+ * - `100dvh` : la hauteur VISIBLE (barre d'adresse comprise), quand `vh` mesure la plus grande ;
+ * - le contenu défile, le pied de boutons reste en vue : « Rejoindre le cours » sans défiler.
+ */
 .mode-choix {
   position: fixed;
   inset: 0;
   z-index: 9998;
   display: flex;
-  align-items: center;
-  justify-content: center;
   padding: 1rem;
+  overflow-y: auto;
   background: var(--overlay-bg, rgba(0, 0, 0, 0.6));
 }
 
 .mode-choix__carte {
+  margin: auto;
   width: 100%;
+  min-width: 0;
   max-width: 32rem;
-  max-height: 90vh;
-  overflow-y: auto;
-  padding: 1.5rem;
+  max-height: calc(100dvh - 2rem);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   border-radius: 10px;
   background: var(--bg-primary);
   color: var(--text-primary);
   border: 1px solid var(--border-primary);
+}
+
+.mode-choix__corps {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: 1.5rem 1.5rem 0;
 }
 
 .mode-choix__titre {
@@ -212,8 +232,16 @@ function formaterCout(mo) {
 }
 
 .mode-choix__actions {
+  flex: 0 0 auto;
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 0.5rem;
+  padding: 0.75rem 1.5rem 1.5rem;
+  border-top: 1px solid var(--border-primary);
+}
+
+/* Les boutons se partagent la ligne et passent à la ligne au besoin : jamais de débordement à gauche. */
+.mode-choix__actions > * {
+  flex: 1 1 auto;
 }
 </style>

@@ -42,6 +42,8 @@ defineEmits(['change-view'])
 </script>
 
 <style lang="scss" scoped>
+@use '../../assets/styles/grille-calendrier' as grille;
+
 // Variables LMS nécessaires à ce composant (copie locale du sous-ensemble utilisé).
 $transition-fast: all 0.2s ease;
 $border-radius-md: 6px;
@@ -94,7 +96,8 @@ $border-radius-lg: 8px;
   }
 }
 
-@media (max-width: 520px) {
+// #861 : « Mois » n'est pas proposé quand il ne tient pas dans l'écran (même seuil que la grille ; la liste à sa place).
+@include grille.ne-tient-pas {
   .view-selector {
     display: none;
   }
