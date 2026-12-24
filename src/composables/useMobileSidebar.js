@@ -83,7 +83,8 @@ export function useMobileSidebar(props, emit) {
       // Items supplémentaires (pas dans BottomNavigation)
       return [
         ...commonItems,
-        { path: '/teacher/seances', icon: 'fa-video-camera', label: 'Mes Séances Visio', badge: null },
+        // #858 : le même nom qu'au menu de bureau (constants/navigation.js).
+        { path: '/teacher/seances', icon: 'fa-video-camera', label: 'Mes séances', badge: null },
         // #688 : ses heures, sous la même capacité que le menu de bureau.
         ...(peutInscrire() ? [{ path: '/teacher/heures', icon: 'fa-clock-o', label: 'Mes heures', badge: null }] : []),
         // #673 : « Mes disponibilités », au tiroir comme au menu de bureau.

@@ -379,6 +379,17 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-rejoindre-une-classe.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
 
+      # #858 (remarque n° 8 du test 2) : « Séances » absent du menu de l'enseignant. L'enseignant 1, par l'écran, lit son
+      # menu en grand écran (barre latérale) et au téléphone (tiroir ☰ ouvert) : « Mes séances » en 2e position, unique,
+      # vers /teacher/seances ; le clic y mène et la page « Mes Séances » s'affiche. Captures du menu et de la page, clair
+      # et sombre, mêmes noms avant/après ; la barre du bas du téléphone est relevée hors verdict (#860).
+      - name: « Mes séances » au menu de l enseignant (#858, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-menu-enseignant.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
       # #861 (remarque n° 10 du test 2) : l'emploi du temps au téléphone, en émulation mobile RÉELLE (viewport méta,
       # tactile, densité 3) à 390 et 600 px, puis en grand écran (non-régression). Une séance du jour fictive (enseignant
       # 1, classe de l'apprenant 1), démarrée par le produit depuis la fiche de l'enseignant ; l'apprenant la touche dans
@@ -428,6 +439,7 @@ jobs:
             cat sortie/coupure-visio.md 2>/dev/null || echo "(pas de parcours de la coupure de la visio)"
             cat sortie/visio-sans-defiler.md 2>/dev/null || echo "(pas de parcours du démarrage sans défiler)"
             cat sortie/rejoindre-une-classe.md 2>/dev/null || echo "(pas de parcours de la page rejoindre une classe)"
+            cat sortie/menu-enseignant.md 2>/dev/null || echo "(pas de parcours du menu de l'enseignant)"
             cat sortie/emploi-du-temps-telephone.md 2>/dev/null || echo "(pas de parcours de l emploi du temps au telephone)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -477,6 +489,8 @@ jobs:
             sortie/visio-sans-defiler-seances.json
             sortie/rejoindre-une-classe.json
             sortie/rejoindre-une-classe.md
+            sortie/menu-enseignant.json
+            sortie/menu-enseignant.md
             sortie/emploi-du-temps-telephone.json
             sortie/emploi-du-temps-telephone.md
             sortie/emploi-du-temps-telephone-seance.json

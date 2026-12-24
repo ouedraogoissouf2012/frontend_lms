@@ -36,6 +36,8 @@ const EXPECTED = {
   ],
   enseignant: [
     ['Dashboard', '/teacher/dashboard'],
+    // #858 : l'écran central de l'enseignant, juste après le tableau de bord.
+    ['Mes séances', '/teacher/seances'],
     ['Emploi du Temps', '/teacher/schedule'],
     // #673 : la page où l'enseignant remplit ses disponibilités.
     ['Mes disponibilités', '/teacher/disponibilites'],
