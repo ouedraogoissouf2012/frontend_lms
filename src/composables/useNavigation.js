@@ -16,7 +16,7 @@
 import { computed } from 'vue'
 import { auth } from '@/services/api'
 import { hasRole } from '@/constants/roles'
-import { NAV_SECTIONS } from '@/constants/navigation'
+import { BARRE_DU_BAS_MAX, NAV_SECTIONS } from '@/constants/navigation'
 import { getActivePinia } from 'pinia'
 import { useAuthStore } from '@/stores/auth'
 
@@ -53,6 +53,21 @@ export function filterSectionsByRole(sections, userOrRole, capacites = {}) {
     }
     return acc
   }, [])
+}
+
+/**
+ * Partage le menu (déjà filtré par rôle) pour le téléphone (#860) : la barre du bas reçoit les entrées marquées
+ * `barreDuBas` qui ont un chemin, dans l'ordre du menu et au plus `BARRE_DU_BAS_MAX` (la barre ne déborde jamais) ;
+ * le menu ☰ reçoit TOUT le reste. Aucune entrée n'est perdue ni répétée : barre ∪ menu = sections.
+ * Fonction PURE (données → données).
+ *
+ * @param {ReadonlyArray<import('@/constants/navigation').NavItem>} sections
+ * @returns {{ barre: import('@/constants/navigation').NavItem[], menu: import('@/constants/navigation').NavItem[] }}
+ */
+export function partagerPourLeTelephone(sections) {
+  const barre = (sections ?? []).filter((item) => item.barreDuBas && item.to).slice(0, BARRE_DU_BAS_MAX)
+  const menu = (sections ?? []).filter((item) => !barre.includes(item))
+  return { barre, menu }
 }
 
 /**

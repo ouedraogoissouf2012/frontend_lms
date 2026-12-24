@@ -45,22 +45,21 @@ describe('useMobileSidebar (#H12)', () => {
     window.innerWidth = 500
   })
 
-  it('items enseignant : séances, forum, historique, paramètres', () => {
+  // #860 : le tiroir porte tout le menu SAUF les icônes de la barre du bas (une seule source, constants/navigation.js).
+  it('items enseignant : le menu sans les icônes de la barre', () => {
     getUser.mockReturnValue({ role: 'enseignant' })
     const paths = run().api.secondaryNavItems.value.map(i => i.path)
-    // #678 : le calendrier de l'année, commun à l'élève, à l'enseignant et au coordinateur.
-    // #673 : « Mes disponibilités », au tiroir comme au menu de bureau.
-    expect(paths).toEqual(['/calendrier', '/teacher/seances', '/teacher/disponibilites', '/forum', '/attendance/seances', '/teacher/settings'])
+    // #678 : le calendrier de l'année ; #673 : « Mes disponibilités » ; « Mes séances » est dans la barre (#858, #860).
+    expect(paths).toEqual(['/teacher/disponibilites', '/calendrier', '/forum', '/attendance/seances', '/teacher/settings'])
   })
 
-  // #858 : la même page porte le même nom au tiroir du téléphone et au menu de bureau (« Mes séances »).
-  it('la séance du tiroir porte le libellé du menu de bureau', () => {
+  // #858 : la même page porte le même nom partout (« Mes séances »). #860 : au téléphone, c'est une icône de la barre
+  // du bas, qui lit la MÊME entrée du menu de bureau ; le tiroir ne la répète plus.
+  it('« Mes séances » : une icône de la barre du bas (l’entrée du menu de bureau), absente du tiroir', () => {
     getUser.mockReturnValue({ role: 'enseignant' })
-    const tiroir = run().api.secondaryNavItems.value.find((i) => i.path === '/teacher/seances')
     const bureau = NAV_SECTIONS.find((s) => s.to === '/teacher/seances' && s.roles.includes('enseignant'))
-    expect(bureau?.label).toBe('Mes séances')
-    expect(tiroir?.label).toBe(bureau.label)
-    expect(tiroir?.icon).toBe(bureau.icon)
+    expect(bureau).toMatchObject({ label: 'Mes séances', barreDuBas: true })
+    expect(run().api.secondaryNavItems.value.map((i) => i.path)).not.toContain('/teacher/seances')
   })
 
   it('items coordinateur : forum, historique, paramètres admin', () => {
@@ -75,38 +74,49 @@ describe('useMobileSidebar (#H12)', () => {
     ])
   })
 
-  it('étudiant : le seul calendrier de l’année (#678), aucun item admin', () => {
+  it('étudiant : calendrier (#678), forum, paramètres (le reste est dans la barre, #860), aucun item admin', () => {
     getUser.mockReturnValue({ role: 'etudiant' })
     const { api } = run()
-    expect(api.secondaryNavItems.value.map((i) => i.path)).toEqual(['/calendrier'])
+    expect(api.secondaryNavItems.value.map((i) => i.path)).toEqual(['/calendrier', '/forum', '/student/settings'])
     expect(api.adminNavItems.value).toEqual([])
   })
 
-  it('supradmin plateforme : lien Institutions (jamais les écrans intra-école) — #659', () => {
+  it('supradmin plateforme : ses trois entrées sont toutes dans la barre (#860), le tiroir n’a rien d’autre — #659', () => {
     getUser.mockReturnValue({ role: 'supradmin' })
-    const paths = run().api.adminNavItems.value.map(i => i.path)
-    expect(paths).toEqual(['/admin/institutions', '/admin/school-requests', '/admin/audit-log'])
+    const { api } = run()
+    expect(api.adminNavItems.value).toEqual([])
+    expect(api.secondaryNavItems.value).toEqual([])
   })
 
-  it('admin d\'établissement : Classes / Matières / Enseignants (pas Institutions) — #659', () => {
+  it('admin d\'établissement : le menu sans la barre (pas Institutions) — #659', () => {
     getUser.mockReturnValue({ role: 'admin' })
     const paths = run().api.adminNavItems.value.map(i => i.path)
+    // #860 : Dashboard, Utilisateurs, Classes, Séances, Visioconférences sont dans la barre du bas.
     expect(paths).toEqual([
-      '/admin/classes',
       '/admin/matieres',
       '/admin/enseignants',
+      '/admin/evaluations/results',
+      '/admin/stats',
       '/calendrier',
+      '/forum',
+      '/attendance/seances',
+      '/admin/settings',
     ])
   })
 
   it('superAdmin (admin d\'école KLASSCI) : mêmes items admin qu\'un admin — #659', () => {
     getUser.mockReturnValue({ role: 'superAdmin' })
     const paths = run().api.adminNavItems.value.map(i => i.path)
+    // #860 : Dashboard, Utilisateurs, Classes, Séances, Visioconférences sont dans la barre du bas.
     expect(paths).toEqual([
-      '/admin/classes',
       '/admin/matieres',
       '/admin/enseignants',
+      '/admin/evaluations/results',
+      '/admin/stats',
       '/calendrier',
+      '/forum',
+      '/attendance/seances',
+      '/admin/settings',
     ])
   })
 

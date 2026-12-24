@@ -1,14 +1,14 @@
 <template>
-  <nav v-if="isMobile" class="bottom-nav">
+  <nav v-if="isMobile" class="bottom-nav" aria-label="Navigation principale">
     <router-link
-      v-for="item in sections"
+      v-for="item in barre"
       :key="item.to"
       :to="item.to"
       class="nav-item"
       :class="{ active: isActive(item.to) }"
+      :aria-label="item.label"
     >
-      <i :class="['fa', item.icon, 'nav-icon']"></i>
-      <span class="nav-label">{{ item.label }}</span>
+      <i :class="['fa', item.icon, 'nav-icon']" aria-hidden="true"></i>
     </router-link>
   </nav>
 </template>
@@ -16,16 +16,15 @@
 <script setup>
 import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { useNavigation } from '@/composables/useNavigation'
+import { partagerPourLeTelephone, useNavigation } from '@/composables/useNavigation'
 
 const route = useRoute()
 
-// Source UNIQUE du menu (#104), deja filtree par role par le composable.
-// Aucune liste de liens en dur, aucune logique de role ici : la barre se contente
-// de rendre ce que `useNavigation()` expose. On ne garde que les liens feuilles
-// (ceux qui ont un `to`) car une barre du bas est plate et ne rend pas de groupe.
-const { sections: navSections } = useNavigation()
-const sections = computed(() => navSections.value.filter((item) => item.to))
+// Source UNIQUE du menu (#104), deja filtree par role par le composable. #860 : la barre ne rend que les
+// entrees marquees `barreDuBas` (au plus 5, icones seules) ; le reste du menu est au menu ☰ (useMobileSidebar),
+// par le MEME partage. Aucune liste de liens en dur, aucune logique de role ici.
+const { sections } = useNavigation()
+const barre = computed(() => partagerPourLeTelephone(sections.value).barre)
 
 // Affichage responsive : la barre du bas n'existe que sur mobile (presentation pure).
 const isMobile = ref(window.innerWidth < 768)
@@ -51,58 +50,43 @@ function isActive(path) {
   background: var(--card-bg);
   border-top: 1px solid var(--border-primary);
   display: flex;
-  justify-content: space-around;
-  align-items: center;
+  align-items: stretch;
   z-index: 1000;
   box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
-  /* Plus de liens en dur : le menu est filtre par role et peut compter plus
-     d'entrees que l'ancienne liste fixe. On degrade proprement en defilement
-     horizontal plutot que d'ecraser les items ou d'en selectionner un sous-ensemble. */
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none; /* Firefox */
-  -webkit-overflow-scrolling: touch;
 }
 
-.bottom-nav::-webkit-scrollbar {
-  display: none; /* Chrome/Safari */
-}
-
+/* #860 : icones seules, en parts egales. Au plus 5 entrees (BARRE_DU_BAS_MAX) : a 390px, 78px chacune ;
+   la barre ne defile plus et rien ne sort du bord. La cible ne descend jamais sous 44x44px. */
 .nav-item {
+  flex: 1 1 0;
+  min-width: 44px;
+  min-height: 44px;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  /* grow:1 pour remplir la barre quand peu d'items ; shrink:0 + min-width pour
-     declencher le defilement (au lieu d'ecraser) quand il y en a beaucoup. */
-  flex: 1 0 auto;
-  min-width: 64px;
-  height: 100%;
   color: var(--text-secondary);
   text-decoration: none;
-  transition: all 0.2s;
+  transition: color 0.2s, background-color 0.2s;
   position: relative;
+  isolation: isolate; /* la pastille de l'entree active passe SOUS l'icone */
 }
 
 .nav-item:active {
   background: var(--bg-hover);
 }
 
+.nav-item:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: -4px;
+}
+
 .nav-icon {
-  font-size: 1.25rem;
+  font-size: 1.375rem;
   line-height: 1;
-  margin-bottom: 0.25rem;
-  transition: all 0.2s;
+  transition: transform 0.2s;
 }
 
-.nav-label {
-  font-size: 0.625rem;
-  font-weight: 500;
-  text-align: center;
-  line-height: 1;
-  white-space: nowrap;
-}
-
+/* Entree active : couleur, trait du haut et pastille (le fond survol vaut celui de la carte en sombre). */
 .nav-item.active {
   color: var(--primary-color);
 }
@@ -118,15 +102,23 @@ function isActive(path) {
   left: 50%;
   transform: translateX(-50%);
   width: 40px;
-  height: 2px;
+  height: 3px;
   background: var(--primary-color);
-  border-radius: 0 0 2px 2px;
+  border-radius: 0 0 3px 3px;
+}
+
+.nav-item.active::after {
+  content: '';
+  position: absolute;
+  inset: 8px calc(50% - 24px);
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--primary-color) 12%, transparent);
+  pointer-events: none;
+  z-index: -1;
 }
 
 /* Dark mode adjustments */
-@media (prefers-color-scheme: dark) {
-  .bottom-nav {
-    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.3);
-  }
+[data-theme='dark'] .bottom-nav {
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.3);
 }
 </style>

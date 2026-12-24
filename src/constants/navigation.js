@@ -40,7 +40,16 @@ import { ROLES } from '@/constants/roles'
  * @property {NavItem[]} [children] Sous-items optionnels (filtrés récursivement par rôle).
  * @property {string} [capacite] Capacité serveur exigée en plus du rôle (#391), lue
  *           dans le store comme `meta.capacite` de la route (ex. 'peutInscrireLocalement').
+ * @property {boolean} [barreDuBas] Icône de la barre du bas au téléphone (#860) ; le reste du menu va au menu ☰
+ *           (`partagerPourLeTelephone`). Jamais sur une entrée soumise à une capacité : la barre est la même dans
+ *           les deux volets (KLASSCI et autonome).
  */
+
+/**
+ * Au plus 5 icônes dans la barre du bas (#860) : à 390px, chacune garde une cible de 78px (≥ 44px).
+ * @type {number}
+ */
+export const BARRE_DU_BAS_MAX = 5
 
 const { ETUDIANT, ENSEIGNANT, COORDINATEUR, ADMIN, SUPRADMIN } = ROLES
 
@@ -50,50 +59,50 @@ const { ETUDIANT, ENSEIGNANT, COORDINATEUR, ADMIN, SUPRADMIN } = ROLES
  */
 export const NAV_SECTIONS = Object.freeze([
   // --- Bloc Étudiant (isStudentRole) ---
-  { icon: 'fa-home', label: 'Dashboard', to: '/student/dashboard', roles: [ETUDIANT] },
-  { icon: 'fa-book', label: 'Mes Cours', to: '/student/courses', roles: [ETUDIANT] },
+  { icon: 'fa-home', label: 'Dashboard', to: '/student/dashboard', barreDuBas: true, roles: [ETUDIANT] },
+  { icon: 'fa-book', label: 'Mes Cours', to: '/student/courses', barreDuBas: true, roles: [ETUDIANT] },
   // #391 : seulement si l'établissement tient sa propre liste (capacité serveur).
   { icon: 'fa-sign-in', label: 'Rejoindre une classe', to: '/student/rejoindre', roles: [ETUDIANT], capacite: 'peutInscrireLocalement' },
   // #335 : signer sa présence par le code de la séance ; même capacité (sans liste locale, l'émargement est ailleurs).
   { icon: 'fa-check-circle', label: 'Signer ma présence', to: '/student/emargement', roles: [ETUDIANT], capacite: 'peutInscrireLocalement' },
   // #687 : justifier ses absences ; même capacité (sans liste locale, les absences vivent ailleurs).
   { icon: 'fa-file-text-o', label: 'Mes absences', to: '/student/absences', roles: [ETUDIANT], capacite: 'peutInscrireLocalement' },
-  { icon: 'fa-clock-o', label: 'Emploi du Temps', to: '/student/schedule', roles: [ETUDIANT] },
+  { icon: 'fa-clock-o', label: 'Emploi du Temps', to: '/student/schedule', barreDuBas: true, roles: [ETUDIANT] },
   // #678 : le calendrier de l'année, à côté de l'emploi du temps de l'élève.
   { icon: 'fa-calendar-o', label: 'Calendrier de l’année', to: '/calendrier', roles: [ETUDIANT] },
-  { icon: 'fa-edit', label: 'Évaluations', to: '/student/evaluations-list', roles: [ETUDIANT] },
-  { icon: 'fa-star', label: 'Mes Notes', to: '/student/grades', roles: [ETUDIANT] },
+  { icon: 'fa-edit', label: 'Évaluations', to: '/student/evaluations-list', barreDuBas: true, roles: [ETUDIANT] },
+  { icon: 'fa-star', label: 'Mes Notes', to: '/student/grades', barreDuBas: true, roles: [ETUDIANT] },
   { icon: 'fa-comments', label: 'Forum', to: '/forum', roles: [ETUDIANT] },
   { icon: 'fa-cog', label: 'Paramètres', to: '/student/settings', roles: [ETUDIANT] },
 
   // --- Dashboard enseignant/admin (to conditionnel éclaté) ---
-  { icon: 'fa-home', label: 'Dashboard', to: '/teacher/dashboard', roles: [ENSEIGNANT] },
+  { icon: 'fa-home', label: 'Dashboard', to: '/teacher/dashboard', barreDuBas: true, roles: [ENSEIGNANT] },
   // #858 : l'écran central de l'enseignant (créer une séance, démarrer la visio), juste après le tableau de bord.
-  { icon: 'fa-video-camera', label: 'Mes séances', to: '/teacher/seances', roles: [ENSEIGNANT] },
-  { icon: 'fa-home', label: 'Dashboard', to: '/admin/dashboard', roles: [COORDINATEUR, ADMIN] },
+  { icon: 'fa-video-camera', label: 'Mes séances', to: '/teacher/seances', barreDuBas: true, roles: [ENSEIGNANT] },
+  { icon: 'fa-home', label: 'Dashboard', to: '/admin/dashboard', barreDuBas: true, roles: [COORDINATEUR, ADMIN] },
 
   // --- Bloc Enseignant (isTeacherRole) ---
-  { icon: 'fa-calendar', label: 'Emploi du Temps', to: '/teacher/schedule', roles: [ENSEIGNANT] },
+  { icon: 'fa-calendar', label: 'Emploi du Temps', to: '/teacher/schedule', barreDuBas: true, roles: [ENSEIGNANT] },
   // #673 : la page où l'enseignant remplit ses disponibilités (les deux volets, aucune capacité).
   { icon: 'fa-calendar-check-o', label: 'Mes disponibilités', to: '/teacher/disponibilites', roles: [ENSEIGNANT] },
-  { icon: 'fa-th-large', label: 'Mon Espace', to: '/teacher/hub', roles: [ENSEIGNANT] },
-  { icon: 'fa-edit', label: 'Évaluations', to: '/teacher/evaluations', roles: [ENSEIGNANT] },
+  { icon: 'fa-th-large', label: 'Mon Espace', to: '/teacher/hub', barreDuBas: true, roles: [ENSEIGNANT] },
+  { icon: 'fa-edit', label: 'Évaluations', to: '/teacher/evaluations', barreDuBas: true, roles: [ENSEIGNANT] },
   // #688 : ses heures, tirées de la visio ; seulement si l'établissement tient sa propre liste.
   { icon: 'fa-clock-o', label: 'Mes heures', to: '/teacher/heures', roles: [ENSEIGNANT], capacite: 'peutInscrireLocalement' },
-  { icon: 'fa-edit', label: 'Évaluations', to: '/coordinateur/evaluations', roles: [COORDINATEUR] },
+  { icon: 'fa-edit', label: 'Évaluations', to: '/coordinateur/evaluations', barreDuBas: true, roles: [COORDINATEUR] },
 
   // --- Bloc Admin (isAdminRole) ---
-  { icon: 'fa-users', label: 'Utilisateurs', to: '/admin/users', roles: [ADMIN] },
+  { icon: 'fa-users', label: 'Utilisateurs', to: '/admin/users', barreDuBas: true, roles: [ADMIN] },
   // Coordinateur : hub admin restreint
-  { icon: 'fa-building', label: 'Espace Admin', to: '/admin/hub', roles: [COORDINATEUR] },
-  { icon: 'fa-trophy', label: 'Résultats', to: '/admin/evaluations/results', roles: [COORDINATEUR] },
-  { icon: 'fa-calendar', label: 'Séances & Visio', to: '/coordinateur/seances', roles: [COORDINATEUR] },
+  { icon: 'fa-building', label: 'Espace Admin', to: '/admin/hub', barreDuBas: true, roles: [COORDINATEUR] },
+  { icon: 'fa-trophy', label: 'Résultats', to: '/admin/evaluations/results', barreDuBas: true, roles: [COORDINATEUR] },
+  { icon: 'fa-calendar', label: 'Séances & Visio', to: '/coordinateur/seances', barreDuBas: true, roles: [COORDINATEUR] },
   // Admin/superAdmin complet (pas coordinateur)
-  { icon: 'fa-building', label: 'Classes', to: '/admin/classes', roles: [ADMIN] },
+  { icon: 'fa-building', label: 'Classes', to: '/admin/classes', barreDuBas: true, roles: [ADMIN] },
   { icon: 'fa-book', label: 'Matières', to: '/admin/matieres', roles: [ADMIN] },
   { icon: 'fa-user', label: 'Enseignants', to: '/admin/enseignants', roles: [ADMIN] },
-  { icon: 'fa-calendar', label: 'Séances', to: '/admin/seances', roles: [ADMIN] },
-  { icon: 'fa-video-camera', label: 'Visioconférences', to: '/admin/visioconferences', roles: [ADMIN] },
+  { icon: 'fa-calendar', label: 'Séances', to: '/admin/seances', barreDuBas: true, roles: [ADMIN] },
+  { icon: 'fa-video-camera', label: 'Visioconférences', to: '/admin/visioconferences', barreDuBas: true, roles: [ADMIN] },
   { icon: 'fa-trophy', label: 'Résultats Évaluations', to: '/admin/evaluations/results', roles: [ADMIN] },
   { icon: 'fa-line-chart', label: 'Statistiques', to: '/admin/stats', roles: [ADMIN] },
   { icon: 'fa-flag', label: 'Sessions', to: '/admin/training-sessions', roles: [ADMIN, COORDINATEUR], capacite: 'peutGererCatalogueLocal' },
@@ -117,7 +126,7 @@ export const NAV_SECTIONS = Object.freeze([
   { icon: 'fa-cog', label: 'Paramètres', to: '/admin/settings', roles: [COORDINATEUR, ADMIN] },
 
   // --- Supradmin (menu minimal, retour anticipé d'origine) ---
-  { icon: 'fa-university', label: 'Institutions', to: '/admin/institutions', roles: [SUPRADMIN] },
-  { icon: 'fa-inbox', label: 'Demandes', to: '/admin/school-requests', roles: [SUPRADMIN] },
-  { icon: 'fa-list-alt', label: 'Journal d’audit', to: '/admin/audit-log', roles: [SUPRADMIN] },
+  { icon: 'fa-university', label: 'Institutions', to: '/admin/institutions', barreDuBas: true, roles: [SUPRADMIN] },
+  { icon: 'fa-inbox', label: 'Demandes', to: '/admin/school-requests', barreDuBas: true, roles: [SUPRADMIN] },
+  { icon: 'fa-list-alt', label: 'Journal d’audit', to: '/admin/audit-log', barreDuBas: true, roles: [SUPRADMIN] },
 ])

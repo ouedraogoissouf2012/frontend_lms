@@ -42,7 +42,9 @@ describe('MobileSidebar.vue (G9) — montage', () => {
 
     expect(w.find('.mobile-sidebar').exists()).toBe(true)
     const hrefs = w.findAll('a.nav-link').map((a) => a.attributes('href'))
-    expect(hrefs).toContain('/teacher/seances')
+    // #860 : « Mes séances » est une icône de la barre du bas ; le tiroir porte le reste du menu.
+    expect(hrefs).not.toContain('/teacher/seances')
+    expect(hrefs).toContain('/teacher/disponibilites')
     expect(hrefs).toContain('/forum')
     expect(hrefs).toContain('/teacher/settings')
   })
@@ -51,7 +53,8 @@ describe('MobileSidebar.vue (G9) — montage', () => {
     getUser.mockReturnValue({ role: 'admin' })
     const w = mountSidebar(true)
     const hrefs = w.findAll('a.nav-link').map((a) => a.attributes('href'))
-    expect(hrefs).toContain('/admin/classes')
+    // #860 : « Classes » est une icône de la barre du bas ; Matières et Enseignants restent au tiroir.
+    expect(hrefs).not.toContain('/admin/classes')
     expect(hrefs).toContain('/admin/matieres')
     expect(hrefs).toContain('/admin/enseignants')
     expect(hrefs).not.toContain('/admin/institutions')
@@ -62,18 +65,17 @@ describe('MobileSidebar.vue (G9) — montage', () => {
     getUser.mockReturnValue({ role: 'superAdmin' })
     const w = mountSidebar(true)
     const hrefs = w.findAll('a.nav-link').map((a) => a.attributes('href'))
-    expect(hrefs).toContain('/admin/classes')
+    expect(hrefs).toContain('/admin/matieres')
     expect(hrefs).not.toContain('/admin/institutions')
     expect(hrefs).not.toContain('/admin/school-requests')
   })
 
-  it('supradmin (plateforme) : expose Institutions, pas les écrans intra-école (#659)', () => {
+  it('supradmin (plateforme) : ses entrées sont dans la barre du bas (#860), aucun écran intra-école (#659)', () => {
     getUser.mockReturnValue({ role: 'supradmin' })
     const w = mountSidebar(true)
     const hrefs = w.findAll('a.nav-link').map((a) => a.attributes('href'))
-    expect(hrefs).toContain('/admin/institutions')
-    expect(hrefs).toContain('/admin/school-requests')
-    expect(hrefs).not.toContain('/admin/classes')
+    expect(hrefs).toEqual([])
+    expect(w.find('.logout-link').exists()).toBe(true)
   })
 
   it('fermé : ne rend pas le drawer', () => {
