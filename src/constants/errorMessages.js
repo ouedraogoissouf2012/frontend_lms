@@ -63,6 +63,8 @@ export const ERROR_MESSAGES = Object.freeze({
   // l'établissement (StudentEnrolmentService), pas un code périmé. Régénérer le code
   // ne la lèverait pas et casserait celui de tous les autres élèves.
   enrolmentNotActive: "Votre inscription dans cette classe n'est pas active. Adressez-vous à votre établissement.",
+  // #880 (lms_backend#1658) : 409 `enrolment_pending`, le texte du serveur (StudentEnrolmentService::rejoindre).
+  inscriptionEnAttente: 'Votre inscription attend la validation de votre établissement.',
   // lms_backend#1115 (#620) : 409 `class_full`, le code est valide mais la classe est pleine.
   classeComplete: 'Cette classe est complète. Adressez-vous à votre établissement.',
   // lms_backend#1668 (#675) : les refus du créneau d'une séance.
@@ -263,6 +265,9 @@ export const ERROR_MESSAGES = Object.freeze({
   // #659 (lms_backend#1652) : modifier, archiver une classe, transférer un élève.
   // #676 et #659 : le même motif `class_archived` sert l'inscription et l'emploi du temps (une seule clé).
   classeArchivee: 'Cette classe est archivée : elle ne reçoit plus d’inscription ni d’emploi du temps. Désarchivez-la d’abord.',
+  // #880 : le même motif, dit à l'APPRENANT sur « Rejoindre une classe » (useJoinClass) : désarchiver est réservé au
+  // personnel, qui garde le texte ci-dessus.
+  rejoindreClasseArchivee: 'Cette classe est archivée : elle ne reçoit plus d’inscription. Adressez-vous à votre établissement.',
   classePeriodeClose: 'La période de cette classe est close : elle ne reçoit plus d’inscription.',
   eleveDejaDansLaClasse: 'Cet élève est déjà inscrit dans la classe choisie.',
   enseignantHorsEtablissement: "Cet enseignant n'est plus disponible dans votre établissement. Choisissez-en un autre.",
