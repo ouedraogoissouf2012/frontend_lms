@@ -49,15 +49,18 @@ describe('rejoindre : le statut distingue « rejoint » et « déjà inscrit » 
     expect((await enrolmentCodesService.rejoindre('Q7RT4K')).dejaInscrit).toBe(true)
   })
 
+  // #856 (modification DÉCLARÉE) : `result` porte l'issue (statut ET `validation`, que rend le contrôleur) et le
+  // libellé ; le texte du serveur n'y entre jamais.
   it.each([
-    [201, 'Vous avez rejoint la classe.'],
-    [200, 'Vous êtes déjà inscrit dans cette classe.'],
-  ])('%i : l’écran dit le texte du front, jamais celui du serveur', async (status, attendu) => {
-    repondre(status, { success: true, message: PIEGE, data: { classe: CLASSE } })
+    [201, 'validee', 'rejointe'],
+    [201, 'en_attente', 'en_attente'],
+    [200, 'validee', 'deja_inscrit'],
+  ])('%i %s : l’issue %s, jamais le texte du serveur', async (status, validation, issue) => {
+    repondre(status, { success: true, message: PIEGE, data: { classe: CLASSE, validation } })
     const j = useJoinClass()
     j.code.value = 'Q7RT4K'
     expect(await j.rejoindre()).toBe(true)
-    expect(j.result.value).toEqual({ classe: CLASSE, message: attendu })
+    expect(j.result.value).toEqual({ issue, libelle: CLASSE.libelle })
   })
 
   it('un 4xx garde son corps intact : le reason est lu, le motif du catalogue est dit', async () => {

@@ -46,7 +46,13 @@ export const EXCEPTIONS_DECISION_USER_847 = Object.freeze([
   Object.freeze({ fichier: 'src/views/SchoolRequest.vue', regle: 'classe', detail: '<div> (conteneur) porte « max-w-[440px] »', raison: RAISON_847 }),
 ])
 
-const EXCEPTIONS_DECISIONS_USER = Object.freeze([...EXCEPTIONS_DECISION_USER_843, ...EXCEPTIONS_DECISION_USER_847])
+// #856 : « Rejoindre une classe » suit la maquette validée par le user, une carte de 480px au plus, centrée.
+const RAISON_856 = 'décision du user 15/12, #856 : la maquette « Rejoindre une classe » met le formulaire dans une carte de 480px au plus, centrée dans la page'
+export const EXCEPTIONS_DECISION_USER_856 = Object.freeze([
+  Object.freeze({ fichier: 'src/views/student/StudentJoinClass.vue', regle: 'classe', detail: '<section> (conteneur) porte « max-w-[480px] »', raison: RAISON_856 }),
+])
+
+const EXCEPTIONS_DECISIONS_USER = Object.freeze([...EXCEPTIONS_DECISION_USER_843, ...EXCEPTIONS_DECISION_USER_847, ...EXCEPTIONS_DECISION_USER_856])
 
 /**
  * Sépare les violations exceptées (égalité exacte du fichier, de la règle et du détail) des autres.

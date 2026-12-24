@@ -83,12 +83,13 @@ describe('#778 — verdict d’une mesure', () => {
 // ici (l'E2E e2e/parcours-pages-acces.mjs mesure leur interface). Une liste EXPLICITE, jamais un affaiblissement général.
 describe('#843 — les écrans exclus par décision du user', () => {
   it('exactement les 3 pages d’accès mesurées ; l’activation reste NON TESTÉE pour sa propre raison', () => {
-    expect(ECRANS.filter((e) => 'exclu' in e).map((e) => e.id)).toEqual(['connexion', 'mot-de-passe-oublie', 'ouvrir-une-ecole'])
+    // #856 (modification DÉCLARÉE de ce test figé) : « Rejoindre une classe » suit sa maquette validée (carte de 480px).
+    expect(ECRANS.filter((e) => 'exclu' in e).map((e) => e.id)).toEqual(['connexion', 'mot-de-passe-oublie', 'ouvrir-une-ecole', 'eleve-rejoindre'])
     // #847 (modification DÉCLARÉE de ce test figé) : /ouvrir-une-ecole reste exclu, pour la maquette validée.
     expect(ECRANS.filter((e) => 'exclu' in e).map((e) => [e.id, (/#8\d\d/.exec(e.exclu) ?? [''])[0]])).toEqual([
-      ['connexion', '#843'], ['mot-de-passe-oublie', '#843'], ['ouvrir-une-ecole', '#847'],
+      ['connexion', '#843'], ['mot-de-passe-oublie', '#843'], ['ouvrir-une-ecole', '#847'], ['eleve-rejoindre', '#856'],
     ])
-    expect(ECRANS.filter((e) => 'exclu' in e).every((e) => /^décision du user 14\/12, #84[37] : .*mesurée? par parcours-/.test(e.exclu))).toBe(true)
+    expect(ECRANS.filter((e) => 'exclu' in e).every((e) => /^décision du user 1[45]\/12, #8(?:4[37]|56) : .*mesurée? par parcours-/.test(e.exclu))).toBe(true)
     expect(ECRANS.find((e) => e.id === 'activation')).toEqual(expect.objectContaining({ nonTeste: expect.any(String) }))
     expect(ECRANS.find((e) => e.id === 'activation')).not.toHaveProperty('exclu')
   })
