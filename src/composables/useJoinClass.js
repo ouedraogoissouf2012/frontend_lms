@@ -88,7 +88,7 @@ export function useJoinClass() {
       error.value = status === 404
         ? ERROR_MESSAGES.codeInconnu
         : (ERROR_MESSAGES[POUR_L_APPRENANT[err?.response?.data?.reason]] || err?.userMessage || ERROR_MESSAGES.unknown)
-      saisieInvalide.value = status === 404 || status === 422 || err?.response?.data?.reason === 'enrolment_pending'
+      saisieInvalide.value = status === 404 || status === 422
       return false
     } finally {
       submitting.value = false
