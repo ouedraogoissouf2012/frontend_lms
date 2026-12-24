@@ -52,7 +52,14 @@ function monter(role) {
   return mount(VisioJoinChoice, { global: { stubs: { BaseButton: { template: '<button><slot /></button>' } } } })
 }
 const blocDe = (w) => propre(w.find('.consent').text())
-const caseDe = (w, libelle) => w.findAll('.consent li').find((li) => li.text().includes(libelle))
+/**
+ * Le texte d'une case : ses morceaux (libellé, détail, conséquence éventuelle) joints par une espace. `text()` de
+ * Vue Test Utils colle les éléments voisins sans espace (« CaptationÊtre inclus… »).
+ */
+const caseDe = (w, libelle) => {
+  const li = w.findAll('.consent li').find((l) => l.text().includes(libelle))
+  return { text: () => li.findAll('.consent__item > span > span').map((s) => propre(s.text())).join(' ') }
+}
 
 beforeEach(() => {
   localStorage.clear()
