@@ -23,7 +23,7 @@ import { join } from 'node:path'
 import { connecter } from './connexion.mjs'
 import { TAILLES } from './formulaires.mjs'
 import {
-  CONSTATS_SANS_DEFILER, constater, lectureDeLaSalle, lectureDesAppels, lectureDuMotif, lectureEnVue, resumeSansDefiler,
+  CONSTATS_SANS_DEFILER, constater, lectureDeLaSalle, lectureDesAppels, lectureDesEtats, lectureDuMotif, lectureEnVue, resumeSansDefiler,
 } from './visio-sans-defiler.mjs'
 
 const [fichierJeu, fichierSeances, sortie] = process.argv.slice(2)
@@ -171,6 +171,8 @@ async function apprenant(navigateur, taille, lectures) {
     if (!(await bouton.waitFor({ state: 'visible', timeout: ATTENTE }).then(() => true, () => false))) {
       return '« Rejoindre le cours » absent de la fiche de séance'
     }
+    // #889 : avant tout geste, les états de la visio que la fiche affiche (un seul attendu).
+    lectures.apprenantEtat = lectureDesEtats(await texteDe(page.locator('.seance-details').first()))
     await bouton.scrollIntoViewIfNeeded()
     const element = await bouton.elementHandle()
 

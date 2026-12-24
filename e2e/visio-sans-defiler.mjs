@@ -50,6 +50,20 @@ export function lectureDuMotif(texte, rect, vue) {
   return `${MOTIF_LU} « ${t} » | ${position(rect, vue)}`
 }
 
+/**
+ * #889 — les états de la visio qu'affiche la fiche de séance, dans l'ordre où ils paraissent dans son texte. Une visio
+ * démarrée avant l'heure ne doit en montrer qu'UN : « COURS EN DIRECT » (et plus « ouvrira 15 minutes avant »).
+ */
+export const ETATS_DE_LA_FICHE = Object.freeze([
+  'La visio ouvrira 15 minutes avant le cours', 'Fenêtre visio active', 'Fenêtre visio fermée', 'COURS EN DIRECT',
+])
+export const ETAT_EN_DIRECT = 'COURS EN DIRECT'
+export const lectureDesEtats = (texte) => {
+  const t = String(texte ?? '').replace(/\s+/g, ' ')
+  const lus = ETATS_DE_LA_FICHE.filter((e) => t.includes(e))
+  return lus.length ? lus.join(' + ') : 'aucun état lu'
+}
+
 /** Les appels d'un démarrage : `start 200, join 200` (absent : l'appel n'est jamais parti). */
 export const lectureDesAppels = (statuts) => ['start', 'join'].map((n) => `${n} ${statuts[n] ?? 'absent'}`).join(', ')
 
@@ -59,7 +73,8 @@ export const lectureDesAppels = (statuts) => ['start', 'join'].map((n) => `${n} 
  * - `appels` : les appels partis après le clic ;
  * - `salle` : ce qui suit le clic, sans que le parcours fasse défiler quoi que ce soit ;
  * - `echec` : l'entrée coupée après un démarrage réussi : le motif, à côté du bouton de la carte ;
- * - `apprenantEchec`, `apprenantAttente`, `apprenantSalle` : « Rejoindre le cours » sur la fiche de séance.
+ * - `apprenantEchec`, `apprenantAttente`, `apprenantSalle` : « Rejoindre le cours » sur la fiche de séance ;
+ * - `apprenantEtat` (#889) : les états de la visio lus sur la fiche, un seul attendu (`exact`).
  */
 export const CONSTATS_SANS_DEFILER = Object.freeze([
   { libelle: '« Démarrer maintenant » : l’état de démarrage à l’endroit du bouton, visible', ou: 'attente', attendu: `${DEMARRAGE} | ${DANS_LA_FENETRE}` },
@@ -69,6 +84,7 @@ export const CONSTATS_SANS_DEFILER = Object.freeze([
   { libelle: 'apprenant, entrée en échec : le motif à côté de « Rejoindre le cours », visible', ou: 'apprenantEchec', attendu: `| ${DANS_LA_FENETRE}`, motif: true },
   { libelle: 'apprenant : l’état d’ouverture à l’endroit du bouton, visible', ou: 'apprenantAttente', attendu: `${OUVERTURE} | ${DANS_LA_FENETRE}` },
   { libelle: 'apprenant : « Rejoindre le cours » mène à la salle au premier plan, sans défiler', ou: 'apprenantSalle', attendu: SALLE_AU_PREMIER_PLAN },
+  { libelle: 'apprenant : la fiche d’une visio démarrée n’affiche qu’un état (#889)', ou: 'apprenantEtat', attendu: ETAT_EN_DIRECT, exact: true },
 ].map(Object.freeze))
 
 /**
@@ -78,9 +94,9 @@ export const CONSTATS_SANS_DEFILER = Object.freeze([
  * @returns {{ libelle: string, attendu: string, vert: boolean, lu?: string }[]}
  */
 export function constater(lectures) {
-  return CONSTATS_SANS_DEFILER.map(({ libelle, ou, attendu, motif }) => {
+  return CONSTATS_SANS_DEFILER.map(({ libelle, ou, attendu, motif, exact }) => {
     const lu = String(lectures[ou] ?? '')
-    const vert = lu.includes(attendu) && (!motif || lu.startsWith(MOTIF_LU))
+    const vert = (exact ? lu === attendu : lu.includes(attendu)) && (!motif || lu.startsWith(MOTIF_LU))
     return { libelle, attendu: motif ? `${MOTIF_LU} … ${attendu}` : attendu, vert, ...(vert ? {} : { lu: lu.slice(0, 200) }) }
   })
 }
