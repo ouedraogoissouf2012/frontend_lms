@@ -1,10 +1,11 @@
 import { defineStore } from 'pinia'
 import { messageForReason } from '@/services/errorHandler'
 import { userError } from '@/utils/userError'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import lmsService from '@/services/lms'
 import { useAuthStore } from '@/stores/auth'
 import { useVisioHeartbeat } from '@/composables/useVisioHeartbeat'
+import { useRetourDePresence } from '@/composables/useRetourDePresence'
 import { sendVisioLeaveBeacon } from '@/services/visioLeave'
 import { buildRoomConfigFromResponse } from '@/constants/visio'
 import { peutTerminerLaSeance } from '@/utils/departDeLaVisio'
@@ -50,14 +51,23 @@ export const useVisioStore = defineStore('visio', () => {
   // Heartbeat (moteur Web Worker mutualisé — #26)
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-  const { start: startHeartbeat, stop: stopHeartbeat, sendHeartbeat } = useVisioHeartbeat({
+  // #816 : un 404 du heartbeat ne ferme plus la salle en silence ; le motif du serveur décide (useRetourDePresence).
+  const presence = useRetourDePresence({
     getSeanceId: () => activeSeanceId.value,
-    isActive: () => isInVisio.value,
-    onParticipationLost: () => {
+    rejoindre: (seanceId) => lmsService.joinVisio(seanceId),
+    reprendre: () => startHeartbeat(),
+    fermer: () => {
       isInVisio.value = false
       activeSeanceId.value = null
       roomConfig.value = null
     },
+  })
+
+  const { start: startHeartbeat, stop: stopHeartbeat, sendHeartbeat } = useVisioHeartbeat({
+    getSeanceId: () => activeSeanceId.value,
+    isActive: () => isInVisio.value,
+    onParticipationLost: presence.surPerte,
+    onHeartbeat: presence.surSignal,
     logPrefix: '[VisioStore]'
   })
 
@@ -159,6 +169,7 @@ export const useVisioStore = defineStore('visio', () => {
       isInVisio.value = false
       activeSeanceId.value = null
       roomConfig.value = null
+      presence.oublier()
     }
   }
 
@@ -251,6 +262,8 @@ export const useVisioStore = defineStore('visio', () => {
     activeSeanceId,
     isInVisio,
     roomConfig,
+    /** #816 : un 404 sans motif a interrompu le suivi de présence ; la salle reste ouverte. */
+    presenceNonSuivie: computed(() => presence.nonSuivie.value),
 
     // Actions
     joinVisio,
@@ -259,7 +272,9 @@ export const useVisioStore = defineStore('visio', () => {
     registerRoomCommands,
     startRoomRecording,
     stopRoomRecording,
-    sendHeartbeat
+    sendHeartbeat,
+    /** #816 : « Revenir dans le cours », le retour demandé à la main. */
+    revenirDansLeCours: presence.revenir
   }
 })
 
