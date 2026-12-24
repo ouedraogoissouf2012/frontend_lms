@@ -24,6 +24,9 @@ function motif(categorie, { transitoire = false, etatVide = false, information =
 
 export const REASONS = Object.freeze({
   enrolment_not_active: motif('enrolmentNotActive'),
+  // lms_backend#1658 (#880) : 409 de POST /me/inscriptions, l'inscription attend déjà la validation de l'école
+  // (StudentEnrolmentService::rejoindre). Définitif : le code est bon, rien à réessayer.
+  enrolment_pending: motif('inscriptionEnAttente'),
   // lms_backend#1115 (#620) : 409 des deux portes d'inscription par code, la classe a atteint sa capacité. Définitif.
   class_full: motif('classeComplete'),
   no_institution: motif('noInstitution'),
