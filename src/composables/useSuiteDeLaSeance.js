@@ -1,9 +1,8 @@
 import { ref, computed } from 'vue'
 import lmsService from '@/services/lms'
 import { useAuthStore } from '@/stores/auth'
-import { useVisioStore } from '@/stores/visio'
 import { hasRole, ROLES } from '@/constants/roles'
-import { requireVisioRoomId } from '@/constants/visio'
+import { useDemarrerEtEntrer } from '@/composables/useDemarrerEtEntrer'
 import { messageForReason } from '@/services/errorHandler'
 import { displayMessage } from '@/services/displayMessage'
 import { userError } from '@/utils/userError'
@@ -36,7 +35,8 @@ export const MESSAGES_SUITE = Object.freeze({
  */
 export function useSuiteDeLaSeance({ getSeance }) {
   const auth = useAuthStore()
-  const visioStore = useVisioStore()
+  // #857 : démarrer puis entrer, la même fonction que « Mes séances ».
+  const { demarrerEtEntrer } = useDemarrerEtEntrer({ repli: MESSAGES_SUITE.demarrageEchoue })
 
   const activerLaVisio = ref(true)
   const envoi = ref(false)
@@ -62,15 +62,6 @@ export function useSuiteDeLaSeance({ getSeance }) {
       ? await lmsService.activateVisio(seanceId)
       : await lmsService.toggleVisio(seanceId, true, 'jitsi')
     if (reponse?.success !== true) throw userError(messageForReason(reponse?.reason) ?? MESSAGES_SUITE.activationEchouee)
-  }
-
-  async function demarrerEtEntrer(seanceId) {
-    const resultat = await lmsService.startVisio(seanceId)
-    if (resultat?.success !== true) throw userError(messageForReason(resultat?.reason) ?? MESSAGES_SUITE.demarrageEchoue)
-    // Garde AVANT `join`, qui écrit déjà la présence : une séance sans salle échoue ici (#469).
-    requireVisioRoomId(resultat.data)
-    const nom = auth.currentUser?.name ?? auth.user?.name ?? 'Enseignant'
-    await visioStore.joinVisio(seanceId, { displayName: nom, prejoinDisabled: true })
   }
 
   /** Lance une étape ; vrai si elle a abouti. Le refus est retenu pour être lu sous le bouton. */

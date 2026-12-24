@@ -66,3 +66,19 @@
   background: var(--bg-hover);
   color: var(--text-primary);
 }
+
+/* #857 : le refus d'une entrée, à la place des boutons (juste au-dessus). La section « en direct » a un fond
+   sombre dans les deux thèmes (--card-bg-dark = gray-800) : un rouge clair (--red-300), lisible sur ce fond
+   (vu en E2E, thème clair). */
+.action-entree {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+}
+
+.action-erreur {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--red-300);
+}
