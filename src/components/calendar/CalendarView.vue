@@ -167,11 +167,6 @@ $border-radius-lg: 8px;
     padding: 0.75rem;
   }
 
-  // Défilement horizontal du calendrier sur petit écran (crochet : notre classe sur le composant).
-  :deep(.calendrier-lms) {
-    min-width: 640px;
-  }
-
   :deep(.event-item) {
     font-size: 0.75rem;
     white-space: normal;

@@ -52,7 +52,7 @@
 
     <CalendarCompactAgenda
       :events="compactEvents"
-      @select="selectedEvent = $event"
+      @select="choisirDansLaListe"
     />
 
     <!-- ========== LEGEND CARD (H8 : extraite en sous-composant) ========== -->
@@ -97,6 +97,7 @@ import { useCalendarView } from '@/composables/useCalendarView'
 import { useJoursFermes } from '@/composables/useJoursFermes'
 import './joursFermes.css'
 import { toId } from '@/utils/toId'
+import { actionDuToucher, evenementsDuMois } from '@/utils/agendaDuTelephone'
 
 const props = defineProps({
   userRole: {
@@ -186,15 +187,13 @@ const { currentView, currentDate, currentMonthLabel, calendarOptions, changeView
 
 watch(currentDate, (d) => { moisAffiche.value = d })
 
-const compactEvents = computed(() => {
-  const start = new Date(currentDate.value.getFullYear(), currentDate.value.getMonth(), 1)
-  const end = new Date(currentDate.value.getFullYear(), currentDate.value.getMonth() + 1, 1)
-
-  return filteredEvents.value.filter((event) => {
-    const timestamp = new Date(event.start).getTime()
-    return !Number.isNaN(timestamp) && timestamp >= start.getTime() && timestamp < end.getTime()
-  })
-})
+// #861 : la liste (le mois ne tient pas dans l'écran) ; toucher une séance ouvre sa fiche, une évaluation sa fenêtre.
+const compactEvents = computed(() => evenementsDuMois(filteredEvents.value, currentDate.value))
+function choisirDansLaListe(event) {
+  const action = actionDuToucher(event)
+  if (action) emit('event-action', action)
+  else selectedEvent.value = event
+}
 
 // Charger les données
 function applyDateRangePreset() {
@@ -236,6 +235,7 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
+@use '../../assets/styles/grille-calendrier' as grille;
 .calendar-container {
   padding: 2rem;
   max-width: 1600px;
@@ -284,7 +284,10 @@ defineExpose({
   .calendar-container {
     padding: 0.75rem;
   }
+}
 
+// #861 : le mois n'est proposé que s'il tient (la liste en dessous) ; la grille reste MONTÉE (navigation par son API).
+@include grille.ne-tient-pas {
   .desktop-calendar-surface {
     display: none;
   }

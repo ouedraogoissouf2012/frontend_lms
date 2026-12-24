@@ -31,6 +31,7 @@ import { useTrackedVisioJoin } from '@/composables/useTrackedVisioJoin'
 import { useScheduleConnexion } from '@/composables/useScheduleConnexion'
 import { useStartEvaluation } from '@/composables/useStartEvaluation'
 import { notifyVisioError, notifyVisioWarning } from '@/services/visioFeedback'
+import { routeVersLAction } from '@/utils/ficheDeSeance'
 
 const router = useRouter()
 const { joinTrackedVisio } = useTrackedVisioJoin('Etudiant')
@@ -75,6 +76,11 @@ async function handleEventAction({ type, data }) {
 
     case 'viewDetails':
       router.push(`/seances/${data.id}`)
+      break
+
+    // #861 : une séance touchée dans la liste (téléphone) ouvre sa fiche sur « Rejoindre le cours ».
+    case 'ouvrirFiche':
+      router.push(routeVersLAction(data.id))
       break
 
     default:

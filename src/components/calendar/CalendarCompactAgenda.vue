@@ -90,7 +90,9 @@ function getEventColor(event) {
 }
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+@use '../../assets/styles/grille-calendrier' as grille;
+
 .compact-agenda {
   display: none;
   padding: 1rem;
@@ -191,7 +193,8 @@ function getEventColor(event) {
   text-align: center;
 }
 
-@media (max-width: 520px) {
+// #861 : la liste prend la place du mois dès qu'il ne tient plus dans l'écran (même seuil que la grille).
+@include grille.ne-tient-pas {
   .compact-agenda {
     display: block;
   }

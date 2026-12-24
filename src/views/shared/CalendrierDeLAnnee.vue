@@ -16,14 +16,15 @@
             <button type="button" class="cal-btn" data-action="mois-suivant" @click="aller(1)">Mois suivant</button>
           </div>
           <div class="cal-actions" role="group" aria-label="Affichage">
-            <button type="button" class="cal-btn" data-vue="mois" :aria-pressed="vue === 'mois' ? 'true' : 'false'" @click="vue = 'mois'">Mois</button>
+            <!-- #861 : le mois n'est proposé que s'il tient dans l'écran. -->
+            <button v-if="grilleTient" type="button" class="cal-btn" data-vue="mois" :aria-pressed="vue === 'mois' ? 'true' : 'false'" @click="vue = 'mois'">Mois</button>
             <button type="button" class="cal-btn" data-vue="liste" :aria-pressed="vue === 'liste' ? 'true' : 'false'" @click="vue = 'liste'">Liste</button>
           </div>
         </div>
 
         <ContentLoader v-if="chargement" />
         <template v-else-if="!erreur">
-          <CalendarView v-if="vue === 'mois'" ref="vueDuMois" :options="optionsDuMois" />
+          <CalendarView v-if="vue === 'mois' && grilleTient" ref="vueDuMois" :options="optionsDuMois" />
           <ListeDuCalendrier v-else :evenements="evenements" :est-gestion="estGestion" :libelle-de-classe="libelleDeClasse" @modifier="ouvrir" @supprimer="supprimer" />
         </template>
 
@@ -53,7 +54,7 @@
  * volets : la plage lue suit le mois affiché ; vue MOIS (FullCalendar, en journées entières) et vue LISTE. Seule la
  * gestion voit l'écriture ; le serveur fait foi. La logique vit dans useCalendrierDeLAnnee et useEvenementDuCalendrier.
  */
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 // #628 : FullCalendar 7, un seul paquet (sous-chemins), le thème « classic » peint par nos jetons, sans sa palette.
 import dayGridPlugin from '@fullcalendar/vue3/daygrid'
 import classicThemePlugin from '@fullcalendar/vue3/themes/classic'
@@ -67,6 +68,7 @@ import ListeDuCalendrier from '@/components/calendrier/ListeDuCalendrier.vue'
 import EvenementFormulaire from '@/components/calendrier/EvenementFormulaire.vue'
 import { useCalendrierDeLAnnee } from '@/composables/useCalendrierDeLAnnee'
 import { useEvenementDuCalendrier } from '@/composables/useEvenementDuCalendrier'
+import { useGrilleTient } from '@/composables/useGrilleTient'
 import { TYPES_FERMANT_LES_JOURS, enJourneesEntieres } from '@/utils/calendrierDeLAnnee'
 import { APPARENCE_DE_LA_GRILLE, JOUR_FERME } from '@/utils/fullcalendarClasses'
 import '@/components/calendrier/calendrier.css'
@@ -76,6 +78,10 @@ const { estGestion, vue, evenements, classes, chargement, erreur, erreurClasses,
 const { saisie, erreurs, erreurEcriture, occupe, ouvrir, fermer, enregistrer, supprimer } = useEvenementDuCalendrier({ apres: charger, annonce })
 
 const vueDuMois = ref(null)
+
+// #861 : la grille du mois coupée au téléphone n'est pas proposée ; l'écran s'ouvre (ou passe) en « Liste ».
+const { grilleTient } = useGrilleTient()
+watch(grilleTient, (tient) => { if (!tient) vue.value = 'liste' }, { immediate: true })
 
 const optionsDuMois = computed(() => ({
   plugins: [classicThemePlugin, dayGridPlugin],

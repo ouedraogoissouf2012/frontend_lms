@@ -109,7 +109,9 @@ import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import ContentLoader from '@/components/common/ContentLoader.vue'
 import SeanceDetailsHeader from '@/components/seances/SeanceDetailsHeader.vue'
 import SeanceDetailsVisio from '@/components/seances/SeanceDetailsVisio.vue'
+import { computed } from 'vue'
 import { useSeanceDetails } from '@/composables/useSeanceDetails'
+import { useAncreDeLaFiche } from '@/composables/useAncreDeLaFiche'
 
 const {
   loading, error, canRetry, seance, visio, participants, roomActive, joiningVisio,
@@ -117,6 +119,9 @@ const {
   isTeacher, isStudent, canManageRecording, recordingProviderEnabled,
   demarrageEnCours, erreurDeDemarrage, erreurDeConnexion, loadSeanceDetails, startVisio, joinVisio, startRecording, stopRecording, hideSeance,
 } = useSeanceDetails()
+
+// #861 : ouverte depuis l'emploi du temps (#visio), la fiche amène son bloc d'action au centre, une fois chargée.
+useAncreDeLaFiche(computed(() => !loading.value && Boolean(seance.value)))
 </script>
 
 <style scoped lang="scss">

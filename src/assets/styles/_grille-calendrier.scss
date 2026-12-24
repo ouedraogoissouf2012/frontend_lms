@@ -1,0 +1,11 @@
+// #861 — la largeur dont la grille du mois a besoin pour montrer ses sept colonnes lisibles. En dessous, le mois n'est
+// pas proposé (la liste à sa place). Même valeur que GRILLE_LARGEUR_MIN (src/constants/grilleCalendrier.js), comparée
+// par un test : le CSS et le JS basculent au même seuil.
+$grille-largeur-min: 640px;
+
+// La grille ne tient pas dans la fenêtre.
+@mixin ne-tient-pas {
+  @media (max-width: $grille-largeur-min) {
+    @content;
+  }
+}
