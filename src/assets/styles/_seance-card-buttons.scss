@@ -67,9 +67,8 @@
   color: var(--text-primary);
 }
 
-/* #857 : le refus d'une entrée, à la place des boutons (juste au-dessus). La section « en direct » a un fond
-   sombre dans les deux thèmes (--card-bg-dark = gray-800) : un rouge clair (--red-300), lisible sur ce fond
-   (vu en E2E, thème clair). */
+/* #857 : le refus d'une entrée, à la place des boutons (juste au-dessus). #887 : sa couleur suit le fond — la
+   section « en direct » (fond sombre dans les deux thèmes) redéfinit --error-text en rouge clair (SeanceCardActions). */
 .action-entree {
   display: flex;
   flex-direction: column;
@@ -80,5 +79,5 @@
 .action-erreur {
   margin: 0;
   font-size: 0.875rem;
-  color: var(--red-300);
+  color: var(--error-text);
 }

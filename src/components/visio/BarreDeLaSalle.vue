@@ -102,10 +102,12 @@ defineEmits(['basculer', 'quitter'])
   background: transparent;
   color: var(--color-danger-text);
 }
+/* #887 : un bouton plein porte du blanc sur rouge-700 (6,47:1), le même dans les deux thèmes ; le texte
+   --bg-primary sur rouge-500 donnait 3,76:1 en clair. */
 .visio-room__record--active {
-  background: var(--color-danger);
-  color: var(--bg-primary);
-  border-color: var(--color-danger);
+  background: var(--red-700);
+  color: var(--white);
+  border-color: var(--red-700);
 }
 .visio-room__record:disabled {
   opacity: 0.6;
@@ -117,8 +119,8 @@ defineEmits(['basculer', 'quitter'])
   cursor: pointer;
   font-weight: 600;
   padding: 0.5rem 1rem;
-  background: var(--color-danger);
-  color: var(--bg-primary);
+  background: var(--red-700);
+  color: var(--white);
 }
 
 /* #900 : au téléphone, deux lignes — le titre et l'état, puis les commandes, lisibles et touchables. */
