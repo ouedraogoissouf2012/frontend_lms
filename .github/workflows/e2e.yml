@@ -506,6 +506,17 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-boutons-sous-la-barre.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
 
+      # #887 : le refus de démarrage (DemarrerLaVisio) se lit sur SON fond, dans les deux thèmes. L'enseignant 1, une
+      # séance PROGRAMMÉE fictive, le démarrage coupé (panne simulée) : sur la carte (fond sombre) puis sur la fiche, la
+      # couleur CALCULÉE du refus et les fonds sous lui donnent le contraste WCAG (≥ 4,5:1). 1920 et 390, clair et sombre.
+      - name: Refus de demarrage lisible sur son fond (#887, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/contraste-demarrer.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/contraste-demarrer-seance.json"
+          en_e2e node "$PWD/outils/parcours-contraste-demarrer.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/contraste-demarrer-seance.json" "$PWD/sortie"
+
       # #892 : au téléphone (390px, tactile), les cinq rôles connectés par l'écran. L'en-tête : la cloche et l'avatar
       # côte à côte, sur une ligne, dans la hauteur de l'en-tête (boîtes mesurées). Le tiroir ☰ ouvert : chaque titre de
       # section est suivi d'au moins une entrée (« Navigation » vide de l'admin, tiroir vide du supradmin). Lecture
@@ -573,6 +584,7 @@ jobs:
             cat sortie/fiche-apres-fin.md 2>/dev/null || echo "(pas de parcours de la fiche apres la fin)"
             cat sortie/barre-de-la-salle.md 2>/dev/null || echo "(pas de parcours de la barre de la salle)"
             cat sortie/boutons-sous-la-barre.md 2>/dev/null || echo "(pas de parcours des boutons sous la barre)"
+            cat sortie/contraste-demarrer.md 2>/dev/null || echo "(pas de parcours du contraste du refus de demarrage)"
             cat sortie/tiroir-mobile.md 2>/dev/null || echo "(pas de parcours du tiroir et de l en-tete du telephone)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -652,6 +664,9 @@ jobs:
             sortie/barre-de-la-salle-seance.json
             sortie/boutons-sous-la-barre.json
             sortie/boutons-sous-la-barre.md
+            sortie/contraste-demarrer.json
+            sortie/contraste-demarrer.md
+            sortie/contraste-demarrer-seance.json
             sortie/tiroir-mobile.json
             sortie/tiroir-mobile.md
             sortie/connexions-par-minute.json

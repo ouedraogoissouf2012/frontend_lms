@@ -5,7 +5,8 @@
 // À 1920, puis à 390 (la même page, redimensionnée), le parcours MESURE chaque bouton, sans rien faire défiler :
 // entier dans l'écran, texte non coupé (scrollWidth/scrollHeight contre clientWidth/clientHeight), non recouvert
 // (`elementFromPoint` en son centre), et au téléphone une cible d'au moins 44 × 44 px ; les deux boutons ne se
-// chevauchent pas. Captures clair/sombre, mêmes noms avant/après (`captures/barre-de-la-salle/barre_<taille>_<thème>.png`).
+// chevauchent pas. #887 : le texte de chacun sur son fond, en clair puis en sombre (contraste WCAG ≥ 4,5:1,
+// e2e/contraste-demarrer.mjs). Captures clair/sombre, mêmes noms avant/après (`captures/barre-de-la-salle/barre_<taille>_<thème>.png`).
 //
 // LIMITES DÉCLARÉES : aucun serveur Jitsi en CI, le constructeur `JitsiMeetExternalAPI` est l'espion de #897. L'écriture
 // du miroir d'enregistrement (`recording/start`, `recording/stop`) est interceptée et rendue réussie : seule la barre est
@@ -27,6 +28,7 @@ import {
   CIBLE_MIN_PX, LIBELLE_QUITTER, constater, constatsBarre, lectureDuBouton, lectureDuChevauchement, lectureDuLibelle,
   resumeBarre,
 } from './barre-de-la-salle.mjs'
+import { constatsContrasteSalle, lectureDuContraste } from './contraste-demarrer.mjs'
 
 const [fichierJeu, fichierSeance, sortie] = process.argv.slice(2)
 if (!fichierJeu || !fichierSeance || !sortie) {
@@ -69,6 +71,26 @@ const mesurer = (cible) => cible.evaluate((e) => {
   }
 }).catch(() => null)
 
+/** #887 : la couleur calculée d'un élément et les fonds calculés sous lui, de lui vers la racine. */
+const lireLesCouleurs = (cible) => cible.evaluate((e) => {
+  const fonds = []
+  for (let n = e; n && n.nodeType === 1; n = n.parentElement) fonds.push(getComputedStyle(n).backgroundColor)
+  return { couleur: getComputedStyle(e).color, fonds }
+}).catch(() => null)
+
+/** #887 : le contraste des deux boutons, en clair puis en sombre. */
+async function lireLesContrastes(page, arreter, quitter) {
+  const lectures = {}
+  for (const [theme, sombre] of [['Clair', false], ['Sombre', true]]) {
+    await basculer(page, sombre)
+    await page.waitForTimeout(300)
+    lectures[`salleArreter${theme}`] = lectureDuContraste(await lireLesCouleurs(arreter))
+    lectures[`salleQuitter${theme}`] = lectureDuContraste(await lireLesCouleurs(quitter))
+  }
+  await basculer(page, false)
+  return lectures
+}
+
 /** La salle, par la carte (« Rejoindre ») ou par la reprise du produit, puis le choix du mode. */
 async function entrerDansLaSalle(page) {
   await page.goto(`${BASE}/teacher/seances`, { waitUntil: 'domcontentloaded' })
@@ -102,9 +124,13 @@ async function lireLaBarre(page, taille) {
     arreter: lectureDuBouton(mArreter, vue, options),
     quitter: lectureDuBouton(mQuitter, vue, options),
     chevauchement: lectureDuChevauchement(mArreter?.rect, mQuitter?.rect),
+    ...(await lireLesContrastes(page, arreter, quitter)),
     mesures: { vue, arreter: mArreter, quitter: mQuitter },
   }
 }
+
+/** Les constats de #900, puis ceux du contraste des boutons (#887). */
+const constatsDe = (taille) => [...constatsBarre(taille), ...constatsContrasteSalle()]
 
 const journalDeLErreur = (erreur) => String(erreur?.message ?? erreur).split('\n').map((l) => l.trim()).filter(Boolean)
   .slice(0, 14).join(' | ').slice(0, 1500)
@@ -136,14 +162,14 @@ try {
   }
   for (const taille of TAILLES) {
     if (echecCommun) {
-      resultats.push({ taille: taille.nom, echec: echecCommun, constats: constater(constatsBarre(taille.nom), {}) })
+      resultats.push({ taille: taille.nom, echec: echecCommun, constats: constater(constatsDe(taille.nom), {}) })
       continue
     }
     try {
       await page.setViewportSize({ width: taille.width, height: taille.height })
       const { mesures, ...lectures } = await lireLaBarre(page, taille)
       await capturerLesDeuxThemes(page, taille)
-      resultats.push({ taille: taille.nom, echec: null, lectures, mesures, constats: constater(constatsBarre(taille.nom), lectures) })
+      resultats.push({ taille: taille.nom, echec: null, lectures, mesures, constats: constater(constatsDe(taille.nom), lectures) })
     } catch (erreur) {
       await page.screenshot({ path: join(dossier, `erreur_${taille.nom}.png`), fullPage: true }).catch(() => {})
       resultats.push({ taille: taille.nom, echec: `erreur du parcours : ${journalDeLErreur(erreur)}`, constats: [] })
