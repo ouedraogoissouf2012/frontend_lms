@@ -189,7 +189,7 @@ describe('constants/visio (#24)', () => {
    * #903 : modérer la salle et lancer l'enregistrement sont deux questions. Le serveur rend chacune à part :
    * le coordinateur et l'admin modèrent (`is_moderator`, le claim du jeton) sans pouvoir enregistrer.
    */
-  it('V20 — #903 : le statut de moderateur est lu dans is_moderator, a part du droit d'enregistrer', () => {
+  it("V20 — #903 : le statut de moderateur est lu dans is_moderator, a part du droit d'enregistrer", () => {
     vi.stubEnv('VITE_JITSI_DOMAIN', 'visio.klassci.com')
     const config = buildRoomConfigFromResponse(
       reponseJoin({
