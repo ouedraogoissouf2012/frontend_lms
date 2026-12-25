@@ -10,7 +10,7 @@
 
     <!-- #892 : pas `.header-actions`, que la règle mobile globale (mobile/_navigation.css) empile en colonne et étire à
          100 % : la cloche et l'avatar restent côte à côte. -->
-    <div class="mobile-header__actions">
+    <div class="mobile-header__actions header-actions">
       <button @click="toggleNotifications" class="action-btn" aria-label="Notifications">
         <i class="fa fa-bell action-icon"></i>
         <span v-if="hasUnreadNotifications" class="notification-badge"></span>

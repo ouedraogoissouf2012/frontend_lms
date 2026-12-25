@@ -1,6 +1,6 @@
 <template>
   <nav class="sidebar-nav">
-    <div class="nav-section" v-if="secondaryNavItems.length > 0">
+    <div class="nav-section">
       <h3 class="section-title">Navigation</h3>
 
       <router-link
