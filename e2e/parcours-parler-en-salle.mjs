@@ -25,7 +25,8 @@ import { connecter } from './connexion.mjs'
 import { bouton } from './gestes.mjs'
 import { TAILLES } from './formulaires.mjs'
 import {
-  FAUX_JITSI_ESPION, constater, constatsParler, lectureDesBoutons, lectureDesCommandes, resumeParler,
+  FAUX_JITSI_ESPION, constater, constatsParler, lectureDesBoutons, lectureDesCommandes, lectureDesDemandesDeMicro,
+  resumeParler, salleSimulee,
 } from './parler-en-salle.mjs'
 
 const [fichierJeu, fichierSeances, sortie] = process.argv.slice(2)
@@ -162,6 +163,8 @@ async function parcourir(navigateur, page, taille, derniere) {
     lectures.boutons = lectureDesBoutons(await lireLesLignes(page))
     await capturerLesDeuxThemes(page, 'salle', taille)
 
+    // #912 : la salle connaît les participants des apprenants, chacun avec son compte (`userContext.id`).
+    await page.evaluate((salle) => { window.__salleJitsi = salle }, salleSimulee(seances.apprenants))
     const donnerC = ligneDe(page, noms.C).getByRole('button', { name: 'Donner la parole' })
     if (await donnerC.count()) {
       await donnerC.click()
@@ -177,6 +180,7 @@ async function parcourir(navigateur, page, taille, derniere) {
       await page.waitForTimeout(800)
     }
     lectures.refus = await texteDe(ligneDe(page, noms.A).locator('[role="alert"]'))
+    lectures.micro = lectureDesDemandesDeMicro(await appelsJitsi(page))
     await capturerLesDeuxThemes(page, 'refus', taille)
 
     const avantArret = (await appelsJitsi(page)).length

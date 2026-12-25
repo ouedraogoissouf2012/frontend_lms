@@ -8,7 +8,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   CONSIGNES_APPLIQUEES, CONSIGNES_DEFAITES, FAUX_JITSI_ESPION, PAROLE_DONNEE, PHRASE_MICROS, PHRASE_SUIVI,
-  REFUS_DIFFUSION, boutonsAttendus, constater, constatsParler, lectureDesBoutons, lectureDesCommandes, resumeParler,
+  REFUS_DIFFUSION, boutonsAttendus, constater, constatsParler, lectureDesBoutons, lectureDesCommandes,
+  lectureDesDemandesDeMicro, resumeParler, salleSimulee,
 } from '../../e2e/parler-en-salle.mjs'
 
 const NOMS = { A: 'Eleve 1 E2E', B: 'Eleve 2 E2E', C: 'Eleve 3 E2E' }
@@ -18,6 +19,7 @@ const CONFORME = {
   panneau: `${PHRASE_MICROS} ${PHRASE_SUIVI}`,
   boutons: boutonsAttendus(NOMS),
   donnee: PAROLE_DONNEE,
+  micro: 'askToUnmute(jitsi-C)',
   refus: REFUS_DIFFUSION,
   defaites: CONSIGNES_DEFAITES,
 }
@@ -44,14 +46,14 @@ describe('lectureDesBoutons et boutonsAttendus', () => {
 })
 
 describe('constater', () => {
-  it('le parcours conforme : sept constats verts', () => {
+  it('le parcours conforme : huit constats verts', () => {
     const c = constater(constatsParler(NOMS), CONFORME)
-    expect(c).toHaveLength(7)
+    expect(c).toHaveLength(8)
     expect(c.every((x) => x.vert)).toBe(true)
   })
 
   it('le front d’avant #897 (aucun ordre, aucun panneau) : tout est rouge', () => {
-    const c = constater(constatsParler(NOMS), { appliquees: '', panneau: '', boutons: '', donnee: '', refus: '', defaites: '' })
+    const c = constater(constatsParler(NOMS), { appliquees: '', panneau: '', boutons: '', donnee: '', refus: '', defaites: '', micro: '' })
     expect(c.every((x) => !x.vert)).toBe(true)
   })
 
@@ -82,6 +84,36 @@ describe('resumeParler', () => {
   })
 })
 
+describe('#912 — la salle simulée et les demandes de micro', () => {
+  const APPRENANTS = { A: { id: 11, nom: 'Eleve 1 E2E' }, C: { id: 13, nom: 'Eleve 3 E2E' } }
+
+  it('la forme de getRoomsInfo() : un participant par apprenant, son compte en chaîne dans userContext.id', () => {
+    const participants = salleSimulee(APPRENANTS).rooms[0].participants
+    expect(salleSimulee(APPRENANTS).rooms[0].isMainRoom).toBe(true)
+    expect(participants.slice(1)).toEqual([
+      { id: 'jitsi-A', role: 'participant', displayName: 'Eleve 1 E2E', userContext: { id: '11', name: 'Eleve 1 E2E' } },
+      { id: 'jitsi-C', role: 'participant', displayName: 'Eleve 3 E2E', userContext: { id: '13', name: 'Eleve 3 E2E' } },
+    ])
+  })
+
+  it('ne lit que askToUnmute, arguments compris', () => {
+    const appels = [{ nom: 'toggleModeration', args: [true, 'audio'] }, { nom: 'askToUnmute', args: ['jitsi-C'] }]
+    expect(lectureDesDemandesDeMicro(appels)).toBe('askToUnmute(jitsi-C)')
+    expect(lectureDesDemandesDeMicro(undefined)).toBe('')
+  })
+
+  it('le front d’avant #912 (aucune demande, phrase de repli) : deux constats rouges', () => {
+    const avant = { ...CONFORME, micro: '', donnee: 'Parole donnée. Activez son micro dans la liste des participants de la salle.' }
+    const rouges = constater(constatsParler(NOMS), avant).filter((x) => !x.vert)
+    expect(rouges).toHaveLength(2)
+  })
+
+  it('une demande de micro pour l’apprenant refusé rougit (égalité exacte)', () => {
+    const c = constater(constatsParler(NOMS), { ...CONFORME, micro: 'askToUnmute(jitsi-C) | askToUnmute(jitsi-A)' })
+    expect(c.find((x) => x.libelle.startsWith('le micro de C')).vert).toBe(false)
+  })
+})
+
 describe('le faux Jitsi espion', () => {
   it('consigne les commandes et laisse émettre un événement', () => {
     const fenetre = {}
@@ -95,6 +127,17 @@ describe('le faux Jitsi espion', () => {
     fenetre.__emettreJitsi('recordingStatusChanged', { on: true })
     expect(fenetre.__appelsJitsi).toEqual([{ nom: 'toggleModeration', args: [true, 'audio'] }])
     expect(recus).toEqual([{ on: true }])
+  })
+
+  it('#912 : getRoomsInfo() rend la salle posée par le parcours, une salle vide sinon', async () => {
+    const fenetre = {}
+    new Function('window', 'document', FAUX_JITSI_ESPION)(fenetre, {
+      createElement: () => ({ style: {}, remove() {} }),
+    })
+    const salle = new fenetre.JitsiMeetExternalAPI('visio.test', { parentNode: { appendChild() {} } })
+    expect(await salle.getRoomsInfo()).toEqual({ rooms: [] })
+    fenetre.__salleJitsi = salleSimulee({ C: { id: 13, nom: 'Eleve 3 E2E' } })
+    expect(await salle.getRoomsInfo()).toBe(fenetre.__salleJitsi)
   })
 })
 
