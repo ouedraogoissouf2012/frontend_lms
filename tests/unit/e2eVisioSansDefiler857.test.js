@@ -4,7 +4,8 @@
  */
 import { describe, it, expect } from 'vitest'
 import {
-  AUCUNE_SALLE, AUCUN_MOTIF, CONSTATS_SANS_DEFILER, DEMARRAGE, OUVERTURE, SALLE_AU_PREMIER_PLAN,
+  AUCUNE_SALLE, AUCUN_MOTIF, CONSTATS_SANS_DEFILER, DEMARRAGE, ETAT_EN_DIRECT, OUVERTURE, SALLE_AU_PREMIER_PLAN,
+  lectureDesEtats,
   constater, dansLaFenetre, lectureDeLaSalle, lectureDesAppels, lectureDuMotif, lectureEnVue, position, resumeSansDefiler,
 } from '../../e2e/visio-sans-defiler.mjs'
 
@@ -60,6 +61,7 @@ const LECTURES_VERTES = {
   apprenantEchec: 'motif lu « Réseau indisponible » | dans la fenêtre',
   apprenantAttente: `${OUVERTURE} | dans la fenêtre`,
   apprenantSalle: SALLE_AU_PREMIER_PLAN,
+  apprenantEtat: ETAT_EN_DIRECT,
 }
 
 describe('constater', () => {
@@ -72,7 +74,7 @@ describe('constater', () => {
     const avant = constater({
       attente: 'Démarrage... | dans la fenêtre', appels: 'start 200, join absent', salle: AUCUNE_SALLE,
       echec: AUCUN_MOTIF, apprenantEchec: AUCUN_MOTIF, apprenantAttente: 'Validation en cours... | dans la fenêtre',
-      apprenantSalle: SALLE_AU_PREMIER_PLAN,
+      apprenantSalle: SALLE_AU_PREMIER_PLAN, apprenantEtat: ETAT_EN_DIRECT,
     })
     const rouges = avant.filter((c) => !c.vert).map((c) => c.libelle)
     expect(rouges).toHaveLength(6)
@@ -96,5 +98,21 @@ describe('resumeSansDefiler', () => {
     expect(resumeSansDefiler([{ taille: 'grand', echec: 'x', constats }]).vert).toBe(false)
     expect(resumeSansDefiler([{ taille: 'grand', echec: null, constats: [] }]).vert).toBe(false)
     expect(resumeSansDefiler([]).vert).toBe(false)
+  })
+})
+
+describe('#889 — un seul état de la visio sur la fiche', () => {
+  it('lectureDesEtats : les états lus, dans leur ordre, ou « aucun état lu »', () => {
+    expect(lectureDesEtats('… COURS EN DIRECT …')).toBe(ETAT_EN_DIRECT)
+    expect(lectureDesEtats('La visio ouvrira 15 minutes avant le cours\n … COURS  EN DIRECT'))
+      .toBe('La visio ouvrira 15 minutes avant le cours + COURS EN DIRECT')
+    expect(lectureDesEtats('')).toBe('aucun état lu')
+  })
+
+  it('les deux états ensemble (l’écran d’avant #889) : rouge ; aucun état lu : rouge', () => {
+    const constat = (lu) => constater({ ...LECTURES_VERTES, apprenantEtat: lu }).find((c) => c.libelle.includes('#889'))
+    expect(constat(ETAT_EN_DIRECT).vert).toBe(true)
+    expect(constat('La visio ouvrira 15 minutes avant le cours + COURS EN DIRECT').vert).toBe(false)
+    expect(constat('aucun état lu').vert).toBe(false)
   })
 })
