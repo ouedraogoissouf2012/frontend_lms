@@ -164,12 +164,11 @@ describe('#897 — la gestion (coordinateur, admin) lit le bloc du participant, 
     expect(blocDe(w)).not.toContain('Si vous')
   })
 
-  it('l’apprenant retire son choix dans Paramètres ; le coordinateur et l’admin, qui n’y ont pas d’écran, ici', () => {
-    expect(blocDe(monter('etudiant'))).toContain(RETRAIT_PARAMETRES)
-    for (const role of ['coordinateur', 'admin']) {
+  it('#899 : l’apprenant, le coordinateur et l’admin retirent leur choix dans Paramètres, plus « ici »', () => {
+    for (const role of ['etudiant', 'coordinateur', 'admin']) {
       const t = blocDe(monter(role))
-      expect(t).toContain(RETRAIT_ICI)
-      expect(t).not.toContain('Paramètres')
+      expect(t).toContain(RETRAIT_PARAMETRES)
+      expect(t).not.toContain(RETRAIT_ICI)
     }
   })
 })

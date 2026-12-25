@@ -46,6 +46,31 @@ onMounted(() => { consent.rafraichirDepuisServeur() })
 </script>
 
 <style scoped>
+/* #899 : la section porte son propre cadre, celui de ses voisines dans les Paramètres (mêmes jetons). Elle ne dépend
+   plus du style de la page qui la monte : ceux de la gestion n'en définissent aucun pour elle. */
+.settings-section {
+  background: var(--card-bg);
+  border-radius: 0.75rem;
+  box-shadow: var(--card-shadow);
+  padding: 1.5rem;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-primary);
+}
+
+.section-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0;
+}
+
 .consent-settings__note {
   margin: 0 0 0.75rem;
   color: var(--text-secondary);
