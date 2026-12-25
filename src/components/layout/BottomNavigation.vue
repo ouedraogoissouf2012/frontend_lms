@@ -14,7 +14,7 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { partagerPourLeTelephone, useNavigation } from '@/composables/useNavigation'
 
@@ -32,7 +32,20 @@ const handleResize = () => {
   isMobile.value = window.innerWidth < 768
 }
 onMounted(() => window.addEventListener('resize', handleResize))
-onUnmounted(() => window.removeEventListener('resize', handleResize))
+
+// #888 : la barre est fixe ; elle publie la hauteur qu'elle occupe, zone sûre de l'appareil comprise, pour que le
+// contenu la réserve (DashboardLayout) et qu'un bouton fixe de page se pose au-dessus (Forum). Le nom est écrit en
+// clair : c'est ainsi que la garde lint:proprietes reconnaît la définition de la variable.
+function publierLaReserve(affichee) {
+  const racine = document.documentElement.style
+  if (affichee) racine.setProperty('--reserve-du-bas', 'calc(56px + env(safe-area-inset-bottom, 0px))')
+  else racine.removeProperty('--reserve-du-bas')
+}
+watch(isMobile, publierLaReserve, { immediate: true })
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize)
+  publierLaReserve(false)
+})
 
 // Etat actif : responsabilite de presentation, derivee de la route courante.
 function isActive(path) {
@@ -46,7 +59,10 @@ function isActive(path) {
   bottom: 0;
   left: 0;
   right: 0;
-  height: 56px;
+  /* #888 : les 56px de la barre, plus la zone sûre de l'appareil (indicateur d'accueil) sous ses icônes. */
+  height: calc(56px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
   background: var(--card-bg);
   border-top: 1px solid var(--border-primary);
   display: flex;
