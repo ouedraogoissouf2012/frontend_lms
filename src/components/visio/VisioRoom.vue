@@ -94,7 +94,7 @@ const enregistrement = useRoomRecording({
 const consignes = useConsignesDeCaptation({
   executer: room.executer,
   getSeanceId: () => visioStore.activeSeanceId,
-  estModerateur: () => visioStore.roomConfig?.estModerateur === true,
+  estModerateur: () => visioStore.roomConfig?.canManageRecording === true,
 })
 
 // L'observation est posée AVANT le montage : un enregistrement déjà en cours à l'entrée doit être reflété, pas manqué.
