@@ -50,7 +50,7 @@ export function useFiltreDePeriode() {
   function seancesRetenues(seances, classes) {
     if (choix.value === TOUTES) return seances
     const deLaPeriode = new Set(classes.filter(classeRetenue).map((c) => c.id))
-    return seances.filter((s) => deLaPeriode.has(s.classe?.id))
+    return seances.filter((s) => deLaPeriode.has(s.classe_id))
   }
 
   return { periodes, choix, charger, classeRetenue, seancesRetenues }
