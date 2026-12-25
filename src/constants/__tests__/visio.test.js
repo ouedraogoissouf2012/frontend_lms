@@ -112,6 +112,7 @@ describe('constants/visio (#24)', () => {
           visio_token: 'jeton',
           visio_token_available: true,
           can_manage_recording: true,
+          is_moderator: true,
         }),
         { displayName: 'Awa' },
       ),
@@ -121,6 +122,7 @@ describe('constants/visio (#24)', () => {
       jwt: 'jeton',
       displayName: 'Awa',
       canManageRecording: true,
+      estModerateur: true,
     })
   })
 
@@ -181,6 +183,32 @@ describe('constants/visio (#24)', () => {
       reponseJoin({ visio_room_id: 'lms_abc', visio_token: 'jeton', visio_token_available: true }),
     )
     expect(config.canManageRecording).toBe(false)
+  })
+
+  /**
+   * #903 : modérer la salle et lancer l'enregistrement sont deux questions. Le serveur rend chacune à part :
+   * le coordinateur et l'admin modèrent (`is_moderator`, le claim du jeton) sans pouvoir enregistrer.
+   */
+  it("V20 — #903 : le statut de moderateur est lu dans is_moderator, a part du droit d'enregistrer", () => {
+    vi.stubEnv('VITE_JITSI_DOMAIN', 'visio.klassci.com')
+    const config = buildRoomConfigFromResponse(
+      reponseJoin({
+        visio_room_id: 'lms_abc',
+        visio_token: 'jeton',
+        visio_token_available: true,
+        can_manage_recording: false,
+        is_moderator: true,
+      }),
+    )
+    expect(config.estModerateur).toBe(true)
+    expect(config.canManageRecording).toBe(false)
+  })
+
+  it('V21 — #903 : statut absent ou vaguement vrai : ferme par defaut', () => {
+    vi.stubEnv('VITE_JITSI_DOMAIN', 'visio.klassci.com')
+    const base = { visio_room_id: 'lms_abc', visio_token: 'jeton', visio_token_available: true, can_manage_recording: true }
+    expect(buildRoomConfigFromResponse(reponseJoin(base)).estModerateur).toBe(false)
+    expect(buildRoomConfigFromResponse(reponseJoin({ ...base, is_moderator: 'true' })).estModerateur).toBe(false)
   })
 
   it('V18 — salle absente de la reponse : message de salle, pas de jeton', () => {

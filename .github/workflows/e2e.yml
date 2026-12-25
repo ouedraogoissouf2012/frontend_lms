@@ -540,6 +540,19 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-tiroir-mobile.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
 
+      # #903 : le coordinateur modère sans enregistrer. Il participe déjà à une visio EN COURS fictive de l'enseignant 1 ;
+      # la reprise du produit (`visio/active`, puis le vrai `join`) l'amène dans la salle simulée de #897 (ESPION de l'API
+      # IFrame, aucun serveur Jitsi), qui émet le démarrage de l'enregistrement : `join` le dit modérateur sans droit
+      # d'enregistrer, il applique la politique, voit « Donner la parole », et n'a pas « Enregistrer le cours ». 1920 et
+      # 390, clair et sombre ; captures.
+      - name: Le coordinateur modere sans enregistrer (#903, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/moderateur-explicite.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/moderateur-explicite-seance.json"
+          en_e2e node "$PWD/outils/parcours-moderateur-explicite.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/moderateur-explicite-seance.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -599,6 +612,7 @@ jobs:
             cat sortie/contraste-demarrer.md 2>/dev/null || echo "(pas de parcours du contraste du refus de demarrage)"
             cat sortie/consentement-parametres.md 2>/dev/null || echo "(pas de parcours du consentement dans les parametres)"
             cat sortie/tiroir-mobile.md 2>/dev/null || echo "(pas de parcours du tiroir et de l en-tete du telephone)"
+            cat sortie/moderateur-explicite.md 2>/dev/null || echo "(pas de parcours du coordinateur moderateur)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -685,6 +699,9 @@ jobs:
             sortie/consentement-parametres-prepare.json
             sortie/tiroir-mobile.json
             sortie/tiroir-mobile.md
+            sortie/moderateur-explicite.json
+            sortie/moderateur-explicite.md
+            sortie/moderateur-explicite-seance.json
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/
