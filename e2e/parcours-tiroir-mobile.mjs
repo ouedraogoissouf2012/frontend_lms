@@ -3,7 +3,8 @@
 //
 // Pour chacun des cinq rôles (supradmin, admin, coordinateur, enseignant, apprenant), connecté par l'écran, dans les
 // deux thèmes (EXACTEMENT comme l'application : classe `dark` sur <html>, `data-theme`) :
-//   - en-tête : les boîtes de la cloche (« Notifications ») et de l'avatar (« Profil ») lues dans l'en-tête, capturé ;
+//   - en-tête : les boîtes VISIBLES de la cloche (« Notifications ») et de l'avatar (« Profil ») lues dans l'en-tête,
+//     capturé ;
 //   - tiroir : le tiroir ☰ ouvert, ses titres de section et les entrées qui suivent chacun, capturé.
 // Aucune écriture : le parcours ne fait que lire des pages. Mêmes noms de captures avant et après.
 //
@@ -31,19 +32,24 @@ const basculer = (page, sombre) => page.evaluate((s) => {
   document.documentElement.setAttribute('data-theme', s ? 'dark' : 'light')
 }, sombre)
 
-/** Lu dans la page : la boîte de l'en-tête du téléphone, de sa cloche et de son avatar. */
+/**
+ * Lu dans la page : la boîte de l'en-tête du téléphone, et de ce qui SE VOIT de sa cloche et de son avatar : le premier
+ * enfant de chaque bouton (le pictogramme de la cloche, le rond des initiales), sinon le bouton. La zone tactile de
+ * 44px, transparente, n'est pas ce que lit l'utilisateur.
+ */
 function lireLEnTete() {
   const enBoite = (el) => {
     if (!el) return null
     const b = el.getBoundingClientRect()
     return b.width > 0 && b.height > 0 ? { gauche: b.left, haut: b.top, largeur: b.width, hauteur: b.height } : null
   }
+  const visible = (bouton) => (bouton ? enBoite(bouton.firstElementChild) ?? enBoite(bouton) : null)
   const entete = document.querySelector('header.mobile-header')
   if (!entete) return null
   return {
     barre: enBoite(entete),
-    cloche: enBoite(entete.querySelector('button[aria-label="Notifications"]')),
-    avatar: enBoite(entete.querySelector('button[aria-label="Profil"]')),
+    cloche: visible(entete.querySelector('button[aria-label="Notifications"]')),
+    avatar: visible(entete.querySelector('button[aria-label="Profil"]')),
   }
 }
 

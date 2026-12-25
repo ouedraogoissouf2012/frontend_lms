@@ -4,7 +4,9 @@
 // Pour chacun des cinq rôles (supradmin, admin, coordinateur, enseignant, apprenant), au téléphone (390px), dans les
 // deux thèmes :
 //   - l'en-tête : la cloche et l'avatar sont côte à côte, sur UNE ligne (leurs centres à la même hauteur, l'avatar à
-//     droite de la cloche), et tiennent dans la hauteur de l'en-tête (ils ne débordent pas sur la page) ;
+//     droite de la cloche), et tiennent dans la hauteur de l'en-tête (ils ne débordent pas sur la page). Les boîtes
+//     sont celles de ce qui SE VOIT (le pictogramme de la cloche, le rond des initiales), non la zone tactile de 44px :
+//     celle-ci dépasse de l'en-tête d'environ 1,5px à cause de sa marge haute (safe-area, hors #892) ;
 //   - le tiroir ☰ : il s'ouvre, et chaque titre de section qu'il affiche est suivi d'au moins une entrée (un titre
 //     sans entrée, « Navigation » de l'admin, tiroir du supradmin, est rouge).
 // Les sections sont lues par leurs TITRES (h1 à h6) et les entrées (liens, boutons) qui les suivent jusqu'au titre
