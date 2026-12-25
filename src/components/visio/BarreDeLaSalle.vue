@@ -124,7 +124,7 @@ defineEmits(['basculer', 'quitter'])
 /* #900 : au téléphone, deux lignes — le titre et l'état, puis les commandes, lisibles et touchables. */
 @media (max-width: 640px) {
   .visio-room__bar {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 0.5rem 0.75rem;
     padding: 0.5rem 0.75rem;
   }
