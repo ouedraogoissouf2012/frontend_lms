@@ -24,57 +24,35 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { provide, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import UniversalCalendar from '@/components/calendar/UniversalCalendar.vue'
 import { lmsService } from '@/services/lms'
-import { useTrackedVisioJoin } from '@/composables/useTrackedVisioJoin'
+import { CLE_ENTREE_EN_VISIO, useEntreeEnVisio } from '@/composables/useEntreeEnVisio'
 import { useScheduleConnexion } from '@/composables/useScheduleConnexion'
 import { notifyVisioError } from '@/services/visioFeedback'
-import { messageForReason } from '@/services/errorHandler'
 import { routeVersLAction } from '@/utils/ficheDeSeance'
 
 const router = useRouter()
 const calendarRef = ref(null)
-const { joinTrackedVisio } = useTrackedVisioJoin('Enseignant')
 const { currentUser, connecte } = useScheduleConnexion()
+const entree = useEntreeEnVisio({ nomParDefaut: 'Enseignant', nom: () => currentUser.value?.name })
+provide(CLE_ENTREE_EN_VISIO, entree.etat)
 
 async function handleEventAction({ type, data }) {
   console.log('[TeacherSchedule] Action:', type, data)
 
   switch (type) {
+    // #883 : l'entrée et le démarrage passent par useEntreeEnVisio ; leur attente et leur refus se lisent sous le
+    // bouton du pied d'événement (injection), plus dans un toast.
     case 'joinVisio':
-      try {
-        await joinTrackedVisio(data, {
-          displayName: currentUser.value?.name || 'Enseignant',
-        })
-      } catch (error) {
-        console.error('[TeacherSchedule] Room visio absente:', error)
-        notifyVisioError(error, 'Erreur lors de la connexion a la visio')
-      }
+      await entree.entrer(data)
       break
 
     case 'startVisio':
-      // Enseignant demarre la visio - appeler API puis ouvrir Jitsi
-      try {
-        const result = await lmsService.startVisio(data.id)
-        if (result.success) {
-          await joinTrackedVisio(data, {
-            roomSource: result.data,
-            displayName: currentUser.value?.name || 'Enseignant',
-          })
-          console.log('[TeacherSchedule] Visio demarree avec tracking:', data.id)
-          // Rafraichir le calendrier
-          if (calendarRef.value?.refreshEvents) {
-            await calendarRef.value.refreshEvents()
-          }
-        } else {
-          notifyVisioError(null, messageForReason(result?.reason) ?? 'Impossible de demarrer la visio')
-        }
-      } catch (error) {
-        console.error('[TeacherSchedule] Erreur demarrage visio:', error)
-        notifyVisioError(error, 'Erreur lors du demarrage de la visio')
+      if (await entree.demarrer(data) && calendarRef.value?.refreshEvents) {
+        await calendarRef.value.refreshEvents()
       }
       break
 
