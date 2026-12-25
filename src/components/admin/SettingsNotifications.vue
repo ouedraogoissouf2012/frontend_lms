@@ -29,6 +29,29 @@
           </label>
         </div>
       </div>
+      <!-- front#914 : le coordinateur anime des séances ; ses rappels sont lus et écrits sur le serveur. -->
+      <div v-if="avecRappels" class="preference-item">
+        <div class="preference-info">
+          <label class="preference-label" for="rappels-de-seance">Rappels de séances</label>
+          <p class="preference-description">Un courriel avant chacune de vos séances en direct, avec le nombre d’apprenants inscrits. Les délais sont fixés par votre école.</p>
+          <p v-if="rappels.erreurDeLecture.value" class="preference-erreur" role="alert">
+            {{ rappels.erreurDeLecture.value }}
+            <button type="button" class="preference-relire" @click="rappels.charger">Réessayer</button>
+          </p>
+        </div>
+        <div class="preference-control">
+          <label class="toggle-switch">
+            <input
+              id="rappels-de-seance"
+              type="checkbox"
+              :checked="rappels.actifs.value === true"
+              :disabled="rappels.actifs.value === null || rappels.enCours.value"
+              @change="rappels.regler($event.target.checked)"
+            >
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -39,12 +62,21 @@
  * interrupteurs (email + alertes système) en v-model (defineModel) ; chaque
  * changement émet `save` pour que le parent persiste les préférences. Aucun appel API.
  */
+import { watch } from 'vue'
 import { BellIcon } from '@heroicons/vue/24/outline'
+import { useRappelsDeSeance } from '@/composables/useRappelsDeSeance'
 
 const emailNotifications = defineModel('emailNotifications', { type: Boolean, default: true })
 const systemAlerts = defineModel('systemAlerts', { type: Boolean, default: true })
 
+// front#914 : « Rappels de séances », pour la gestion qui anime des séances (le coordinateur), lu sur le serveur.
+const props = defineProps({ avecRappels: { type: Boolean, default: false } })
 const emit = defineEmits(['save'])
+
+const rappels = useRappelsDeSeance()
+// AdminSettings ne lit le compte qu'à SON montage (useAdminSettings), donc APRÈS celui de cette section : la lecture
+// part quand le rôle devient connu, une fois, et non au seul montage (l'interrupteur resterait sinon désactivé).
+watch(() => props.avecRappels, (avec) => { if (avec && rappels.actifs.value === null) rappels.charger() }, { immediate: true })
 </script>
 
 <style scoped>
@@ -171,5 +203,27 @@ input:checked + .toggle-slider:before {
   .preference-control {
     margin-left: 0;
   }
+}
+.toggle-switch input:disabled + .toggle-slider {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.preference-erreur {
+  margin: 0.375rem 0 0;
+  color: var(--error-text);
+  font-size: 0.875rem;
+}
+
+.preference-relire {
+  margin-left: 0.5rem;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--primary-color);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 }
 </style>

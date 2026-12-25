@@ -39,6 +39,15 @@ export const coreRoutes = [
     component: () => import('@/views/ActivateAccount.vue'),
     meta: { title: 'Choisir un mot de passe' }
   },
+  // lms_backend#1936 (P9) : le lien « Ne plus recevoir les rappels de séance » d'un courriel. Publique pour la même
+  // raison que l'activation : ni `guest` (une session ouverte doit pouvoir l'ouvrir), ni `requiresAuth` (aucune
+  // connexion n'est demandée). La page attend un clic avant d'écrire (front#914).
+  {
+    path: '/rappels/desabonnement/:compte',
+    name: 'RappelsDesabonnement',
+    component: () => import('@/views/RappelsDesabonnement.vue'),
+    meta: { title: 'Rappels de séance' }
+  },
   // Redirection / vers dashboard approprié
   {
     path: '/',
