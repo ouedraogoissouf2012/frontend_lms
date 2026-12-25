@@ -78,7 +78,8 @@ const room = useJitsiRoom()
 const mirror = useVisioRecordingMirror({ getSeanceId: () => visioStore.activeSeanceId })
 
 // #673 - l'enseignant commande l'enregistrement SANS quitter la salle (cf. useRoomRecording). L'autorite vient du
-// SERVEUR, via la configuration de salle : la meme valeur decide du statut de moderateur dans le jeton.
+// SERVEUR, via la configuration de salle : `canManageRecording` est ce que `recording/start` accorde (l'enseignant
+// proprietaire, #1918). Ce n'est PAS le statut de moderateur : la gestion de l'ecole modere sans enregistrer (#903).
 const enregistrement = useRoomRecording({
   isRecording: room.isRecording,
   isJoined: room.isJoined,
@@ -88,10 +89,12 @@ const enregistrement = useRoomRecording({
 })
 
 // #897 : le modérateur, et lui seul, fait appliquer la politique servie ; son panneau n'existe que pendant l'enregistrement.
+// #903 : le modérateur est celui que le jeton dit modérateur (`is_moderator`), gestion comprise. Les ordres Jitsi sont
+// idempotents : l'enseignant et la gestion qui les appliquent tous deux posent le même état de la salle.
 const consignes = useConsignesDeCaptation({
   executer: room.executer,
   getSeanceId: () => visioStore.activeSeanceId,
-  estModerateur: () => visioStore.roomConfig?.canManageRecording === true,
+  estModerateur: () => visioStore.roomConfig?.estModerateur === true,
 })
 
 // L'observation est posée AVANT le montage : un enregistrement déjà en cours à l'entrée doit être reflété, pas manqué.

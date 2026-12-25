@@ -37,7 +37,10 @@ vi.mock('@/services/visioFeedback', () => ({
 import VisioRoom from '@/components/visio/VisioRoom.vue'
 import { useVisioStore } from '@/stores/visio'
 
-const ROOM_CONFIG = { domain: 'visio.test', roomName: 'lms_abc', jwt: 'jeton', displayName: 'Awa', canManageRecording: true }
+// #903 : l'enseignant propriétaire modère (`estModerateur`) ET peut enregistrer (`canManageRecording`), deux drapeaux.
+const ROOM_CONFIG = {
+  domain: 'visio.test', roomName: 'lms_abc', jwt: 'jeton', displayName: 'Awa', canManageRecording: true, estModerateur: true,
+}
 const STATUT = {
   success: true,
   data: {
@@ -124,7 +127,7 @@ describe('VisioRoom — le modérateur applique la politique servie (#897)', () 
   })
 
   it('un participant qui n’est pas modérateur : aucune lecture, aucun ordre, aucun panneau', async () => {
-    const wrapper = await ouvrirSalle({ ...ROOM_CONFIG, canManageRecording: false })
+    const wrapper = await ouvrirSalle({ ...ROOM_CONFIG, canManageRecording: false, estModerateur: false })
 
     jitsi.last().emit('recordingStatusChanged', { on: true, mode: 'file' })
     await flushPromises()
@@ -180,6 +183,44 @@ describe('VisioRoom — « Donner la parole » (#897)', () => {
 
     expect(wrapper.get('[role="alert"]').text())
       .toBe("Cet apprenant n'a pas accordé la Diffusion : il ne peut pas recevoir la parole.")
+    wrapper.unmount()
+  })
+})
+
+/**
+ * #903 — le statut de modérateur vient de `estModerateur` (`is_moderator` du serveur, le claim du jeton), plus du droit
+ * d'enregistrer. La gestion de l'école modère sans enregistrer : elle applique les consignes et voit « Donner la
+ * parole », sans le bouton « Enregistrer le cours ». Les ordres Jitsi sont idempotents : deux modérateurs qui les
+ * appliquent posent le même état.
+ */
+describe('VisioRoom — le statut de modérateur est explicite (#903)', () => {
+  it('la gestion modère sans enregistrer : consignes, panneau, et aucun bouton d’enregistrement', async () => {
+    const wrapper = await ouvrirSalle({ ...ROOM_CONFIG, canManageRecording: false, estModerateur: true })
+
+    jitsi.last().emit('recordingStatusChanged', { on: true, mode: 'file' })
+    await flushPromises()
+
+    expect(h.lms.getVisioRecording).toHaveBeenCalledWith(349)
+    expect(commandesDeModeration()).toEqual([
+      { name: 'toggleModeration', args: [true, 'audio'] },
+      { name: 'toggleModeration', args: [true, 'video'] },
+      { name: 'setFollowMe', args: [true, true] },
+    ])
+    const awa = wrapper.findAll('.moderation-en-salle__apprenant').find((l) => l.text().includes('Awa Koné'))
+    expect(awa.find('button').text()).toBe('Donner la parole')
+    expect(wrapper.find('.visio-room__record').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('le droit d’enregistrer seul ne fait pas modérateur : aucune lecture, aucun ordre, aucun panneau', async () => {
+    const wrapper = await ouvrirSalle({ ...ROOM_CONFIG, canManageRecording: true, estModerateur: false })
+
+    jitsi.last().emit('recordingStatusChanged', { on: true, mode: 'file' })
+    await flushPromises()
+
+    expect(h.lms.getVisioRecording).not.toHaveBeenCalled()
+    expect(commandesDeModeration()).toEqual([])
+    expect(wrapper.find('.moderation-en-salle').exists()).toBe(false)
     wrapper.unmount()
   })
 })
