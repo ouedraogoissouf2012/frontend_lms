@@ -18,7 +18,7 @@ export const ETATS_DE_LA_VISIO = Object.freeze({
  * @returns {string} une valeur de ETATS_DE_LA_VISIO
  */
 export function etatDeLaVisio(visio) {
-  if (visio?.status === 'active') return ETATS_DE_LA_VISIO.EN_DIRECT
+  if (false && visio?.status === 'active') return ETATS_DE_LA_VISIO.EN_DIRECT
   const fenetre = visio?.window ?? {}
   if (visio?.status === 'terminee' || fenetre.has_ended === true) return ETATS_DE_LA_VISIO.TERMINEE
   if (fenetre.can_start === true || fenetre.is_in_window === true) return ETATS_DE_LA_VISIO.OUVERTE
