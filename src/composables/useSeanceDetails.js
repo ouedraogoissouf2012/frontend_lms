@@ -1,4 +1,4 @@
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { formatDateWeekday, formatTime as fmtTime } from '@/utils/formatters'
 import { useRoute, useRouter } from 'vue-router'
 import lmsService from '@/services/lms'
@@ -12,6 +12,7 @@ import { isVisioRecordingProviderEnabled } from '@/constants/visio'
 import { useTrackedVisioJoin } from '@/composables/useTrackedVisioJoin'
 import { useDemarrerEtEntrer } from '@/composables/useDemarrerEtEntrer'
 import { useVisioRecordingControls } from '@/composables/useVisioRecordingControls'
+import { useVisioStore } from '@/stores/visio'
 import {
   confirmVisioAction,
   notifyVisioSuccess,
@@ -72,8 +73,9 @@ export function useSeanceDetails() {
     recordingProviderEnabled,
   })
 
-  async function loadSeanceDetails() {
-    loading.value = true
+  /** @param {{ silencieux?: boolean }} [options] silencieux : une relecture, sans le chargeur plein écran (#882). */
+  async function loadSeanceDetails({ silencieux = false } = {}) {
+    if (!silencieux) loading.value = true
     error.value = null
     canRetry.value = true
 
@@ -222,6 +224,16 @@ export function useSeanceDetails() {
   function formatTime(isoTimestamp) {
     return fmtTime(isoTimestamp, { fallback: 'Non défini' })
   }
+
+  // #882 : la salle de CETTE séance se ferme (fin de la visio, 404 `visio_ended`, ou départ) : la fiche relit l'état
+  // réel, sans quoi elle restait sur « COURS EN DIRECT » et « Rejoindre le cours ». La séance est reconnue par son
+  // identifiant local ou KLASSCI ; ni une autre séance, ni l'ouverture de la salle ne relancent rien.
+  const visioStore = useVisioStore()
+  const estCetteSeance = (id) => [seanceId.value, seance.value?.id, seance.value?.klassci_seance_id]
+    .some((candidat) => candidat != null && String(candidat) === String(id))
+  watch(() => visioStore.activeSeanceId, (apres, avant) => {
+    if (avant != null && apres == null && estCetteSeance(avant)) void loadSeanceDetails({ silencieux: true })
+  })
 
   onMounted(() => {
     loadSeanceDetails()

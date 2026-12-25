@@ -462,10 +462,6 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/refus-sous-le-bouton.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/refus-sous-le-bouton-seances.json"
           en_e2e node "$PWD/outils/parcours-refus-sous-le-bouton.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/refus-sous-le-bouton-seances.json" "$PWD/sortie"
 
-      # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
-      # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
-      # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
-      # (429), ou si rien n'a été lu. Après tous les parcours, même si l'un d'eux a rougi.
       # #881 : au téléphone, un toast ne cache aucune commande de la salle. L'élève 1 entre dans une visio en cours
       # (séance montée par le script de #816), puis deux 404 rapprochés du heartbeat : le retour dit par un toast, puis
       # le bandeau « présence non suivie » et « Revenir dans le cours », le toast encore affiché. Rectangles lus à 1920
@@ -476,6 +472,17 @@ jobs:
           mkdir -p outils && cp mesure/e2e/*.mjs outils/
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-toast-salle.mjs" "$PWD/sortie/jeu.json" "$PWD/mesure/e2e/coupure-visio.php" "$PWD/back" "$PWD/sortie"
+
+      # #882 : après la fin de la visio, la fiche de la séance relit son état. L'élève 1 entre dans une visio en cours
+      # (séance montée par le script de #816), puis la visio se termine côté serveur (le VRAI 404 visio_ended) : de
+      # retour sur la fiche, plus de « COURS EN DIRECT » ni de « Rejoindre le cours », et le bandeau de la visio
+      # terminée. 1920 et 390 ; captures clair/sombre, mêmes noms avant/après.
+      - name: La fiche apres la fin de la visio (#882, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-fiche-apres-fin.mjs" "$PWD/sortie/jeu.json" "$PWD/mesure/e2e/coupure-visio.php" "$PWD/back" "$PWD/sortie"
 
       # #900 : au téléphone, la barre du haut de la salle n'écrase plus « Arrêter l'enregistrement » ni « Quitter le
       # cours ». L'enseignant 1 entre dans une visio EN COURS fictive (salle simulée, l'espion de #897), l'enregistrement
@@ -489,6 +496,10 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/barre-de-la-salle.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/barre-de-la-salle-seance.json"
           en_e2e node "$PWD/outils/parcours-barre-de-la-salle.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/barre-de-la-salle-seance.json" "$PWD/sortie"
 
+      # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
+      # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
+      # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
+      # (429), ou si rien n'a été lu. Après tous les parcours, même si l'un d'eux a rougi.
       - name: Connexions par minute contre le limiteur (#894)
         if: always()
         run: |
@@ -538,6 +549,7 @@ jobs:
             cat sortie/parler-en-salle.md 2>/dev/null || echo "(pas de parcours de la parole en salle)"
             cat sortie/toast-salle.md 2>/dev/null || echo "(pas de parcours du toast dans la salle)"
             cat sortie/refus-sous-le-bouton.md 2>/dev/null || echo "(pas de parcours du refus sous le bouton)"
+            cat sortie/fiche-apres-fin.md 2>/dev/null || echo "(pas de parcours de la fiche apres la fin)"
             cat sortie/barre-de-la-salle.md 2>/dev/null || echo "(pas de parcours de la barre de la salle)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -609,6 +621,9 @@ jobs:
             sortie/refus-sous-le-bouton.json
             sortie/refus-sous-le-bouton.md
             sortie/refus-sous-le-bouton-seances.json
+            sortie/fiche-apres-fin.json
+            sortie/fiche-apres-fin.md
+            sortie/fiche-apres-fin-seance.json
             sortie/barre-de-la-salle.json
             sortie/barre-de-la-salle.md
             sortie/barre-de-la-salle-seance.json
