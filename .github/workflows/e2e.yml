@@ -517,6 +517,18 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/contraste-demarrer.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/contraste-demarrer-seance.json"
           en_e2e node "$PWD/outils/parcours-contraste-demarrer.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/contraste-demarrer-seance.json" "$PWD/sortie"
 
+      # #899 : le coordinateur et l'admin retirent leur consentement visio dans leurs Paramètres. Le jeu leur dépose un
+      # consentement aux trois finalités (le service de `POST /visio/consent`) et monte une visio EN COURS. À 1920 puis à
+      # 390 : le coordinateur lit la fenêtre « Rejoindre le cours » (elle renvoie aux Paramètres) ; la section est lue avec
+      # la RÉPONSE du serveur ; « Retirer », puis « Tout retirer », sont relus après rechargement. Le supradmin ne l'a pas.
+      - name: Le consentement visio dans les Parametres de la gestion (#899, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/consentement-parametres.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/consentement-parametres-prepare.json"
+          en_e2e node "$PWD/outils/parcours-consentement-parametres.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/consentement-parametres-prepare.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -574,6 +586,7 @@ jobs:
             cat sortie/barre-de-la-salle.md 2>/dev/null || echo "(pas de parcours de la barre de la salle)"
             cat sortie/boutons-sous-la-barre.md 2>/dev/null || echo "(pas de parcours des boutons sous la barre)"
             cat sortie/contraste-demarrer.md 2>/dev/null || echo "(pas de parcours du contraste du refus de demarrage)"
+            cat sortie/consentement-parametres.md 2>/dev/null || echo "(pas de parcours du consentement dans les parametres)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -655,6 +668,9 @@ jobs:
             sortie/contraste-demarrer.json
             sortie/contraste-demarrer.md
             sortie/contraste-demarrer-seance.json
+            sortie/consentement-parametres.json
+            sortie/consentement-parametres.md
+            sortie/consentement-parametres-prepare.json
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/
