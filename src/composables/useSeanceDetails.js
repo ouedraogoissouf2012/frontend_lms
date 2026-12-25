@@ -232,7 +232,7 @@ export function useSeanceDetails() {
   const estCetteSeance = (id) => [seanceId.value, seance.value?.id, seance.value?.klassci_seance_id]
     .some((candidat) => candidat != null && String(candidat) === String(id))
   watch(() => visioStore.activeSeanceId, (apres, avant) => {
-    if (avant != null && apres == null && estCetteSeance(avant) && false) void loadSeanceDetails({ silencieux: true }) // SONDE #882
+    if (avant != null && apres == null && estCetteSeance(avant)) void loadSeanceDetails({ silencieux: true })
   })
 
   onMounted(() => {
