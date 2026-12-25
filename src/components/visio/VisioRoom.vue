@@ -62,6 +62,7 @@ import PresenceNonSuivie from '@/components/visio/PresenceNonSuivie.vue'
 import { jitsiConfigForMode } from '@/constants/visioNetwork'
 import { notifyVisioError } from '@/services/visioFeedback'
 import ChoixDeDepart from '@/components/visio/ChoixDeDepart.vue'
+import { useZoneDesCommandes } from '@/composables/useZoneDesCommandes'
 
 /**
  * Salle de visioconférence embarquée (#673).
@@ -82,7 +83,7 @@ import ChoixDeDepart from '@/components/visio/ChoixDeDepart.vue'
  */
 const visioStore = useVisioStore()
 const container = ref(null)
-
+useZoneDesCommandes(container) // #881 : les toasts se posent sous les commandes de la salle
 const room = useJitsiRoom()
 const mirror = useVisioRecordingMirror({ getSeanceId: () => visioStore.activeSeanceId })
 
