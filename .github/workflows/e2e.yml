@@ -540,6 +540,21 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-tiroir-mobile.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
 
+      # #914 (lms_backend#1936) : les rappels de séance s'enregistrent sur le SERVEUR, et la page du lien du courriel
+      # attend un clic. Le jeu (rappels-preference.php) donne le lien signé de l'apprenant de l'école LMS, celui que le
+      # courriel portera (LienDeDesabonnement, la page du front), et vérifie ses rappels actifs au départ. Sans
+      # connexion, à 1920 puis à 390 : l'ouverture n'écrit RIEN (requêtes vers la porte relevées), « Désactiver »
+      # poste, « Réactiver » supprime, chaque réponse lue. Puis l'apprenant, l'enseignant et le coordinateur de l'école
+      # LMS, et l'apprenant de l'école KLASSCI, règlent l'interrupteur de leurs Paramètres : PUT lu, toast, page
+      # RECHARGÉE, serveur relu. Le fichier du jeu, qui porte le lien signé, n'est pas versé aux artefacts.
+      - name: Les rappels de seance enregistres sur le serveur (#914, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/rappels-preference.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/rappels-preference-prepare.json"
+          en_e2e node "$PWD/outils/parcours-rappels-preference.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/jeu-klassci.json" "$PWD/sortie/rappels-preference-prepare.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -599,6 +614,7 @@ jobs:
             cat sortie/contraste-demarrer.md 2>/dev/null || echo "(pas de parcours du contraste du refus de demarrage)"
             cat sortie/consentement-parametres.md 2>/dev/null || echo "(pas de parcours du consentement dans les parametres)"
             cat sortie/tiroir-mobile.md 2>/dev/null || echo "(pas de parcours du tiroir et de l en-tete du telephone)"
+            cat sortie/rappels-preference.md 2>/dev/null || echo "(pas de parcours des rappels de seance)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -685,6 +701,8 @@ jobs:
             sortie/consentement-parametres-prepare.json
             sortie/tiroir-mobile.json
             sortie/tiroir-mobile.md
+            sortie/rappels-preference.json
+            sortie/rappels-preference.md
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/
