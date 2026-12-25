@@ -4,26 +4,12 @@
       <i class="fa fa-dot-circle-o visio-header-icon"></i> Visioconférence {{ visio.type }}
     </h2>
 
-    <!-- Fenêtre temporelle info -->
-    <div
-      v-if="visio.window"
-      :class="[
-        'mb-4 p-4 rounded-lg border-2',
-        visio.window.is_in_window ? 'bg-green-50 border-green-300' :
-        !visio.window.has_started ? 'bg-orange-50 border-orange-300' :
-        'bg-gray-50 border-gray-300'
-      ]"
-    >
+    <!-- #889 : UN état, lu dans l'état réel de la visio (etatDeLaVisio) ; en direct, le bloc « COURS EN DIRECT » le dit. -->
+    <div v-if="visio.window && bandeau" :class="['mb-4 p-4 rounded-lg border-2', bandeau.classe]">
       <p class="font-medium">
-        <span v-if="!visio.window.has_started">
-          <i class="fa fa-clock-o status-icon"></i> La visio ouvrira 15 minutes avant le cours
-        </span>
-        <span v-else-if="visio.window.is_in_window">
-          <i class="fa fa-check status-icon"></i> Fenêtre visio active
-        </span>
-        <span v-else>
-          <span class="status-icon">■</span> Fenêtre visio fermée
-        </span>
+        <i v-if="bandeau.icone" :class="['fa', bandeau.icone, 'status-icon']"></i>
+        <span v-else class="status-icon">■</span>
+        {{ bandeau.texte }}
       </p>
     </div>
 
@@ -221,6 +207,7 @@ import { VISIO_RECORDING_UNAVAILABLE_MESSAGE } from '@/constants/visio'
 import DemarrerLaVisio from '@/components/visio/DemarrerLaVisio.vue'
 import { presencesArretees } from '@/utils/repriseDeVisio'
 import { ANCRE_ACTION_VISIO } from '@/utils/ficheDeSeance'
+import { ETATS_DE_LA_VISIO, etatDeLaVisio } from '@/utils/etatDeLaVisio'
 
 /**
  * Section visioconférence de SeanceDetails (#H6 ≤300) : fenêtre temporelle,
@@ -253,6 +240,14 @@ const avantLaFenetre = computed(() => {
   const fenetre = props.visio.window ?? {}
   return !fenetre.can_start && !fenetre.has_started && !presencesArretees({ visio: props.visio })
 })
+
+// #889 : le bandeau de l'état ; aucun quand la visio est en direct (« COURS EN DIRECT » le dit, une seule fois).
+const BANDEAUX = Object.freeze({
+  [ETATS_DE_LA_VISIO.PROGRAMMEE]: { texte: 'La visio ouvrira 15 minutes avant le cours', icone: 'fa-clock-o', classe: 'bg-orange-50 border-orange-300' },
+  [ETATS_DE_LA_VISIO.OUVERTE]: { texte: 'Fenêtre visio active', icone: 'fa-check', classe: 'bg-green-50 border-green-300' },
+  [ETATS_DE_LA_VISIO.TERMINEE]: { texte: 'Fenêtre visio fermée', icone: null, classe: 'bg-gray-50 border-gray-300' },
+})
+const bandeau = computed(() => BANDEAUX[etatDeLaVisio(props.visio)] ?? null)
 
 defineEmits(['start', 'join', 'start-recording', 'stop-recording'])
 
