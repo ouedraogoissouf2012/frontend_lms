@@ -8,7 +8,7 @@
 const ENTREES_EN_VISIO = Object.freeze(['startVisio', 'joinVisio'])
 
 /** @param {string} type l'action émise par le pied d'événement */
-export const fermeLaFenetre = (type) => !ENTREES_EN_VISIO.includes(type)
+export const fermeLaFenetre = (type) => Boolean(type) || !ENTREES_EN_VISIO.includes(type)
 
 /**
  * La fin d'un vol d'entrée : l'attente vient de tomber. Sans refus, la fenêtre se ferme ; sur un refus, elle reste.
