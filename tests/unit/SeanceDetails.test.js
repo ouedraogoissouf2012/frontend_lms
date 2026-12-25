@@ -22,6 +22,8 @@ vi.mock('@/services/lms', () => {
 })
 vi.mock('@/services/api', () => ({ auth: { getUser: () => ({ role: 'coordinateur', name: 'X' }) } }))
 vi.mock('@/composables/useToast', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
+// #882 : la fiche observe la salle du store (relecture à sa fermeture) ; aucune salle ici.
+vi.mock('@/stores/visio', () => ({ useVisioStore: () => ({ activeSeanceId: null }) }))
 vi.mock('@/composables/useTrackedVisioJoin', () => ({
   useTrackedVisioJoin: () => ({ joinTrackedVisio: vi.fn() })
 }))
