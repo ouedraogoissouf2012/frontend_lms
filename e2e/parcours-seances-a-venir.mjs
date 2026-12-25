@@ -122,7 +122,8 @@ async function parcourir(page, taille, lectures, contexte) {
   await page.screenshot({ path: join(dossier, `seances_${taille.nom}.png`), fullPage: true })
 
   // 2. La séance créée, masquée par le filtre de classe
-  const creee = await creerMasquee(page, taille)
+  // Une création qui échoue (fenêtre, champ) est ROUGE pour ce constat seul : la suite reste lue.
+  const creee = await creerMasquee(page, taille).catch((erreur) => `erreur de la création : ${journalDeLErreur(erreur)}`)
   if (typeof creee === 'string' || creee.echec) {
     lectures.creeeMasquee = typeof creee === 'string' ? creee : creee.echec
   } else {
