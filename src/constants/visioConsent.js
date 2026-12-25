@@ -114,7 +114,10 @@ export const BLOC_PARTICIPANT = Object.freeze({
   consequences: Object.freeze({}),
 })
 
-/** La portée du choix, selon que le rôle a un écran Paramètres pour le retirer (apprenant, enseignant) ou non. */
+/**
+ * La portée du choix, selon que le rôle a un écran Paramètres pour le retirer (apprenant, enseignant, et la gestion
+ * depuis #899 : `aUnEcranDeConsentement`) ou non.
+ */
 export const PORTEE_RETRAIT_PARAMETRES =
   'Votre choix vaut pour toutes vos séances, jusqu\'à ce que vous le retiriez dans Paramètres.'
 export const PORTEE_RETRAIT_ICI = 'Votre choix vaut pour toutes vos séances, jusqu\'à ce que vous le modifiiez ici.'
