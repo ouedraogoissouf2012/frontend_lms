@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils'
+import { inject } from 'vue'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 
 const { joinTrackedVisio, toastErreur, toastAttention, push, demarrer } = vi.hoisted(() => ({
@@ -22,14 +23,17 @@ vi.mock('@/composables/useTrackedVisioJoin', () => ({
 }))
 
 import StudentSchedule from '@/views/student/StudentSchedule.vue'
+import { CLE_ENTREE_EN_VISIO } from '@/composables/useEntreeEnVisio'
 
 function mountView() {
   return mount(StudentSchedule, {
     global: {
       stubs: {
         DashboardLayout: { template: '<div><slot /></div>' },
+        // #883 : le refus se lit sous le bouton du pied d'événement, qui l'injecte ; ce double le rend dans `.refus`.
         UniversalCalendar: {
-          template: '<div><button class="join" @click="$emit(\'event-action\', { type: \'joinVisio\', data: { id: 9, visio_room_id: \'room-event-api\' } })">join</button>'
+          setup: () => ({ entree: inject(CLE_ENTREE_EN_VISIO, null) }),
+          template: '<div><p class="refus">{{ entree && entree.erreur }}</p><button class="join" @click="$emit(\'event-action\', { type: \'joinVisio\', data: { id: 9, visio_room_id: \'room-event-api\' } })">join</button>'
             + '<button class="demarrer" @click="$emit(\'event-action\', { type: \'startEvaluation\', data: { id: 3, titre: \'Devoir\' } })">démarrer</button>'
             + '<button class="reprendre" @click="$emit(\'event-action\', { type: \'startEvaluation\', data: { id: 3, student_submission: { id: 5, status: \'en_cours\' } } })">reprendre</button></div>'
         }
@@ -49,8 +53,9 @@ describe('StudentSchedule (#184)', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
   })
 
-  // #429 : un refus avec motif s'affiche par le catalogue (userMessage), pas par error.message.
-  it('refus 403 avec motif : le toast porte le message du catalogue', async () => {
+  // #429 : un refus avec motif s'affiche par le catalogue (userMessage), pas par error.message. #883 : sous le
+  // bouton du pied d'événement, plus dans un toast.
+  it('refus 403 avec motif : le message du catalogue, sous le bouton, sans toast', async () => {
     joinTrackedVisio.mockRejectedValue(Object.assign(new Error('HTTP 403'), {
       response: { status: 403, data: { success: false, message: 'texte serveur', reason: 'not_enrolled' } },
       userMessage: 'Message du catalogue pour ce motif.',
@@ -58,15 +63,17 @@ describe('StudentSchedule (#184)', () => {
     const w = mountView()
     await w.find('.join').trigger('click')
     await new Promise((fin) => setTimeout(fin, 0))
-    expect(toastErreur).toHaveBeenCalledWith('Message du catalogue pour ce motif.', 'Visio')
+    expect(w.find('.refus').text()).toBe('Message du catalogue pour ce motif.')
+    expect(toastErreur).not.toHaveBeenCalled()
   })
 
-  it('400 (visio non active, sans motif) : l’avertissement « pas encore active » est conservé', async () => {
+  it('400 (visio non active, sans motif) : « pas encore active », sous le bouton, sans toast', async () => {
     joinTrackedVisio.mockRejectedValue(Object.assign(new Error('HTTP 400'), { response: { status: 400, data: { success: false, message: "La visio n'est pas active" } } }))
     const w = mountView()
     await w.find('.join').trigger('click')
     await new Promise((fin) => setTimeout(fin, 0))
-    expect(toastAttention.mock.calls[0][0]).toMatch(/pas encore active/)
+    expect(w.find('.refus').text()).toMatch(/pas encore active/)
+    expect(toastAttention).not.toHaveBeenCalled()
     expect(toastErreur).not.toHaveBeenCalled()
   })
 
