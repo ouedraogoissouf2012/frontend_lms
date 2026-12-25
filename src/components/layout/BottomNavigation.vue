@@ -41,7 +41,7 @@ function publierLaReserve(affichee) {
   if (affichee) racine.setProperty('--reserve-du-bas', 'calc(56px + env(safe-area-inset-bottom, 0px))')
   else racine.removeProperty('--reserve-du-bas')
 }
-void watch // SONDE #888 : la barre ne publie plus sa reserve
+watch(isMobile, publierLaReserve, { immediate: true })
 onUnmounted(() => {
   window.removeEventListener('resize', handleResize)
   publierLaReserve(false)
