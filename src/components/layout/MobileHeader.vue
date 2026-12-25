@@ -8,7 +8,9 @@
       <span class="logo-text">LMS</span>
     </div>
 
-    <div class="header-actions">
+    <!-- #892 : pas `.header-actions`, que la règle mobile globale (mobile/_navigation.css) empile en colonne et étire à
+         100 % : la cloche et l'avatar restent côte à côte. -->
+    <div class="mobile-header__actions">
       <button @click="toggleNotifications" class="action-btn" aria-label="Notifications">
         <i class="fa fa-bell action-icon"></i>
         <span v-if="hasUnreadNotifications" class="notification-badge"></span>
@@ -126,7 +128,7 @@ const {
   color: var(--primary-color);
 }
 
-.header-actions {
+.mobile-header__actions {
   display: flex;
   align-items: center;
   gap: 0.5rem;
