@@ -224,6 +224,55 @@ describe('useSeanceDetails (#H6)', () => {
     expect(typeof storeJoinVisio.mock.calls[0][1]).toBe('object')
   })
 
+  /**
+   * #906 — un démarrage RÉUSSI suivi d'une entrée coupée : la séance est désormais en direct, et la fiche doit le dire.
+   * Avant, seule une entrée réussie relisait la séance : la fiche restait « Programmée » et proposait encore de démarrer.
+   * La relecture est silencieuse (#882) : ni chargeur plein écran, ni page d'erreur, le motif reste sous le bouton.
+   */
+  describe('startVisio — la fiche relit la séance après une entrée coupée (#906)', () => {
+    const PROGRAMMEE = { success: true, data: { seance: { id: 42 }, visio: { enabled: true, status: 'programmee' } } }
+    const EN_DIRECT = {
+      success: true,
+      data: { seance: { id: 42 }, visio: { enabled: true, status: 'active', window: { is_accessible: true } } },
+    }
+    const COUPURE = 'Connexion à la visio impossible. Vérifiez votre réseau.'
+
+    beforeEach(() => {
+      startVisio.mockResolvedValue({ success: true, data: { visio_room_id: 'room-906' } })
+      storeJoinVisio.mockRejectedValue(Object.assign(new Error('Network Error'), { userMessage: COUPURE }))
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+    })
+
+    it('démarrage réussi, entrée coupée : la fiche relit la séance, en direct, le motif sous « Rejoindre le cours »', async () => {
+      getSeanceDetails.mockResolvedValueOnce(PROGRAMMEE).mockResolvedValue(EN_DIRECT)
+      const u = await setup()
+
+      await u.startVisio()
+
+      expect(getSeanceDetails).toHaveBeenCalledTimes(2)
+      expect(u.visio.value.status).toBe('active')
+      expect(u.roomActive.value).toBe(true)
+      // En direct, la fiche montre « Rejoindre le cours » : le motif de l'entrée coupée se lit sous CE bouton.
+      expect(u.erreurDeConnexion.value).toBe(COUPURE)
+      expect(u.erreurDeDemarrage.value).toBeNull()
+      expect(u.error.value).toBeNull()
+      expect(u.loading.value).toBe(false)
+    })
+
+    it('la relecture échoue aussi : la fiche reste affichée, le motif sous le bouton, aucune page d’erreur', async () => {
+      getSeanceDetails.mockResolvedValueOnce(PROGRAMMEE).mockRejectedValue(new Error('Network Error'))
+      const u = await setup()
+
+      await u.startVisio()
+
+      expect(getSeanceDetails).toHaveBeenCalledTimes(2)
+      expect(u.seance.value).toEqual({ id: 42 })
+      // Toujours « Programmée » à l'écran : le motif reste sous « Démarrer le cours ».
+      expect(u.erreurDeDemarrage.value).toBe(COUPURE)
+      expect(u.error.value).toBeNull()
+    })
+  })
+
   it('joinVisio : délègue au store, sans construire d\'URL', async () => {
     vi.stubEnv('VITE_JITSI_DOMAIN', 'visio.ecole.test')
     currentUser = { role: 'etudiant', name: 'Eleve Test' }
