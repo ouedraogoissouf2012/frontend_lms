@@ -74,6 +74,22 @@ export const LIEUX = Object.freeze([
 
 export const constatsContraste = () => LIEUX.map(({ cle, libelle }) => ({ libelle: `${libelle} : le refus lisible sur son fond`, ou: cle, attendu: LISIBLE }))
 
+/**
+ * #887 (ajout de la coordinatrice, découverte de #900) : les boutons pleins de la barre de la salle, « Arrêter
+ * l'enregistrement » (enregistrement en cours) et « Quitter le cours », lus dans les deux thèmes par le parcours de
+ * la barre (e2e/parcours-barre-de-la-salle.mjs) : leur texte sur leur propre fond.
+ */
+export const BOUTONS_DE_LA_SALLE = Object.freeze([
+  { cle: 'salleArreterClair', libelle: 'salle : « Arrêter l’enregistrement », thème clair' },
+  { cle: 'salleArreterSombre', libelle: 'salle : « Arrêter l’enregistrement », thème sombre' },
+  { cle: 'salleQuitterClair', libelle: 'salle : « Quitter le cours », thème clair' },
+  { cle: 'salleQuitterSombre', libelle: 'salle : « Quitter le cours », thème sombre' },
+])
+
+export const constatsContrasteSalle = () => BOUTONS_DE_LA_SALLE.map(({ cle, libelle }) => ({
+  libelle: `${libelle} : le texte lisible sur le bouton (#887)`, ou: cle, attendu: LISIBLE,
+}))
+
 export function constater(constats, lectures) {
   return constats.map(({ libelle, ou, attendu }) => {
     const lu = String(lectures[ou] ?? '').trim()

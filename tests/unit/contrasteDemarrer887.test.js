@@ -49,7 +49,10 @@ const rgb = (hex) => {
 
 /** Les déclarations d'une règle `selecteur {…}` (première règle dont la liste de sélecteurs le contient). */
 function regle(source, selecteur) {
-  const sansCommentaires = source.replace(/\/\*[\s\S]*?\*\//g, '')
+  // Seule la feuille d'un composant compte : le gabarit et le script contiennent aussi des accolades.
+  const debutStyle = source.indexOf('<style')
+  const feuille = debutStyle < 0 ? source : source.slice(source.indexOf('>', debutStyle) + 1)
+  const sansCommentaires = feuille.replace(/\/\*[\s\S]*?\*\//g, '')
   for (const m of sansCommentaires.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     if (m[1].split(',').map((s) => s.trim()).includes(selecteur)) return m[2]
   }
@@ -101,4 +104,59 @@ describe('#887 — le refus de DemarrerLaVisio, lisible sur chaque fond, dans ch
       expect(rapport).toBeGreaterThanOrEqual(CONTRASTE_MIN)
     }
   })
+})
+
+/**
+ * #887, ajout de la coordinatrice (découverte de #900) : les boutons PLEINS de la barre de la salle avaient un texte
+ * `--bg-primary` sur `--color-danger` : blanc sur rouge-500 en clair (3,76:1), bleu nuit sur rouge-500 en sombre.
+ * Chaque texte de la barre est mesuré sur SON fond, dans les deux thèmes.
+ */
+const BARRE = lire('src/components/visio/BarreDeLaSalle.vue')
+
+/** Une couleur de jeton résolue : hexadécimal ou rgba(), posée sur `dessous` si elle est translucide. */
+function couleur(valeur, dessous) {
+  if (/^#/.test(valeur)) return rgb(valeur)
+  const m = valeur.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+))?\s*\)$/)
+  if (!m) throw new Error(`couleur illisible : ${valeur}`)
+  const a = m[4] === undefined ? 1 : Number(m[4])
+  const mix = (c, d) => Number(c) * a + d * (1 - a)
+  return { r: mix(m[1], dessous.r), g: mix(m[2], dessous.g), b: mix(m[3], dessous.b) }
+}
+
+/** La valeur d'une propriété dans un corps de règle (`background` ne lit pas `background-color`, ni `color` `border-color`). */
+function declaration(corps, propriete) {
+  for (const ligne of String(corps ?? '').split(';')) {
+    const [nom, ...valeur] = ligne.split(':')
+    if (nom.trim() === propriete) return valeur.join(':').trim()
+  }
+  return undefined
+}
+
+/** Le texte d'un élément de la barre sur son fond (le sien, sinon celui de la barre). */
+function mesureBarre(selecteur, theme) {
+  const table = THEME[theme]
+  const corps = regle(BARRE, selecteur)
+  if (corps === null) throw new Error(`règle ${selecteur} introuvable`)
+  const fondDeLaBarre = rgb(resoudre(declaration(regle(BARRE, '.visio-room__bar'), 'background'), table))
+  const propre = declaration(corps, 'background')
+  const fond = propre && propre !== 'transparent' ? couleur(resoudre(propre, table), fondDeLaBarre) : fondDeLaBarre
+  const texte = couleur(resoudre(declaration(corps, 'color'), table), fond)
+  return contraste(texte, fond)
+}
+
+describe('#887 — les textes de la barre de la salle, lisibles sur leur fond, dans chaque thème', () => {
+  const ELEMENTS = [
+    ['« Quitter le cours » (bouton plein)', '.visio-room__leave'],
+    ['« Arrêter l’enregistrement » (bouton plein, enregistrement en cours)', '.visio-room__record--active'],
+    ['« Enregistrer le cours » (bouton au contour, sur la barre)', '.visio-room__record'],
+    ['« Enregistrement en cours » (pastille)', '.visio-room__recording'],
+  ]
+  for (const [nom, selecteur] of ELEMENTS) {
+    for (const theme of ['clair', 'sombre']) {
+      it(`${nom}, thème ${theme} : ≥ ${CONTRASTE_MIN}:1`, () => {
+        const rapport = mesureBarre(selecteur, theme)
+        expect(rapport, `${selecteur} = ${rapport.toFixed(2)}:1`).toBeGreaterThanOrEqual(CONTRASTE_MIN)
+      })
+    }
+  }
 })

@@ -4,8 +4,8 @@
  */
 import { describe, it, expect } from 'vitest'
 import {
-  CONTRASTE_MIN, LIEUX, LISIBLE,
-  constater, constatsContraste, contraste, fondVu, lectureDuContraste, lireCouleur, resumeContraste,
+  BOUTONS_DE_LA_SALLE, CONTRASTE_MIN, LIEUX, LISIBLE,
+  constater, constatsContraste, constatsContrasteSalle, contraste, fondVu, lectureDuContraste, lireCouleur, resumeContraste,
 } from '../../e2e/contraste-demarrer.mjs'
 
 const NOIR = { r: 0, g: 0, b: 0 }
@@ -65,5 +65,19 @@ describe('constater et resumeContraste', () => {
     expect(vert).toBe(false)
     expect(markdown).toContain('- ROUGE : carte absente')
     expect(resumeContraste([]).vert).toBe(false)
+  })
+})
+
+describe('#887 — les boutons pleins de la barre de la salle (lus par le parcours de la barre)', () => {
+  it('quatre lectures : Arrêter et Quitter, en clair et en sombre, attendues lisibles', () => {
+    const constats = constatsContrasteSalle()
+    expect(constats.map((c) => c.ou)).toEqual(BOUTONS_DE_LA_SALLE.map((b) => b.cle))
+    expect(constats.map((c) => c.ou)).toEqual(['salleArreterClair', 'salleArreterSombre', 'salleQuitterClair', 'salleQuitterSombre'])
+    expect(constats.every((c) => c.attendu === LISIBLE && c.libelle.endsWith('(#887)'))).toBe(true)
+  })
+  it('le défaut : blanc sur rouge-500, 3,76:1 — rouge', () => {
+    const lu = lectureDuContraste({ couleur: 'rgb(255, 255, 255)', fonds: ['rgb(239, 68, 68)'] })
+    expect(lu).toBe('illisible : 3.76:1 (#ffffff sur #ef4444)')
+    expect(constater(constatsContrasteSalle(), { salleQuitterClair: lu })[2]).toMatchObject({ vert: false, lu })
   })
 })
