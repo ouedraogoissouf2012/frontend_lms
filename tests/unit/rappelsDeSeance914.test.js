@@ -50,6 +50,23 @@ describe('useRappelsDeSeance (front#914)', () => {
     expect(r.erreurDeLecture.value).toBe(TEXTES_RAPPELS.lectureImpossible)
   })
 
+  it('« Réessayer » n’est offert que sur une panne passagère, jamais sur un refus ni sur un contrat rompu', async () => {
+    const r = await monter()
+    h.get.mockImplementation(() => Promise.reject(Object.assign(new Error('403'), { response: { status: 403 } })))
+    await r.charger()
+    expect(r.erreurDeLecture.value).toBe(TEXTES_RAPPELS.lectureImpossible)
+    expect(r.peutReessayer.value).toBe(false)
+
+    h.get.mockImplementation(() => Promise.reject(new Error('réseau')))
+    await r.charger()
+    expect(r.peutReessayer.value).toBe(true)
+
+    h.get.mockImplementation(() => Promise.resolve({ success: true, data: {} }))
+    await r.charger()
+    expect(r.actifs.value).toBeNull()
+    expect(r.peutReessayer.value).toBe(false)
+  })
+
   it('annonce le choix APRÈS la réponse du serveur, avec la valeur relue, sans rien écrire dans le navigateur', async () => {
     h.get.mockReturnValue(repondre(true))
     let resoudre
@@ -114,5 +131,22 @@ describe('Les Paramètres apprenant et enseignant (front#914)', () => {
     await flushPromises()
     expect(h.put).toHaveBeenCalledWith(CHEMIN, { rappels_de_seance: true })
     expect(w.emitted(persistanceLocale)).toBeUndefined()
+  })
+
+  it.each([
+    ['apprenant', StudentNotifications],
+    ['enseignant', TeacherNotifications],
+  ])('%s : une lecture refusée (403) est dite, sans « Réessayer » ; une panne passagère l’offre', async (_role, Composant) => {
+    h.get.mockImplementation(() => Promise.reject(Object.assign(new Error('403'), { response: { status: 403 } })))
+    const refus = mount(Composant, { props: { emailNotifications: true }, global: { stubs: { BellIcon: true } } })
+    await flushPromises()
+    expect(refus.text()).toContain(TEXTES_RAPPELS.lectureImpossible)
+    expect(refus.find('.preference-relire').exists()).toBe(false)
+    expect(refus.find('#rappels-de-seance').element.disabled).toBe(true)
+
+    h.get.mockImplementation(() => Promise.reject(new Error('réseau')))
+    const panne = mount(Composant, { props: { emailNotifications: true }, global: { stubs: { BellIcon: true } } })
+    await flushPromises()
+    expect(panne.find('.preference-relire').exists()).toBe(true)
   })
 })

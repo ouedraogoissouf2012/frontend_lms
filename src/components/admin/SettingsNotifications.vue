@@ -36,7 +36,7 @@
           <p class="preference-description">Un courriel avant chacune de vos séances en direct, avec le nombre d’apprenants inscrits. Les délais sont fixés par votre école.</p>
           <p v-if="rappels.erreurDeLecture.value" class="preference-erreur" role="alert">
             {{ rappels.erreurDeLecture.value }}
-            <button type="button" class="preference-relire" @click="rappels.charger">Réessayer</button>
+            <button v-if="rappels.peutReessayer.value" type="button" class="preference-relire" @click="rappels.charger">Réessayer</button>
           </p>
         </div>
         <div class="preference-control">

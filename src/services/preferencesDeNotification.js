@@ -16,7 +16,8 @@ import { endpoints } from './endpoints'
 /** @param {{ data?: { rappels_de_seance?: unknown } }} corps */
 function valeurLue(corps) {
   const valeur = corps?.data?.rappels_de_seance
-  if (typeof valeur !== 'boolean') throw new Error('Réponse du serveur sans préférence de rappel.')
+  // Un contrat rompu n'est pas une panne passagère : réessayer ne le réparera pas (estPannePassagere).
+  if (typeof valeur !== 'boolean') throw Object.assign(new Error('Réponse du serveur sans préférence de rappel.'), { definitif: true })
   return valeur
 }
 
