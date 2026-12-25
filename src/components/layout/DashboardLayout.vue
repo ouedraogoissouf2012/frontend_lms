@@ -129,7 +129,7 @@ export default {
 /* Mobile layout adjustments */
 .main-container.mobile-layout {
   padding-top: 56px; /* Mobile header height */
-  padding-bottom: 56px; /* Bottom navigation height */
+  padding-bottom: var(--reserve-du-bas, 56px); /* #888 : la barre du bas et la zone sûre, publiées par la barre */
   width: 100%;
 }
 
