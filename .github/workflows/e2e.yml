@@ -496,6 +496,16 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/barre-de-la-salle.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/barre-de-la-salle-seance.json"
           en_e2e node "$PWD/outils/parcours-barre-de-la-salle.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/barre-de-la-salle-seance.json" "$PWD/sortie"
 
+      # #888 : au téléphone (390 px), la barre du bas ne couvre aucun bouton de page. Chaque rôle du jeu lit les pages
+      # de sa barre du bas (#860) et le Forum ; chaque bouton du contenu est amené au bas de sa zone de défilement, et
+      # ce que touche son centre est lu (elementFromPoint). « Nouvelle discussion » doit être atteignable. Lecture seule.
+      - name: La barre du bas ne couvre aucun bouton (#888, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-boutons-sous-la-barre.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
       # #899 : le coordinateur et l'admin retirent leur consentement visio dans leurs Paramètres. Le jeu leur dépose un
       # consentement aux trois finalités (le service de `POST /visio/consent`) et monte une visio EN COURS. À 1920 puis à
       # 390 : le coordinateur lit la fenêtre « Rejoindre le cours » (elle renvoie aux Paramètres) ; la section est lue avec
@@ -563,6 +573,7 @@ jobs:
             cat sortie/refus-sous-le-bouton.md 2>/dev/null || echo "(pas de parcours du refus sous le bouton)"
             cat sortie/fiche-apres-fin.md 2>/dev/null || echo "(pas de parcours de la fiche apres la fin)"
             cat sortie/barre-de-la-salle.md 2>/dev/null || echo "(pas de parcours de la barre de la salle)"
+            cat sortie/boutons-sous-la-barre.md 2>/dev/null || echo "(pas de parcours des boutons sous la barre)"
             cat sortie/consentement-parametres.md 2>/dev/null || echo "(pas de parcours du consentement dans les parametres)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -640,6 +651,8 @@ jobs:
             sortie/barre-de-la-salle.json
             sortie/barre-de-la-salle.md
             sortie/barre-de-la-salle-seance.json
+            sortie/boutons-sous-la-barre.json
+            sortie/boutons-sous-la-barre.md
             sortie/consentement-parametres.json
             sortie/consentement-parametres.md
             sortie/consentement-parametres-prepare.json
