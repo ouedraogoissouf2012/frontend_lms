@@ -42,6 +42,8 @@
           @apply="applyFilters"
           @reset="resetFilters"
         />
+        <!-- #871 (SEA03) : la séance créée que les filtres masquent s'ouvre par un lien. -->
+        <SeanceCreeeMasquee :id="idEnEvidence" :seances="filteredSeances" :chargement="loading" />
 
         <!-- Statistics -->
         <TeacherSeancesStats :stats="stats" />
@@ -101,6 +103,7 @@ import SeanceCard from '@/components/seances/SeanceCard.vue'
 import TeacherSeancesFilters from '@/components/seances/TeacherSeancesFilters.vue'
 import TeacherSeancesStats from '@/components/seances/TeacherSeancesStats.vue'
 import SeanceCreateAction from '@/components/seances/SeanceCreateAction.vue'
+import SeanceCreeeMasquee from '@/components/seances/SeanceCreeeMasquee.vue'
 import { useSeanceMiseEnEvidence } from '@/composables/useSeanceMiseEnEvidence'
 import { useTeacherSeances } from '@/composables/useTeacherSeances'
 
