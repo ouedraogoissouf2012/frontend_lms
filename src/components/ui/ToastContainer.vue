@@ -34,9 +34,11 @@ const champs = ({ message, title, type, duration, action }) => ({ message, title
 </script>
 
 <style scoped>
+/* #881 : dans la salle de visio, les toasts se posent SOUS ses commandes (barre, bandeau, Revenir), dont la salle
+   publie la fin (`--salle-commandes-bas`, useZoneDesCommandes) ; hors salle, la variable manque et rien ne change. */
 .toast-container {
   position: fixed;
-  top: 80px;
+  top: max(80px, calc(var(--salle-commandes-bas, 0px) + 8px));
   right: 20px;
   z-index: 10000;
   display: flex;
@@ -62,7 +64,7 @@ const champs = ({ message, title, type, duration, action }) => ({ message, title
 
 @media (max-width: 640px) {
   .toast-container {
-    top: 70px;
+    top: max(70px, calc(var(--salle-commandes-bas, 0px) + 8px));
     right: 10px;
     left: 10px;
     max-width: none;
