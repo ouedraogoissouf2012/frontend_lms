@@ -83,7 +83,7 @@ import { useZoneDesCommandes } from '@/composables/useZoneDesCommandes'
  */
 const visioStore = useVisioStore()
 const container = ref(null)
-void useZoneDesCommandes // SONDE #881 : la salle ne publie plus la fin de ses commandes
+useZoneDesCommandes(container) // #881 : les toasts se posent sous les commandes de la salle
 const room = useJitsiRoom()
 const mirror = useVisioRecordingMirror({ getSeanceId: () => visioStore.activeSeanceId })
 
