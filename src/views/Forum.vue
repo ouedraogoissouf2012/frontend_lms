@@ -71,7 +71,7 @@
       <button
         v-if="!loading && !loadError"
         @click="showNewTopicModal = true"
-        class="fixed bottom-8 right-8 bg-primary-600 hover:bg-primary-700 text-white px-6 py-3 rounded-lg shadow-lg font-semibold flex items-center gap-2"
+        class="forum-nouvelle-discussion fixed right-8 bg-primary-600 hover:bg-primary-700 text-white px-6 py-3 rounded-lg shadow-lg font-semibold flex items-center gap-2"
       >
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
@@ -204,6 +204,11 @@ onMounted(loadTopics)
 </script>
 
 <style scoped>
+/* #888 : au-dessus de la barre du bas du téléphone (et de la zone sûre), publiée par la barre ; 2rem sans elle. */
+.forum-nouvelle-discussion {
+  bottom: calc(2rem + var(--reserve-du-bas, 0px));
+}
+
 /* Force text colors for both light and dark mode - Using data-theme */
 html[data-theme="light"] h1,
 html:not([data-theme="dark"]) h1 {
