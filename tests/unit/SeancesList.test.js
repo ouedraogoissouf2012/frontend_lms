@@ -1,7 +1,7 @@
 /**
  * Test de RENDU du sous-composant SeancesList (#G1 ≤300).
  * Vérifie le montage, le rendu d'une carte par séance, le statut calculé
- * (en cours / planifiée / terminée), et l'émission de view-details / enable-visio.
+ * (en cours / planifiée / terminée), l'émission de enable-visio et le lien « Détails » (#871).
  */
 import { mount } from '@vue/test-utils'
 import { describe, it, expect } from 'vitest'
@@ -50,9 +50,14 @@ describe('SeancesList (#G1) — rendu', () => {
     expect(w.emitted('enable-visio')).toBeTruthy()
   })
 
-  it('émet view-details quand visio activée', async () => {
-    const w = mount(SeancesList, { props: { seances: [seance({ visio_enabled: true })] } })
-    await w.find('.action-btn.primary').trigger('click')
-    expect(w.emitted('view-details')).toBeTruthy()
+  // #871 : « Détails » est un LIEN vers la fiche (souris et clavier), sur chaque carte, visio programmée ou non.
+  it('« Détails » mène à la fiche de la séance, visio activée ou non', () => {
+    const RouterLinkStub = { props: ['to'], template: '<a :href="to"><slot /></a>' }
+    const global = { stubs: { 'router-link': RouterLinkStub } }
+    for (const visio_enabled of [true, false]) {
+      const w = mount(SeancesList, { global, props: { seances: [seance({ visio_enabled })] } })
+      expect(w.find('a.action-btn.primary').attributes('href')).toBe('/seances/1')
+      expect(w.find('a.action-btn.primary').text()).toContain('Détails')
+    }
   })
 })

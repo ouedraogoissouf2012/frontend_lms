@@ -74,6 +74,16 @@ describe('useAdminVisio (#G1)', () => {
     vi.unstubAllEnvs()
   })
 
+  // #871 (VIS01) : les bornes lues par le serveur, telles quelles ; « Détails » n'est plus une fonction vide.
+  it('expose les bornes de `meta` ; sans `meta`, rien ; aucun « Détails » inerte', async () => {
+    getSeances.mockResolvedValue({ success: true, data: makeSeances(), meta: { date_debut: '2026-12-25', date_fin: '2027-01-01' } })
+    const v = await setup()
+    expect(v.bornes.value).toEqual({ date_debut: '2026-12-25', date_fin: '2027-01-01' })
+    expect(v.viewVisioDetails).toBeUndefined()
+    getSeances.mockResolvedValue({ success: true, data: makeSeances() })
+    expect((await setup()).bornes.value).toBe(null)
+  })
+
   it('ne garde que les séances visio_enabled et calcule les stats par statut', async () => {
     const v = await setup()
     expect(v.loading.value).toBe(false)

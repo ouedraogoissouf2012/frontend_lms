@@ -529,6 +529,22 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/consentement-parametres.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/consentement-parametres-prepare.json"
           en_e2e node "$PWD/outils/parcours-consentement-parametres.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/consentement-parametres-prepare.json" "$PWD/sortie"
 
+      # #871 (recette du 22/12) : les séances et les visios à venir se retrouvent. Le jeu monte une Période « en cours »,
+      # sa classe, un TP et une visio pour DEMAIN. L'admin, à 1920 puis à 390 : la carte du TP sur « Séances », le filtre
+      # des dates (« À venir », « N prochains jours », bornes de `meta`), les noms des filtres, la séance créée masquée par
+      # un filtre ouverte par un lien ; sur « Visioconférences » : la carte, « Détails » (souris, clavier), la liste vide.
+      # La marque « en cours » posée par le jeu est retirée après le parcours, même rouge.
+      - name: Les seances et les visios a venir se retrouvent (#871, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/seances-a-venir.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/seances-a-venir-prepare.json"
+          rc=0
+          en_e2e node "$PWD/outils/parcours-seances-a-venir.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/seances-a-venir-prepare.json" "$PWD/sortie" || rc=$?
+          en_e2e php "$PWD/mesure/e2e/seances-a-venir.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/seances-a-venir-prepare.json" defaire
+          exit "$rc"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -587,6 +603,7 @@ jobs:
             cat sortie/boutons-sous-la-barre.md 2>/dev/null || echo "(pas de parcours des boutons sous la barre)"
             cat sortie/contraste-demarrer.md 2>/dev/null || echo "(pas de parcours du contraste du refus de demarrage)"
             cat sortie/consentement-parametres.md 2>/dev/null || echo "(pas de parcours du consentement dans les parametres)"
+            cat sortie/seances-a-venir.md 2>/dev/null || echo "(pas de parcours des seances et visios a venir)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -671,6 +688,9 @@ jobs:
             sortie/consentement-parametres.json
             sortie/consentement-parametres.md
             sortie/consentement-parametres-prepare.json
+            sortie/seances-a-venir.json
+            sortie/seances-a-venir.md
+            sortie/seances-a-venir-prepare.json
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/
