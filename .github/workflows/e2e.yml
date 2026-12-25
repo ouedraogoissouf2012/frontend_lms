@@ -496,6 +496,17 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/barre-de-la-salle.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/barre-de-la-salle-seance.json"
           en_e2e node "$PWD/outils/parcours-barre-de-la-salle.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/barre-de-la-salle-seance.json" "$PWD/sortie"
 
+      # #892 : au téléphone (390px, tactile), les cinq rôles connectés par l'écran. L'en-tête : la cloche et l'avatar
+      # côte à côte, sur une ligne, dans la hauteur de l'en-tête (boîtes mesurées). Le tiroir ☰ ouvert : chaque titre de
+      # section est suivi d'au moins une entrée (« Navigation » vide de l'admin, tiroir vide du supradmin). Lecture
+      # seule. Captures de l'en-tête et du tiroir, clair/sombre, mêmes noms avant/après.
+      - name: Tiroir et en-tete du telephone (#892, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-tiroir-mobile.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -551,6 +562,7 @@ jobs:
             cat sortie/refus-sous-le-bouton.md 2>/dev/null || echo "(pas de parcours du refus sous le bouton)"
             cat sortie/fiche-apres-fin.md 2>/dev/null || echo "(pas de parcours de la fiche apres la fin)"
             cat sortie/barre-de-la-salle.md 2>/dev/null || echo "(pas de parcours de la barre de la salle)"
+            cat sortie/tiroir-mobile.md 2>/dev/null || echo "(pas de parcours du tiroir et de l en-tete du telephone)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -627,6 +639,8 @@ jobs:
             sortie/barre-de-la-salle.json
             sortie/barre-de-la-salle.md
             sortie/barre-de-la-salle-seance.json
+            sortie/tiroir-mobile.json
+            sortie/tiroir-mobile.md
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/
