@@ -1,6 +1,6 @@
 <template>
   <nav class="sidebar-nav">
-    <div class="nav-section">
+    <div class="nav-section" v-if="secondaryNavItems.length > 0">
       <h3 class="section-title">Navigation</h3>
 
       <router-link
@@ -48,7 +48,8 @@
 /**
  * Navigation du drawer mobile (#H12) : sections Navigation / Administration /
  * Compte. Présentationnel : reçoit les items et le chemin actif, émet
- * `close` (clic sur un lien) et `logout`.
+ * `close` (clic sur un lien) et `logout`. #892 : une section sans entrée n'affiche
+ * pas son titre (l'admin n'a que « Administration », le supradmin que « Compte »).
  */
 const props = defineProps({
   secondaryNavItems: { type: Array, default: () => [] },
