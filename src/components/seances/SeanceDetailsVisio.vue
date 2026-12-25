@@ -155,8 +155,9 @@
 
     <!-- Bouton Étudiant ; #861 : même ancre. -->
     <div v-else-if="isStudent" :id="ANCRE_ACTION_VISIO">
-      <!-- Cours EN DIRECT: Accessible si status = 'active' OU dans la fenêtre temporelle -->
-      <div v-if="visio.status === 'active' || (visio.window?.is_accessible && roomActive)">
+      <!-- Cours EN DIRECT: Accessible si status = 'active' OU dans la fenêtre temporelle. #882 : jamais une visio
+           terminée, même dans sa fenêtre (fin anticipée) : « Fenêtre visio fermée » et « Rejoindre » se contrediraient. -->
+      <div v-if="visio.status === 'active' || (visio.window?.is_accessible && roomActive && !terminee)">
         <div v-if="visio.status === 'active'" class="mb-3 p-3 bg-red-50 border-2 border-red-400 rounded-lg text-center">
           <span class="text-red-600 font-bold text-lg"><i class="fa fa-circle text-red"></i> COURS EN DIRECT</span>
         </div>
@@ -248,6 +249,7 @@ const BANDEAUX = Object.freeze({
   [ETATS_DE_LA_VISIO.TERMINEE]: { texte: 'Fenêtre visio fermée', icone: null, classe: 'bg-gray-50 border-gray-300' },
 })
 const bandeau = computed(() => BANDEAUX[etatDeLaVisio(props.visio)] ?? null)
+const terminee = computed(() => etatDeLaVisio(props.visio) === ETATS_DE_LA_VISIO.TERMINEE)
 
 defineEmits(['start', 'join', 'start-recording', 'stop-recording'])
 
