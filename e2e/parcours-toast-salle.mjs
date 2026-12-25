@@ -92,6 +92,13 @@ async function entrer(page, id) {
   if (!connecte) return `connexion refusée : ${alerte}`
   await page.goto(`${BASE}/seances/${id}`, { waitUntil: 'domcontentloaded' })
   await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {})
+  // Une reprise de participation (R8) d'un parcours précédent peut ouvrir le choix du mode par-dessus la fiche : il
+  // intercepterait le clic. Elle est refusée par le geste réel, comme dans les autres parcours (« Ne pas rejoindre »).
+  const nePas = page.getByRole('button', { name: 'Ne pas rejoindre' })
+  if (await nePas.isVisible().catch(() => false)) {
+    await nePas.click()
+    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {})
+  }
   const entree = attendreJoin(page)
   const rejoindre = page.getByRole('button', { name: 'Rejoindre le cours' }).first()
   if (!(await rejoindre.waitFor({ timeout: 15000 }).then(() => true, () => false))) return '« Rejoindre le cours » absent de la fiche'
@@ -158,7 +165,8 @@ try {
         await capturerLesDeuxThemes(page, taille)
       }
     } catch (erreur) {
-      resultat.echec = `erreur du parcours : ${String(erreur?.message ?? erreur).split('\n')[0]}`
+      // Le journal Playwright entier (14 lignes) : la première seule ne dit ni quel élément ni pourquoi.
+      resultat.echec = `erreur du parcours : ${String(erreur?.message ?? erreur).split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 14).join(' | ').slice(0, 1500)}`
     } finally {
       await contexte.close()
     }
