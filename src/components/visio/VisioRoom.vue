@@ -11,26 +11,15 @@
   />
 
   <div v-else-if="visioStore.roomConfig" class="visio-room" role="dialog" aria-label="Salle de visioconférence">
-    <div class="visio-room__bar">
-      <span class="visio-room__title">Visioconférence en cours</span>
-      <span v-if="room.isRecording.value" class="visio-room__recording">
-        <i class="fa fa-circle" aria-hidden="true"></i> Enregistrement en cours
-      </span>
-      <button
-        v-if="enregistrement.peutCommander.value"
-        type="button"
-        class="visio-room__record"
-        :class="{ 'visio-room__record--active': enregistrement.enregistre.value }"
-        :disabled="enregistrement.enCours.value || !enregistrement.pret.value"
-        @click="enregistrement.basculer"
-      >
-        <i class="fa fa-circle" aria-hidden="true"></i> {{ enregistrement.libelle.value }}
-      </button>
-      <!-- #796 : qui peut terminer la séance choisit d'abord (ChoixDeDepart) ; les autres sortent. -->
-      <button type="button" class="visio-room__leave" @click="choixDeDepart?.quitterLeCours()">
-        Quitter le cours
-      </button>
-    </div>
+    <BarreDeLaSalle
+      :enregistrement-en-cours="room.isRecording.value"
+      :peut-commander="enregistrement.peutCommander.value"
+      :enregistre="enregistrement.enregistre.value"
+      :desactive="enregistrement.enCours.value || !enregistrement.pret.value"
+      :libelle="enregistrement.libelle.value"
+      @basculer="enregistrement.basculer"
+      @quitter="choixDeDepart?.quitterLeCours()"
+    />
 
     <PresenceNonSuivie />
     <ModerationEnSalle
@@ -62,6 +51,7 @@ import PresenceNonSuivie from '@/components/visio/PresenceNonSuivie.vue'
 import { jitsiConfigForMode } from '@/constants/visioNetwork'
 import { notifyVisioError } from '@/services/visioFeedback'
 import ChoixDeDepart from '@/components/visio/ChoixDeDepart.vue'
+import BarreDeLaSalle from '@/components/visio/BarreDeLaSalle.vue'
 import { useZoneDesCommandes } from '@/composables/useZoneDesCommandes'
 
 /**
@@ -220,71 +210,6 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   background: var(--bg-primary);
-}
-
-.visio-room__bar {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.6rem 1rem;
-  background: var(--bg-secondary);
-  border-bottom: 1px solid var(--border-primary);
-  color: var(--text-primary);
-}
-
-.visio-room__title {
-  font-weight: 600;
-}
-
-.visio-room__recording {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.2rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  background: var(--color-danger-bg);
-  color: var(--color-danger-text);
-  border: 1px solid var(--color-danger-border);
-}
-
-/*
- * Le bouton d'enregistrement (#673). Discret au repos, franchement rouge en
- * captation : pendant qu'une salle enregistre, l'etat doit se lire sans
- * chercher. `margin-left: auto` reste sur « Quitter », qui garde sa place a
- * l'extremite de la barre.
- */
-.visio-room__record {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  border: 1px solid var(--color-danger-border);
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 0.85rem;
-  padding: 0.4rem 0.9rem;
-  background: transparent;
-  color: var(--color-danger-text);
-}
-.visio-room__record--active {
-  background: var(--color-danger);
-  color: var(--bg-primary);
-  border-color: var(--color-danger);
-}
-.visio-room__record:disabled {
-  opacity: 0.6;
-  cursor: progress;
-}
-.visio-room__leave {
-  margin-left: auto;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-weight: 600;
-  padding: 0.5rem 1rem;
-  background: var(--color-danger);
-  color: var(--bg-primary);
 }
 
 .visio-room__frame {
