@@ -82,8 +82,18 @@ export function constater(constats, lectures) {
  * Le résumé : une section par taille ; un échec du parcours est ROUGE avec sa raison.
  * @returns {{ markdown: string, vert: boolean }}
  */
-export function resumeParler(resultats) {
-  const lignes = ['### Parler en salle : la politique appliquée, « Donner la parole » (#897)', '']
+export const resumeParler = (resultats) => resumeDesTailles(
+  '### Parler en salle : la politique appliquée, « Donner la parole » (#897)',
+  '`captures/parler/{salle,refus}_{grand,telephone}_{clair,sombre}.png`',
+  resultats,
+)
+
+/**
+ * Le résumé d'un parcours joué taille par taille (#897, #903) : son titre, ses captures, puis chaque constat.
+ * @returns {{ markdown: string, vert: boolean }}
+ */
+export function resumeDesTailles(titre, captures, resultats) {
+  const lignes = [titre, '']
   let vert = resultats.length > 0
   for (const r of resultats) {
     lignes.push(`#### ${r.taille}`)
@@ -98,7 +108,6 @@ export function resumeParler(resultats) {
     }
     lignes.push('')
   }
-  lignes.push('Captures : `captures/parler/{salle,refus}_{grand,telephone}_{clair,sombre}.png`. Verdict : '
-    + (vert ? 'VERT' : 'ROUGE') + '.')
+  lignes.push(`Captures : ${captures}. Verdict : ${vert ? 'VERT' : 'ROUGE'}.`)
   return { markdown: `${lignes.join('\n')}\n`, vert }
 }
