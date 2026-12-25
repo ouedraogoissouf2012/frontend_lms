@@ -120,7 +120,7 @@ defineEmits(['basculer', 'quitter'])
   font-weight: 600;
   padding: 0.5rem 1rem;
   background: var(--red-700);
-  color: var(--white);
+  color: var(--bg-primary);
 }
 
 /* #900 : au téléphone, deux lignes — le titre et l'état, puis les commandes, lisibles et touchables. */
