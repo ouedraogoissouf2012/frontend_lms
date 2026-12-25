@@ -19,7 +19,7 @@ import {
 
 /** Les rôles dont les Paramètres montent l'écran « Consentement visio » (#899). */
 export const ROLES_AVEC_ECRAN_DE_CONSENTEMENT = Object.freeze([
-  ROLES.ETUDIANT, ROLES.ENSEIGNANT, ROLES.COORDINATEUR, ROLES.ADMIN,
+  ROLES.ETUDIANT, ROLES.ENSEIGNANT, // SONDE #899 : la gestion n'a plus l'écran
 ])
 
 /**
