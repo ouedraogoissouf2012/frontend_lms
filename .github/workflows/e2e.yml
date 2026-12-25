@@ -465,6 +465,18 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-toast-salle.mjs" "$PWD/sortie/jeu.json" "$PWD/mesure/e2e/coupure-visio.php" "$PWD/back" "$PWD/sortie"
 
+      # #900 : au téléphone, la barre du haut de la salle n'écrase plus « Arrêter l'enregistrement » ni « Quitter le
+      # cours ». L'enseignant 1 entre dans une visio EN COURS fictive (salle simulée, l'espion de #897), l'enregistrement
+      # démarre : chaque bouton est MESURÉ à 1920 puis à 390 (dans l'écran, texte non coupé, non recouvert, 44 px au
+      # téléphone, sans chevauchement). Le miroir d'enregistrement n'écrit pas (intercepté). Captures clair/sombre.
+      - name: Barre de la salle lisible au telephone (#900, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/barre-de-la-salle.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/barre-de-la-salle-seance.json"
+          en_e2e node "$PWD/outils/parcours-barre-de-la-salle.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/barre-de-la-salle-seance.json" "$PWD/sortie"
+
       - name: Connexions par minute contre le limiteur (#894)
         if: always()
         run: |
@@ -513,6 +525,7 @@ jobs:
             cat sortie/motifs-rejoindre.md 2>/dev/null || echo "(pas de parcours des motifs de rejoindre une classe)"
             cat sortie/parler-en-salle.md 2>/dev/null || echo "(pas de parcours de la parole en salle)"
             cat sortie/toast-salle.md 2>/dev/null || echo "(pas de parcours du toast dans la salle)"
+            cat sortie/barre-de-la-salle.md 2>/dev/null || echo "(pas de parcours de la barre de la salle)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -580,6 +593,9 @@ jobs:
             sortie/toast-salle.json
             sortie/toast-salle.md
             sortie/toast-salle-seance.json
+            sortie/barre-de-la-salle.json
+            sortie/barre-de-la-salle.md
+            sortie/barre-de-la-salle-seance.json
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/
