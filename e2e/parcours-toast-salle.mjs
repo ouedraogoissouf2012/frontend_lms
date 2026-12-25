@@ -135,6 +135,8 @@ async function deuxCoupures(page, seance) {
   await battre(page)
   await retour
   await page.locator('.toast-container [data-test^="toasts-"] > *').first().waitFor({ timeout: 5000 }).catch(() => {})
+  // Le délai de #816 entre ses deux étapes : la présence rétablie, le heartbeat suivant repart (le toast, de 5 s, reste).
+  await page.waitForTimeout(1500)
   await page.route((url) => HEARTBEAT.test(url.pathname), (route) => route.fulfill({
     status: 404, contentType: 'application/json', body: JSON.stringify({ success: false, message: 'Aucune participation active trouvée' }),
   }), { times: 1 })
