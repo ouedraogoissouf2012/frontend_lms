@@ -187,7 +187,8 @@ export function requireVisioRoomId(source, message = VISIO_ROOM_REQUIRED_MESSAGE
  *
  * @param {{data?: object}} response réponse déballée de l'API (`{success, message, data}`)
  * @param {{ displayName?: string }} [options]
- * @returns {{ domain: string, roomName: string, jwt: string, displayName: string|null }}
+ * @returns {{ domain: string, roomName: string, jwt: string, displayName: string|null, canManageRecording: boolean,
+ *   estModerateur: boolean }}
  * @throws {Error} salle absente, ou jeton indisponible
  */
 export function buildRoomConfigFromResponse(response, options = {}) {
@@ -209,5 +210,9 @@ export function buildRoomConfigFromResponse(response, options = {}) {
     // afficherait un bouton que la salle refusera - la divergence meme que
     // cette issue ferme. `=== true` refuse aussi les valeurs vaguement vraies.
     canManageRecording: response?.data?.can_manage_recording === true,
+    // #903 : moderer la salle est une AUTRE question que lancer l'enregistrement. Le serveur rend le claim
+    // `moderator` du jeton (`is_moderator`) : vrai aussi pour la gestion de l'ecole, qui n'enregistre pas.
+    // Ferme par defaut, pour la meme raison que le droit d'enregistrer.
+    estModerateur: response?.data?.is_moderator === true,
   }
 }
