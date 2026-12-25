@@ -4,12 +4,13 @@ import { useRoute, useRouter } from 'vue-router'
 import lmsService from '@/services/lms'
 import { auth } from '@/services/api'
 import { toast } from '@/composables/useToast'
-import { messageForReason, messageDe } from '@/services/errorHandler'
+import { messageDe } from '@/services/errorHandler'
 import { estPannePassagere } from '@/utils/pannePassagere'
 import { displayMessage } from '@/services/displayMessage'
 import { hasRole, isStudent as roleIsStudent, isTeacher as roleIsTeacher, ROLES } from '@/constants/roles'
 import { isVisioRecordingProviderEnabled } from '@/constants/visio'
 import { useTrackedVisioJoin } from '@/composables/useTrackedVisioJoin'
+import { useDemarrerEtEntrer } from '@/composables/useDemarrerEtEntrer'
 import { useVisioRecordingControls } from '@/composables/useVisioRecordingControls'
 import { useVisioStore } from '@/stores/visio'
 import {
@@ -48,6 +49,7 @@ export function useSeanceDetails() {
   // #857 : le refus d'une entrée (« Rejoindre le cours »), lu à côté du bouton, plus dans un toast.
   const erreurDeConnexion = ref(null)
   const { joinTrackedVisio } = useTrackedVisioJoin('Utilisateur')
+  const { demarrerEtEntrer } = useDemarrerEtEntrer({ repli: 'Impossible de démarrer la visioconférence', nomParDefaut: 'Utilisateur' })
 
   const seanceId = computed(() => parseInt(route.params.id))
 
@@ -133,25 +135,10 @@ export function useSeanceDetails() {
     demarrageEnCours.value = true
     erreurDeDemarrage.value = null
     try {
-      console.log('🎥 Démarrage visio par enseignant...')
+      // #883 : la suite commune « démarrer puis entrer » (#857) ; un refus lève son motif, lu sous le bouton.
+      await demarrerEtEntrer(seanceId.value)
 
-      // 1. Démarrer la visio (change status à 'active')
-      const result = await lmsService.startVisio(seanceId.value)
-
-      console.log('fa-check-circle Visio démarrée:', result)
-
-      if (!result.success) {
-        erreurDeDemarrage.value = messageForReason(result?.reason) ?? 'Impossible de démarrer la visioconférence'
-        return
-      }
-
-      // 2. Rejoindre avec tracking global (participation + heartbeat + beacon)
-      await joinTrackedVisio(seance.value || { id: seanceId.value }, {
-        roomSource: result.data,
-        displayName: user.value.name,
-      })
-
-      // 3. Marquer comme active localement
+      // Marquer comme active localement
       roomActive.value = true
 
       // Recharger les détails pour voir le nouveau status

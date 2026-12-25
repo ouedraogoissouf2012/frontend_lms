@@ -89,15 +89,14 @@ import CalendarView from './CalendarView.vue'
 import CalendarCompactAgenda from './CalendarCompactAgenda.vue'
 import CalendarLegend from './CalendarLegend.vue'
 import EventDetailModal from './EventDetailModal.vue'
-// #28bis : données + chargement extraits dans le composable (couleurs/urgence/bornes
-// pures dans @/utils/calendar, testées dans tests/unit/calendar.test.js)
+// #28bis : données et chargement (utils/calendar, testés) ; H8 : état de la vue (FullCalendar, navigation, sync).
 import { useCalendarEvents } from '@/composables/useCalendarEvents'
-// H8 : état de la vue (options FullCalendar, navigation, sync impérative)
 import { useCalendarView } from '@/composables/useCalendarView'
 import { useJoursFermes } from '@/composables/useJoursFermes'
 import './joursFermes.css'
 import { toId } from '@/utils/toId'
 import { actionDuToucher, evenementsDuMois } from '@/utils/agendaDuTelephone'
+import { useFenetreDEvenement } from '@/composables/useFenetreDEvenement'
 
 const props = defineProps({
   userRole: {
@@ -200,9 +199,10 @@ function applyDateRangePreset() {
   loadEvents()
 }
 
+const apresLAction = useFenetreDEvenement(selectedEvent) // #883 : une entrée en visio garde la fenêtre ouverte
 function handleEventAction(action) {
   emit('event-action', action)
-  selectedEvent.value = null
+  apresLAction(action)
 }
 
 function resetFilters() {

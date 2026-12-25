@@ -4,13 +4,13 @@ import { messageForReason } from '@/services/errorHandler'
 import { displayMessage } from '@/services/displayMessage'
 import lmsService from '@/services/lms'
 import attendanceExportService from '@/services/attendanceExport'
-import { useVisioStore } from '@/stores/visio'
+import { useDemarrerEtEntrer } from '@/composables/useDemarrerEtEntrer'
+import { useTrackedVisioJoin } from '@/composables/useTrackedVisioJoin'
 import { requireVisioRoomId } from '@/constants/visio'
 import {
   confirmVisioAction,
   notifyVisioError,
   notifyVisioSuccess,
-  notifyVisioWarning,
 } from '@/services/visioFeedback'
 
 /**
@@ -25,12 +25,13 @@ import {
  * @param {(event: string, ...args: any[]) => void} emit - fonction emit du setup.
  */
 export function useVisioActions(props, emit) {
-  // Store Pinia global : persiste lors de la navigation entre pages.
-  const visioStore = useVisioStore()
-
   const loading = ref(false)
   // #814 : le refus du dernier démarrage (409 `visio_consignee`, `seance_past`…), lu sous le bouton (R2).
   const erreurDeDemarrage = ref(null)
+  // #883 : l'entrée en vol, et son refus, lus sous « Rejoindre la visio ».
+  const entreeEnCours = ref(false)
+  const erreurDeConnexion = ref(null)
+  const { demarrerEtEntrer } = useDemarrerEtEntrer({ repli: 'Impossible de démarrer la visio' })
 
   /**
    * Coordinateur: Programmer la visio
@@ -87,35 +88,15 @@ export function useVisioActions(props, emit) {
   }
 
   /**
-   * Enseignant: Démarrer la visio (salle embarquée, présence suivie)
+   * Enseignant : démarrer la visio puis y entrer, par la suite commune (#857, #883). Le refus se lit sous le bouton
+   * (DemarrerLaVisio, `erreurDeDemarrage`).
    */
   async function demarrerVisio() {
     loading.value = true
     erreurDeDemarrage.value = null
     try {
-      console.log('🎥 Démarrage visio par enseignant...')
-
-      // 1. Démarrer la visio (change status à 'active')
-      const result = await lmsService.startVisio(props.seance.id)
-
-      if (!result.success) {
-        erreurDeDemarrage.value = messageForReason(result?.reason) ?? 'Impossible de démarrer la visio'
-        return
-      }
-
-      // 2. Garde AVANT tout appel réseau : une séance sans salle doit échouer
-      //    ici, jamais après `join` qui écrit déjà la présence en base (#469).
-      requireVisioRoomId(result.data)
-
-      // 3. Le store construit l'URL depuis SA propre réponse — seule source
-      //    qui porte aussi le jeton d'accès exigé par le serveur.
-      await visioStore.joinVisio(props.seance.id)
-
-      console.log('✅ Visio démarrée dans la salle embarquée (présence suivie)')
-
-      // 4. Rafraîchir les données
-      emit('visio-updated', result.data)
-
+      const resultat = await demarrerEtEntrer(props.seance.id)
+      emit('visio-updated', resultat?.data)
     } catch (error) {
       console.error('[VisioManager] Erreur démarrage visio:', error)
       erreurDeDemarrage.value = displayMessage(error, 'Erreur lors du démarrage de la visio')
@@ -179,38 +160,37 @@ export function useVisioActions(props, emit) {
   }
 
   /**
-   * Étudiant: Rejoindre la visio (salle embarquée, présence suivie)
+   * Étudiant : rejoindre la visio (salle embarquée, présence suivie). #883 : l'attente (« Ouverture de la visio… ») et
+   * le refus se lisent sous « Rejoindre la visio », plus dans un toast.
    */
   async function rejoindreVisio() {
+    if (entreeEnCours.value) return
+    erreurDeConnexion.value = null
     if (!props.seance.visio_active) {
-      notifyVisioWarning('La visio n\'est pas encore démarrée par l\'enseignant.')
+      erreurDeConnexion.value = "La visio n'est pas encore démarrée par l'enseignant."
       return
     }
 
-    loading.value = true
+    entreeEnCours.value = true
     try {
-      console.log('👨‍🎓 Étudiant rejoint la visio...')
-
-      // Garde AVANT tout appel réseau : sans salle, on échoue ici et non après
-      // `join`, qui écrit déjà la présence en base (#469).
+      // Garde AVANT tout appel réseau : sans salle, on échoue ici et non après `join`, qui écrit déjà la présence
+      // en base (#469). La salle vient ensuite de la réponse de `join`, qui porte le jeton d'accès.
       requireVisioRoomId(props.seance)
-
-      // Le store construit l'URL depuis SA réponse, qui porte le jeton d'accès.
-      await visioStore.joinVisio(props.seance.id)
-
-      console.log('✅ Étudiant a rejoint la salle embarquée (présence suivie)')
-
+      // Les stores ne sont lus qu'ici, au geste : le composable se crée sans exiger Pinia.
+      await useTrackedVisioJoin('Etudiant').joinTrackedVisio(props.seance)
     } catch (error) {
       console.error('[VisioManager] Erreur rejoindre visio:', error)
-      notifyVisioError(error, 'Erreur lors de la connexion à la visio')
+      erreurDeConnexion.value = displayMessage(error, 'Erreur lors de la connexion à la visio')
     } finally {
-      loading.value = false
+      entreeEnCours.value = false
     }
   }
 
   return {
     loading,
     erreurDeDemarrage,
+    entreeEnCours,
+    erreurDeConnexion,
     programmerVisio,
     desactiverVisio,
     demarrerVisio,
