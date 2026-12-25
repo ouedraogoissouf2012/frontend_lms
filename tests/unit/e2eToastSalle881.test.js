@@ -28,7 +28,8 @@ describe('constater', () => {
   })
   it('le toast d’avant #881, à 70 px du haut au téléphone : il recouvre le bandeau et Revenir', () => {
     const c = constater({ toasts: [r(70, 150)], commandes: DEGAGEES })
-    expect(c.find((x) => x.libelle.includes('bandeau')).vert).toBe(false)
+    // « bandeau » seul trouverait d'abord la précondition, qui le nomme aussi.
+    expect(c.find((x) => x.libelle.includes('« bandeau')).vert).toBe(false)
     expect(c.find((x) => x.libelle.includes('Revenir')).vert).toBe(false)
     expect(c.find((x) => x.libelle.includes('Quitter')).vert).toBe(true)
   })
