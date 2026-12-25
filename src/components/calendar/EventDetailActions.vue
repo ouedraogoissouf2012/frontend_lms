@@ -7,13 +7,16 @@
         <button
           v-if="canJoinVisio"
           @click="$emit('action', 'joinVisio')"
+          :disabled="Boolean(attenteIci)"
           class="action-btn primary"
         >
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
             <path stroke-linecap="round" d="M15.75 10.5l4.72-4.72a.75.75 0 011.28.53v11.38a.75.75 0 01-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 002.25-2.25v-9a2.25 2.25 0 00-2.25-2.25h-9A2.25 2.25 0 002.25 7.5v9a2.25 2.25 0 002.25 2.25z" />
           </svg>
-          Rejoindre la visio
+          {{ attenteIci ?? 'Rejoindre la visio' }}
         </button>
+        <!-- #883 : le refus de l'entrée sous SON bouton, jamais dans un toast. -->
+        <p v-if="canJoinVisio && refusIci" class="refus-visio" role="alert">{{ refusIci }}</p>
         <!-- Message si visio programmée mais pas encore démarrée -->
         <div v-else-if="isSeance && eventData.visio?.status === 'programmee'" class="waiting-message">
           <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
@@ -49,10 +52,12 @@
         <button
           v-if="canEndVisio"
           @click="$emit('action', 'joinVisio')"
+          :disabled="Boolean(attenteIci)"
           class="action-btn primary"
         >
-          Rejoindre la visio
+          {{ attenteIci ?? 'Rejoindre la visio' }}
         </button>
+        <p v-if="canEndVisio && refusIci" class="refus-visio" role="alert">{{ refusIci }}</p>
         <button
           v-if="canActivateVisio"
           @click="$emit('action', 'activateVisio')"
@@ -63,10 +68,12 @@
         <button
           v-if="canStartVisio"
           @click="$emit('action', 'startVisio')"
+          :disabled="Boolean(attenteIci)"
           class="action-btn success"
         >
-          {{ libelleDemarrer }}
+          {{ attenteIci ?? libelleDemarrer }}
         </button>
+        <p v-if="canStartVisio && !canEndVisio && refusIci" class="refus-visio" role="alert">{{ refusIci }}</p>
         <p v-if="motifVisioFermee" class="motif-visio-fermee">{{ motifVisioFermee }}</p>
         <button
           v-if="canEndVisio"
@@ -124,7 +131,8 @@
  * capacités (props calculées par le composable useEventDetail) ; chaque bouton émet
  * `action` avec son type. CSS verbatim.
  */
-import { computed } from 'vue'
+import { computed, inject } from 'vue'
+import { CLE_ENTREE_EN_VISIO } from '@/composables/useEntreeEnVisio'
 import { actionVisio, libelleDuBouton, LIBELLE_DEMARRER } from '@/utils/repriseDeVisio'
 
 const props = defineProps({
@@ -144,6 +152,12 @@ defineEmits(['action'])
 
 // #814 : « Reprendre la visio » pour une visio terminée dont les présences ne sont pas arrêtées.
 const libelleDemarrer = computed(() => libelleDuBouton(actionVisio(props.eventData)) ?? LIBELLE_DEMARRER)
+
+// #883 : l'entrée en vol et son refus, fournis par le calendrier (useEntreeEnVisio), pour CETTE séance seulement.
+const entree = inject(CLE_ENTREE_EN_VISIO, null)
+const pourCetteSeance = computed(() => (entree && entree.seanceId != null && entree.seanceId === props.eventData?.id ? entree : null))
+const attenteIci = computed(() => pourCetteSeance.value?.attente ?? null)
+const refusIci = computed(() => pourCetteSeance.value?.erreur ?? null)
 </script>
 
 <style scoped>
@@ -250,5 +264,11 @@ const libelleDemarrer = computed(() => libelleDuBouton(actionVisio(props.eventDa
     width: 100%;
     justify-content: center;
   }
+}
+.refus-visio {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--error-text);
 }
 </style>

@@ -91,7 +91,7 @@
       <button
         v-if="seance.visio_enabled"
         @click="rejoindreVisio"
-        :disabled="!seance.visio_active || loading"
+        :disabled="!seance.visio_active || entreeEnCours"
         :class="[
           'inline-flex items-center px-4 py-2 text-white text-sm font-medium rounded-lg transition-colors duration-200',
           seance.visio_active
@@ -102,8 +102,10 @@
         <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
         </svg>
-        {{ loading ? 'Connexion...' : 'Rejoindre la visio' }}
+        {{ entreeEnCours ? 'Ouverture de la visio…' : 'Rejoindre la visio' }}
       </button>
+      <!-- #883 : le refus de l'entrée sous le bouton, jamais dans un toast. -->
+      <p v-if="erreurDeConnexion" class="text-sm mt-2 visio-refus" role="alert">{{ erreurDeConnexion }}</p>
 
       <p v-if="!seance.visio_active && seance.visio_enabled" class="text-sm text-gray-500 mt-2">
         La visio sera disponible lorsque l'enseignant la démarrera
@@ -234,6 +236,9 @@ export default {
 </script>
 
 <style scoped>
+.visio-refus {
+  color: var(--error-text);
+}
 .visio-manager {
   display: inline-flex;
   align-items: center;
