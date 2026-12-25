@@ -167,6 +167,7 @@ function formatTime(dateTimeStr) {
 }
 
 .action-scheduled {
+  --error-text: var(--red-300); /* #887 : fond sombre dans les deux thèmes, le refus en rouge clair */
   background: var(--card-bg-dark);
   border: 1px solid var(--border-primary);
 }
