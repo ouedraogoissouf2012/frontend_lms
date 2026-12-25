@@ -450,6 +450,18 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/parler-en-salle.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/parler-en-salle-seances.json"
           en_e2e node "$PWD/outils/parcours-parler-en-salle.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/parler-en-salle-seances.json" "$PWD/sortie"
 
+      # #883 : un refus d'entrée en visio se lit SOUS le bouton qui l'a déclenché, jamais dans un toast. L'enseignant 1,
+      # sur son emploi du temps : au grand écran, la fenêtre de l'événement reste ouverte et porte le motif ; au
+      # téléphone, la fiche de la séance le porte sous « Démarrer le cours ». Deux visios PROGRAMMÉES fictives ; le
+      # démarrage est réel, seule l'entrée (`join`) est coupée (panne simulée). 1920 et 390, clair et sombre ; captures.
+      - name: Refus d entree en visio sous le bouton (#883, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/refus-sous-le-bouton.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/refus-sous-le-bouton-seances.json"
+          en_e2e node "$PWD/outils/parcours-refus-sous-le-bouton.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/refus-sous-le-bouton-seances.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -513,6 +525,7 @@ jobs:
             cat sortie/motifs-rejoindre.md 2>/dev/null || echo "(pas de parcours des motifs de rejoindre une classe)"
             cat sortie/parler-en-salle.md 2>/dev/null || echo "(pas de parcours de la parole en salle)"
             cat sortie/toast-salle.md 2>/dev/null || echo "(pas de parcours du toast dans la salle)"
+            cat sortie/refus-sous-le-bouton.md 2>/dev/null || echo "(pas de parcours du refus sous le bouton)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -580,6 +593,9 @@ jobs:
             sortie/toast-salle.json
             sortie/toast-salle.md
             sortie/toast-salle-seance.json
+            sortie/refus-sous-le-bouton.json
+            sortie/refus-sous-le-bouton.md
+            sortie/refus-sous-le-bouton-seances.json
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/

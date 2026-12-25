@@ -14,6 +14,7 @@ import { userError } from '@/utils/userError'
  * - Un démarrage refusé (`success` différent de `true`) lève le motif du catalogue, ou le repli de l'appelant.
  * - La garde de salle passe AVANT `join`, qui écrit déjà la présence : une séance sans salle échoue ici (#469).
  * - Les stores sont lus à l'appel, pas à la création : le composable se crée dans `setup` sans exiger Pinia.
+ * - Rend la réponse du démarrage (#883) : l'appelant rafraîchit sa vue avec ce que le serveur a écrit.
  *
  * @param {{ repli: string, nomParDefaut?: string }} options
  */
@@ -25,6 +26,7 @@ export function useDemarrerEtEntrer({ repli, nomParDefaut = 'Enseignant' }) {
     const auth = useAuthStore()
     const nom = auth.currentUser?.name ?? auth.user?.name ?? nomParDefaut
     await useVisioStore().joinVisio(seanceId, { displayName: nom, prejoinDisabled: true })
+    return resultat
   }
 
   return { demarrerEtEntrer }

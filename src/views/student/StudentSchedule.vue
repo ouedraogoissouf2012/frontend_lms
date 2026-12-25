@@ -23,41 +23,30 @@
 </template>
 
 <script setup>
+import { provide } from 'vue'
 import { useRouter } from 'vue-router'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import UniversalCalendar from '@/components/calendar/UniversalCalendar.vue'
 import { lmsService } from '@/services/lms'
-import { useTrackedVisioJoin } from '@/composables/useTrackedVisioJoin'
+import { CLE_ENTREE_EN_VISIO, useEntreeEnVisio } from '@/composables/useEntreeEnVisio'
 import { useScheduleConnexion } from '@/composables/useScheduleConnexion'
 import { useStartEvaluation } from '@/composables/useStartEvaluation'
-import { notifyVisioError, notifyVisioWarning } from '@/services/visioFeedback'
 import { routeVersLAction } from '@/utils/ficheDeSeance'
 
 const router = useRouter()
-const { joinTrackedVisio } = useTrackedVisioJoin('Etudiant')
 const { currentUser, connecte } = useScheduleConnexion()
+const entree = useEntreeEnVisio({ nomParDefaut: 'Etudiant', nom: () => currentUser.value?.name })
+provide(CLE_ENTREE_EN_VISIO, entree.etat)
 const { ouvrirEvaluation } = useStartEvaluation()
 
 async function handleEventAction({ type, data }) {
   console.log('[StudentSchedule] Action:', type, data)
 
   switch (type) {
+    // #883 : l'entrée passe par useEntreeEnVisio ; son attente et son refus se lisent sous le bouton du pied
+    // d'événement (injection), plus dans un toast.
     case 'joinVisio':
-      try {
-        await joinTrackedVisio(data, {
-          displayName: currentUser.value?.name || 'Etudiant',
-        })
-        console.log('[StudentSchedule] Rejoint visio avec tracking:', data.id)
-      } catch (error) {
-        console.error('[StudentSchedule] Erreur rejoindre visio:', error)
-        // Si la visio n'est pas active, afficher message
-        if (error.response?.status === 400) {
-          notifyVisioWarning('La visio n\'est pas encore active. Attendez que l\'enseignant la demarre.')
-        } else {
-          // #429 : un 403 porte son motif ; userMessage (catalogue) passe avant tout texte.
-          notifyVisioError(error, 'Erreur lors de la connexion a la visio')
-        }
-      }
+      await entree.entrer(data)
       break
 
     // La même porte que « Mes évaluations » : reprise d'une copie en cours, résultats d'une copie
