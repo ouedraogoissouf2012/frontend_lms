@@ -55,7 +55,7 @@
  * `requiresAuth`, ni `guest` (même règle que l'activation, #409). Elle n'écrit rien à son ouverture et attend un clic
  * ({@link useDesabonnementParLien}). Vers les Paramètres : ceux du rôle connecté, sinon la connexion.
  */
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { auth } from '@/services/api'
 import { hasRole, ROLES } from '@/constants/roles'
@@ -65,8 +65,6 @@ defineOptions({ name: 'RappelsDesabonnement' })
 
 const route = useRoute()
 const d = useDesabonnementParLien(route.params.compte, route.query)
-// FALSIFICATION front#914 : le POST part au chargement de la page (interdit).
-onMounted(d.desactiver)
 
 const TITRES = { coupes: 'Rappels de séance désactivés', reactives: 'Rappels de séance réactivés' }
 const titre = computed(() => TITRES[d.etat.value] ?? 'Rappels de séance')
