@@ -16,7 +16,8 @@ const h = vi.hoisted(() => ({
 }))
 vi.mock('@/services/lms', () => ({ default: { toggleVisio: h.toggleVisio, endVisio: h.endVisio } }))
 vi.mock('@/services/visioFeedback', () => ({
-  confirmVisioAction: h.confirm, notifyVisioSuccess: h.succes, notifyVisioError: h.erreur, notifyVisioWarning: vi.fn(),
+  confirmVisioAction: h.confirm, confirmerLaProgrammation: h.confirm, notifyVisioSuccess: h.succes, notifyVisioError: h.erreur,
+  notifyVisioWarning: vi.fn(),
 }))
 vi.mock('@/services/klassci', () => ({
   klassciService: new Proxy({}, { get: () => vi.fn().mockResolvedValue({ success: true, data: [] }) }),
@@ -32,13 +33,14 @@ beforeEach(() => {
 })
 
 describe('#582.3 — l’admin programme la visio d’une séance', () => {
-  it('la confirmation du coordinateur, puis toggle-visio (activée, jitsi)', async () => {
+  // #871-b (VIS02/VIS04) : la confirmation montre la séance qu'elle programme (programmerEnVisio871b.test.js).
+  it('la confirmation de la séance, puis toggle-visio (activée, jitsi)', async () => {
     h.toggleVisio.mockResolvedValue({ success: true })
     let api
     mount(defineComponent({ setup() { api = useAdminSeances(); return () => null } }))
     await flushPromises()
     await api.enableVisio({ id: 12 })
-    expect(h.confirm).toHaveBeenCalledWith('Voulez-vous programmer une visioconférence Jitsi pour cette séance ?')
+    expect(h.confirm).toHaveBeenCalledWith({ id: 12 })
     expect(h.toggleVisio).toHaveBeenCalledWith(12, true, 'jitsi')
   })
 
