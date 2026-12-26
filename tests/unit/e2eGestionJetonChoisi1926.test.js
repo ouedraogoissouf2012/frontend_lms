@@ -75,13 +75,15 @@ describe('l’espion consigne chaque jeton monté', () => {
 })
 
 describe('le pas du flux E2E', () => {
-  it('monte la séance, joue le parcours, publie le résumé et les sorties, avant le relevé des connexions', () => {
+  it('monte la séance, joue le parcours, publie le résumé et les sorties, avant #871-b et le relevé des connexions', () => {
     const flux = readFileSync(resolve(__dirname, '../../.github/workflows/e2e.yml'), 'utf8')
     const pas = 'en_e2e node "$PWD/outils/parcours-gestion-jeton-choisi.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/gestion-jeton-choisi-seance.json" "$PWD/sortie"'
     expect(flux).toContain('en_e2e php "$PWD/mesure/e2e/gestion-jeton-choisi.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/gestion-jeton-choisi-seance.json"')
     expect(flux).toContain(pas)
     expect(flux).toContain('cat sortie/gestion-jeton-choisi.md')
     expect(flux).toContain('sortie/gestion-jeton-choisi.json')
+    // #871-b reste le pas qui précède immédiatement le relevé #894 (e2eFicheEtVisio871b) : celui-ci passe avant lui.
+    expect(flux.indexOf(pas)).toBeLessThan(flux.indexOf('- name: La fiche de classe et la programmation en visio disent la seance (#871-b'))
     expect(flux.indexOf(pas)).toBeLessThan(flux.indexOf('- name: Connexions par minute contre le limiteur (#894)'))
   })
 })
