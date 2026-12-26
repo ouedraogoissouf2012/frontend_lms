@@ -635,6 +635,19 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/affectations-enseignant.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/affectations-enseignant-prepare.json"
           en_e2e node "$PWD/outils/parcours-affectations-enseignant.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/affectations-enseignant-prepare.json" "$PWD/sortie"
 
+      # #873 (recette du 22/12, T60) : les actions du tableau Utilisateurs. Le jeu monte UN enseignant fictif au nom et à
+      # l'adresse longs. L'admin, à 1 280 px menu latéral ouvert : les actions de sa ligne sont visibles sans défilement
+      # horizontal, nom et adresse à la ligne ; au clavier, le bouton du menu de ligne nomme le compte, Entrée l'ouvre,
+      # Échap le ferme et rend le focus. À 390 px : le menu (de la ligne, puis de la dernière) reste dans l'écran et
+      # « Voir le compte » ouvre la fiche de ce compte. Captures clair/sombre, mêmes noms avant/après.
+      - name: Les actions du tableau Utilisateurs (#873, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/actions-utilisateurs.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/actions-utilisateurs-prepare.json"
+          en_e2e node "$PWD/outils/parcours-actions-utilisateurs.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/actions-utilisateurs-prepare.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -701,6 +714,7 @@ jobs:
             cat sortie/rappels-ecole.md 2>/dev/null || echo "(pas de parcours de la carte des rappels de l ecole)"
             cat sortie/classe-d-abord.md 2>/dev/null || echo "(pas de parcours de la classe d abord dans Nouvelle seance)"
             cat sortie/affectations-enseignant.md 2>/dev/null || echo "(pas de parcours des affectations d un enseignant)"
+            cat sortie/actions-utilisateurs.md 2>/dev/null || echo "(pas de parcours des actions du tableau Utilisateurs)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -806,6 +820,9 @@ jobs:
             sortie/affectations-enseignant.json
             sortie/affectations-enseignant.md
             sortie/affectations-enseignant-prepare.json
+            sortie/actions-utilisateurs.json
+            sortie/actions-utilisateurs.md
+            sortie/actions-utilisateurs-prepare.json
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/
