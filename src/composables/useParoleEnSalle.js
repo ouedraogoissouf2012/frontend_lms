@@ -84,7 +84,7 @@ export function useParoleEnSalle({ getSeanceId, pouvantParler, service = lmsServ
  */
 function participantDuCompte(participants, compteId) {
   const compte = String(compteId)
-  const trouve = participants.find((p) => p?.id != null && String(p.id) === compte)
+  const trouve = participants.find((p) => p?.userContext?.id != null && String(p.userContext.id) === compte)
   return typeof trouve?.id === 'string' && trouve.id !== '' ? trouve.id : null
 }
 
