@@ -685,6 +685,17 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-seance-facultative.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
 
+      # #944 (consequence de #870) : le coefficient PROPRE a une classe, hors de la liste (ENS12). L'admin de l'ecole
+      # LMS, sur SA classe (deux matieres de coefficient 1, un apprenant note 16 et 8) : le bilan dit 12 ; « Coefficient
+      # dans cette classe » dit le coefficient herite, pose 3 (PATCH, `coefficient` seul), le relit ; le bilan dit 10.
+      - name: Le coefficient dans cette classe (#944, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/coefficient-de-classe.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/coefficient-de-classe-prepare.json"
+          en_e2e node "$PWD/outils/parcours-coefficient-de-classe.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/coefficient-de-classe-prepare.json" "$PWD/sortie"
+
       # #864 (recette du 22/12, C01 a C04, T55) : la page de connexion et l activation du compte, pour un anonyme, a 1920
       # puis a 390 : le titre et le champ d identifiant ; « Activer mon compte » et « Mot de passe oublie », deux entrees ;
       # « Demander un espace pour mon ecole » a part, ouverte au premier clic ; une invitation ECHUE offre un nouveau lien
@@ -767,6 +778,7 @@ jobs:
             cat sortie/actions-utilisateurs.md 2>/dev/null || echo "(pas de parcours des actions du tableau Utilisateurs)"
             cat sortie/onglet-matieres.md 2>/dev/null || echo "(pas de parcours de l onglet Matieres)"
             cat sortie/seance-facultative.md 2>/dev/null || echo "(pas de parcours de la seance facultative)"
+            cat sortie/coefficient-de-classe.md 2>/dev/null || echo "(pas de parcours du coefficient dans cette classe)"
             cat sortie/connexion-et-activation.md 2>/dev/null || echo "(pas de parcours de la connexion et de l activation)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -884,6 +896,9 @@ jobs:
             sortie/onglet-matieres-prepare.json
             sortie/seance-facultative.json
             sortie/seance-facultative.md
+            sortie/coefficient-de-classe.json
+            sortie/coefficient-de-classe.md
+            sortie/coefficient-de-classe-prepare.json
             sortie/connexion-et-activation.json
             sortie/connexion-et-activation.md
             sortie/connexion-et-activation-prepare.json

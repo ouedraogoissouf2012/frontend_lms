@@ -30,6 +30,8 @@
               <!-- #870 (ENS11) : les actions de la ligne, sur la ligne. -->
               <div class="ligne-matiere-actions">
                 <button v-if="gerable" type="button" class="text-green-600 hover:text-green-900" data-test="changer-enseignant" @click="$emit('changer', matiere)">Changer d’enseignant</button>
+                <!-- #944 : le coefficient de la classe, hors de la liste (ENS12), en fenêtre. -->
+                <button v-if="gerable" type="button" class="text-green-600 hover:text-green-900" data-test="coefficient-de-classe" @click="$emit('coefficient', matiere)">Coefficient dans cette classe</button>
                 <button v-if="gerable" type="button" class="text-green-600 hover:text-green-900" data-test="retirer-de-la-classe" @click="$emit('retirer', matiere)">Retirer de cette classe</button>
                 <button type="button" class="text-green-600 hover:text-green-900" @click="$emit('view-matiere', matiere.id)">Voir détails →</button>
               </div>
@@ -57,7 +59,8 @@
  *
  * #870 (recette du 22/12) : ENS11 — « Changer d'enseignant » et « Retirer de cette
  * classe » sur la ligne (émis `changer`, `retirer`), pour la gestion seulement ;
- * ENS12 — ni code ni coefficient : la liste garde ce qui sert au cours en ligne.
+ * ENS12 — ni code ni coefficient : la liste garde ce qui sert au cours en ligne. #944 : le coefficient PROPRE à la
+ * classe se lit et se change par « Coefficient dans cette classe » (émis `coefficient`), en fenêtre.
  */
 import { computed } from 'vue'
 
@@ -68,7 +71,7 @@ const props = defineProps({
 
 const afficheEnseignants = computed(() => props.gerable
   || props.matieres.some((m) => Array.isArray(m?.enseignants) && m.enseignants.length > 0))
-defineEmits(['view-matiere', 'changer', 'retirer'])
+defineEmits(['view-matiere', 'changer', 'coefficient', 'retirer'])
 </script>
 
 
