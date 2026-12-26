@@ -54,5 +54,5 @@ export function voitLesReglagesDeLEcole(utilisateur) {
  * @param {Object|string|null} utilisateur
  */
 export function regleLesReglagesDeLEcole(utilisateur) {
-  return hasRole(utilisateur, ROLES.ADMIN)
+  return hasRole(utilisateur, [ROLES.ADMIN, ROLES.COORDINATEUR])
 }
