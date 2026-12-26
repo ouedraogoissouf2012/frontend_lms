@@ -94,7 +94,8 @@ async function parcourir(navigateur, taille) {
     await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {})
     lectures.ajout.offerte = (await options(ajout)).includes(matiere)
     await capturer(page, 'ajout', taille)
-    await bouton(ajout, 'Fermer').click()
+    // « Fermer » nomme aussi la croix de la fenêtre : le bouton du formulaire, par son repère.
+    await ajout.locator('[data-test="fermer-ajout"]').click()
     lectures.ajout.titre = await titre(page)
 
     lectures.liste = {
