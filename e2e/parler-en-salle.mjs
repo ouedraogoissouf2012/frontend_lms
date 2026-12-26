@@ -5,7 +5,8 @@
 /**
  * Le faux `JitsiMeetExternalAPI` ESPION, injecté avant le chargement de l'application : aucun serveur Jitsi en CI
  * (LIMITE DÉCLARÉE). Il consigne chaque `executeCommand` dans `window.__appelsJitsi`, et laisse le parcours émettre un
- * événement de la salle par `window.__emettreJitsi(evenement, charge)` — ce que ferait Jicofo.
+ * événement de la salle par `window.__emettreJitsi(evenement, charge)` — ce que ferait Jicofo. #912 : `getRoomsInfo()`
+ * rend `window.__salleJitsi`, que le parcours pose (`salleSimulee`).
  */
 export const FAUX_JITSI_ESPION = `window.__appelsJitsi = []
 window.JitsiMeetExternalAPI = class {
@@ -21,6 +22,7 @@ window.JitsiMeetExternalAPI = class {
   addListener(evenement, f) { (this.ecouteurs[evenement] = this.ecouteurs[evenement] || []).push(f) }
   removeListener(evenement, f) { this.ecouteurs[evenement] = (this.ecouteurs[evenement] || []).filter((g) => g !== f) }
   executeCommand(nom, ...args) { window.__appelsJitsi.push({ nom, args }) }
+  getRoomsInfo() { return Promise.resolve(window.__salleJitsi ?? { rooms: [] }) }
   dispose() { this.cadre.remove() }
 }`
 
@@ -36,8 +38,33 @@ export const CONSIGNES_APPLIQUEES = 'toggleModeration(true,audio) | toggleModera
 export const CONSIGNES_DEFAITES = 'toggleModeration(false,audio) | toggleModeration(false,video) | setFollowMe(false,true)'
 export const PHRASE_MICROS = "Micros et caméras des apprenants coupés pendant l'enregistrement."
 export const PHRASE_SUIVI = "L'enregistrement suit votre vue et votre partage d'écran."
-export const PAROLE_DONNEE = 'Parole donnée. Activez son micro dans la liste des participants de la salle.'
+// #912 : le participant de l'apprenant est retrouvé dans la salle, son micro lui est demandé (`askToUnmute`).
+export const PAROLE_DONNEE = "Parole donnée. La salle lui demande d'ouvrir son micro."
 export const REFUS_DIFFUSION = "Cet apprenant n'a pas accordé la Diffusion : il ne peut pas recevoir la parole."
+
+/**
+ * #912 — la salle telle que `getRoomsInfo()` la rend (`stable/jitsi-meet_11146`) : le participant local d'abord, puis un
+ * participant par apprenant, d'identifiant Jitsi `jitsi-<clé>`, son compte dans `userContext.id` (une chaîne, comme
+ * `presence_identity` l'écrit).
+ * @param {Record<string, { id: number, nom: string }>} apprenants
+ */
+export const salleSimulee = (apprenants) => ({
+  rooms: [{
+    isMainRoom: true,
+    participants: [
+      { id: 'jitsi-local', role: 'moderator', userContext: { id: '0', name: 'Modérateur E2E' } },
+      ...Object.entries(apprenants ?? {}).map(([cle, a]) => ({
+        id: `jitsi-${cle}`, role: 'participant', displayName: a.nom, userContext: { id: String(a.id), name: a.nom },
+      })),
+    ],
+  }],
+})
+
+/** #912 — les demandes de micro (`askToUnmute`), lues dans le journal de l'espion, en une ligne. */
+export const lectureDesDemandesDeMicro = (appels) => (appels ?? [])
+  .filter((a) => a.nom === 'askToUnmute')
+  .map((a) => `askToUnmute(${(a.args ?? []).join(',')})`)
+  .join(' | ')
 
 /**
  * Qui a le bouton « Donner la parole », lu ligne à ligne : « Nom : bouton » ou « Nom : sans bouton ».
@@ -60,7 +87,8 @@ export function constatsParler(noms) {
     { libelle: 'démarrage : le modérateur lit les consignes', ou: 'panneau', attendu: PHRASE_MICROS },
     { libelle: 'démarrage : l’enregistreur suit l’enseignant', ou: 'panneau', attendu: PHRASE_SUIVI },
     { libelle: 'le bouton seulement pour les apprenants qui ont consenti', ou: 'boutons', attendu: boutonsAttendus(noms), exact: true },
-    { libelle: 'la parole donnée est consignée, le micro est à activer dans la salle', ou: 'donnee', attendu: PAROLE_DONNEE },
+    { libelle: 'la parole donnée est consignée, la salle demande à l’apprenant d’ouvrir son micro', ou: 'donnee', attendu: PAROLE_DONNEE },
+    { libelle: 'le micro de C, et de lui seul, est demandé à son participant (#912)', ou: 'micro', attendu: 'askToUnmute(jitsi-C)', exact: true },
     { libelle: 'un refus 422 est lu à l’écran', ou: 'refus', attendu: REFUS_DIFFUSION },
     { libelle: 'arrêt : les consignes sont défaites, et elles seules', ou: 'defaites', attendu: CONSIGNES_DEFAITES, exact: true },
   ]
