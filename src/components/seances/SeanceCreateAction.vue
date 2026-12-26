@@ -12,21 +12,23 @@
 
         <!-- #778 : la modale occupe toute la largeur ; ses champs se rangent en grille. -->
         <FormGrid>
+          <!-- #871-c (SEA06) : la classe d'abord ; « Sans classe » se choisit, rien n'est choisi d'office. -->
+          <div class="form-champ">
+            <label class="form-label" for="seance-classe">Classe</label>
+            <select id="seance-classe" v-model="form.classeId" name="classe" class="form-input">
+              <option :value="null" disabled>Choisir une classe</option>
+              <option :value="SANS_CLASSE">Sans classe (aucun élève ne la verra)</option>
+              <option v-for="c in classesDisponibles" :key="c.id" :value="c.id">{{ c.nom }}</option>
+            </select>
+            <p v-if="erreurs.classe" class="field-error">{{ erreurs.classe }}</p>
+          </div>
           <div class="form-champ">
             <label class="form-label" for="seance-matiere">Matière</label>
             <select id="seance-matiere" v-model="form.matiereId" name="matiere" class="form-input">
               <option :value="null" disabled>Choisir une matière</option>
-              <option v-for="m in matieresLocales" :key="m.id" :value="m.id">{{ m.nom }}</option>
+              <option v-for="m in matieresProposees" :key="m.id" :value="m.id">{{ m.nom }}</option>
             </select>
             <p v-if="erreurs.matiere" class="field-error">{{ erreurs.matiere }}</p>
-          </div>
-          <div class="form-champ">
-            <label class="form-label" for="seance-classe">Classe</label>
-            <select id="seance-classe" v-model="form.classeId" name="classe" class="form-input" :disabled="!form.matiereId">
-              <option :value="null">Sans classe (aucun élève ne la verra)</option>
-              <option v-for="c in classesDisponibles" :key="c.id" :value="c.id">{{ c.nom }}</option>
-            </select>
-            <p v-if="erreurs.classe" class="field-error">{{ erreurs.classe }}</p>
           </div>
           <!-- #871-b (SEA01) : le responsable que le serveur retiendra, dit avant la création ; il ne se choisit pas ici. -->
           <div class="form-champ" data-test="responsable-prevu">
@@ -94,6 +96,7 @@ import { useSeanceCreate } from '@/composables/useSeanceCreate'
 import { useResponsablePrevu } from '@/composables/useResponsablePrevu'
 import { texteFinPrevue } from '@/utils/finPrevue'
 import { TYPES_DE_SEANCE } from '@/constants/typesDeSeance'
+import { SANS_CLASSE } from '@/utils/seanceForm'
 
 const props = defineProps({
   matieres: { type: Array, default: null }
@@ -104,7 +107,7 @@ const ouvert = ref(false)
 // #794 : la séance créée, tant que l'étape « Séance créée » est affichée.
 const creee = ref(null)
 const {
-  disponible, matieresLocales, classesDisponibles, form, erreurs, erreur, canRetry, envoi, conflits, peutForcer,
+  disponible, matieresProposees, classesDisponibles, form, erreurs, erreur, canRetry, envoi, conflits, peutForcer,
   chargerCatalogue, creer, creerQuandMeme, reinitialiser,
 } = useSeanceCreate(props.matieres !== null ? { matieres: toRef(props, 'matieres') } : {})
 
