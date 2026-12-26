@@ -110,8 +110,11 @@ async function retirerLaLigne() {
 </script>
 
 <style scoped>
+/* Une colonne qui peut rétrécir : sans `minmax(0, 1fr)`, le tableau (défilant dans son cadre) élargissait la page au
+   téléphone. */
 .programme-gestion {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--spacing-md);
 }
 
