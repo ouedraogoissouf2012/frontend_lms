@@ -6,7 +6,8 @@
 export const OUVRIR = 'Nouvel utilisateur'
 export const AIDE_ENSEIGNANT = 'Rédige ses leçons et ses évaluations, programme et anime ses séances en visio, fait l’appel de ses séances, saisit les notes.'
 export const EN_EVIDENCE = 'Il est mis en évidence dans la liste.'
-export const SUITE = 'Rattacher cet enseignant à une matière d’une classe'
+// #869 (ENS03) : la suite d'un enseignant créé n'est plus un lien vers les classes, mais ce choix.
+export const SUITE = 'Affecter des matières et des classes'
 
 /** #787 (2e partie) : au téléphone, chaque compte est une carte ; rien ne sort de l'écran, le tri reste offert. */
 const CONSTATS_CARTES = [
@@ -34,7 +35,7 @@ export function constatsPage(taille) {
     { libelle: 'aucun champ mot de passe (activation par lien, #788)', ou: 'formulaire.motDePasse', attendu: false },
     { libelle: 'le rôle choisi dit ce qu’il permet', ou: 'formulaire.aideRole', contient: AIDE_ENSEIGNANT },
     taille === 'grand'
-      ? { libelle: 'Nom complet et Courriel côte à côte', ou: 'formulaire.coteACote', attendu: true }
+      ? { libelle: 'Nom complet et Adresse e-mail côte à côte', ou: 'formulaire.coteACote', attendu: true }
       : { libelle: 'au téléphone, une seule colonne', ou: 'formulaire.coteACote', attendu: false },
     { libelle: 'la réussite dite dans le panneau, avec la mise en évidence', ou: 'cree.annonce', contient: EN_EVIDENCE },
     { libelle: 'la ligne du compte créé est mise en évidence', ou: 'cree.ligneEnEvidence', attendu: true },

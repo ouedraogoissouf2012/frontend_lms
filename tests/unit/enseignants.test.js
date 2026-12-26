@@ -60,16 +60,16 @@ describe('utils/enseignants — getEnseignantClassesLabel', () => {
 })
 
 describe('utils/enseignants — computeEnseignantsStats', () => {
-  it('totalMatieres / totalClasses / actifs', () => {
+  it('totalMatieres / totalClasses / affectes (#869 : « Actifs » comptait les affectés)', () => {
     const list = [
       { matieres: [{ classes: [{ id: 1 }] }, { classes: [{ id: 2 }] }] },
       { statistiques: { total_classes: 3 }, matieres: [{}] },
       { matieres: [], classes: [] } // inactif
     ]
-    expect(computeEnseignantsStats(list)).toEqual({ totalMatieres: 3, totalClasses: 5, actifs: 2 })
+    expect(computeEnseignantsStats(list)).toEqual({ totalMatieres: 3, totalClasses: 5, affectes: 2 })
   })
   it('robuste si entrée non-array', () => {
-    expect(computeEnseignantsStats(null)).toEqual({ totalMatieres: 0, totalClasses: 0, actifs: 0 })
+    expect(computeEnseignantsStats(null)).toEqual({ totalMatieres: 0, totalClasses: 0, affectes: 0 })
   })
 
   it('robuste si matières/classes imbriquées ne sont pas des tableaux (#13)', () => {
@@ -77,7 +77,7 @@ describe('utils/enseignants — computeEnseignantsStats', () => {
 
     expect(getEnseignantClassesCount(enseignant)).toBe(0)
     expect(getEnseignantUniqueClasses(enseignant)).toEqual([])
-    expect(computeEnseignantsStats([enseignant])).toEqual({ totalMatieres: 0, totalClasses: 0, actifs: 0 })
+    expect(computeEnseignantsStats([enseignant])).toEqual({ totalMatieres: 0, totalClasses: 0, affectes: 0 })
   })
 
   it('ignore les classes nulles dans les matières (#13)', () => {
@@ -85,6 +85,6 @@ describe('utils/enseignants — computeEnseignantsStats', () => {
 
     expect(getEnseignantClassesCount(enseignant)).toBe(1)
     expect(getEnseignantUniqueClasses(enseignant)).toEqual([{ id: 7, nom: 'L1' }])
-    expect(computeEnseignantsStats([null, enseignant])).toEqual({ totalMatieres: 1, totalClasses: 1, actifs: 1 })
+    expect(computeEnseignantsStats([null, enseignant])).toEqual({ totalMatieres: 1, totalClasses: 1, affectes: 1 })
   })
 })
