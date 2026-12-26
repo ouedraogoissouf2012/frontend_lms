@@ -43,7 +43,8 @@ describe('#847 — situations, tailles, captures', () => {
     expect(Object.keys(MESSAGES_ATTENDUS)).toEqual(ERREURS_ATTENDUES)
     expect(saisieValide('clair').email_demandeur).not.toBe(saisieValide('sombre').email_demandeur)
     expect(saisieValide('clair').email_demandeur).toMatch(/@e2e\.test$/)
-    expect(Object.keys(REPONSE_422.errors)).toEqual(['slug_souhaite'])
+    // #865 : le code d'école souhaité est retiré ; la 422 simulée accuse le téléphone, le seul champ facultatif.
+    expect(Object.keys(REPONSE_422.errors)).toEqual(['telephone_demandeur'])
   })
 })
 
@@ -114,7 +115,7 @@ describe('#847 — (c) les champs, les erreurs, l’envoi', () => {
   it('les champs : VERT pour 4 visibles et la zone facultative fermée ; ROUGE sinon', () => {
     const bon = { visibles: [...CHAMPS_VISIBLES], facultatifs: { expanded: 'false', zoneCachee: true } }
     expect(controlerLesChamps(bon)).toBeNull()
-    expect(controlerLesChamps({ ...bon, visibles: [...CHAMPS_VISIBLES, 'telephone_demandeur', 'slug_souhaite'] })).toMatch(/champs visibles/)
+    expect(controlerLesChamps({ ...bon, visibles: [...CHAMPS_VISIBLES, 'telephone_demandeur'] })).toMatch(/champs visibles/)
     expect(controlerLesChamps({ ...bon, facultatifs: null })).toMatch(/aucun bouton aria-expanded/)
     expect(controlerLesChamps({ ...bon, facultatifs: { expanded: 'true', zoneCachee: false } })).toMatch(/aria-expanded = « true ».*pas cachée/)
   })
@@ -135,8 +136,8 @@ describe('#847 — (c) les champs, les erreurs, l’envoi', () => {
   })
 
   it('le compte de l’encadré s’accorde : « 1 champ à corriger »', () => {
-    const un = { invalides: ['slug_souhaite'], descriptions: { slug_souhaite: 'Ce code est déjà demandé.' }, alerte: { texte: "1 champ à corriger avant l'envoi", liens: ['#slug_souhaite'] } }
-    expect(controlerLesErreurs(un, ['slug_souhaite'])).toBeNull()
+    const un = { invalides: ['telephone_demandeur'], descriptions: { telephone_demandeur: 'Ce numéro de téléphone est refusé.' }, alerte: { texte: "1 champ à corriger avant l'envoi", liens: ['#telephone_demandeur'] } }
+    expect(controlerLesErreurs(un, ['telephone_demandeur'])).toBeNull()
   })
 
   it('l’envoi : VERT pour l’écran de la maquette ; ROUGE pour le bandeau vert d’avant', () => {
