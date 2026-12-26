@@ -29,6 +29,8 @@ const basculer = (page, sombre) => page.evaluate((s) => {
 }, sombre)
 
 async function capturer(page, etape, taille) {
+  // Le voile de chargement de l'application (PageLoader) couvrait la page de connexion sur la capture : il est attendu.
+  await page.locator('.page-loader-overlay').waitFor({ state: 'hidden', timeout: ATTENTE }).catch(() => {})
   for (const [theme, sombre] of [['clair', false], ['sombre', true]]) {
     await basculer(page, sombre)
     await page.waitForTimeout(300)
