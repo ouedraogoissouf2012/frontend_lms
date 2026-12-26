@@ -16,7 +16,9 @@ vi.mock('vue-router', () => ({
 }))
 vi.mock('@/services/lesson', () => ({ default: { getLesson: (...a) => getLesson(...a) } }))
 vi.mock('@/services/api', () => ({ default: { get: (...a) => apiGet(...a) } }))
-vi.mock('@/services/chapterProgress', () => ({ default: { markAsCompleted: vi.fn(), updateTimeSpent: vi.fn() } }))
+vi.mock('@/services/chapterProgress', () => ({ default: { markAsCompleted: vi.fn() } }))
+// #913 (D1) : l'écriture keepalive du temps d'un chapitre (sans magasin d'authentification monté ici).
+vi.mock('@/services/chapterTime', () => ({ envoyerTempsDeChapitre: vi.fn(() => true) }))
 
 import StudentLessonView from '@/views/student/StudentLessonView.vue'
 
