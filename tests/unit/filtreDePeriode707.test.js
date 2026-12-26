@@ -77,12 +77,14 @@ describe('useFiltreDePeriode (vrai client HTTP)', () => {
     expect(classes.filter(f.classeRetenue).map((c) => c.id)).toEqual([1, 2, 9])
   })
 
+  // #871 : la classe d'une séance est dans `classe.id`, la forme du serveur (SeanceCalendarProjection) ; aucune clé
+  // `classe_id` à la racine. L'ancienne forme de ce test n'existait pas : l'écran se vidait sous une période en cours.
   it('retient les séances par leur classe', async () => {
     servir(() => [200, page([S2])])
     const f = useFiltreDePeriode()
     await f.charger()
     const classes = [{ id: 1, periode: { id: 4, libelle: 'S2' } }, { id: 2, periode: null }]
-    const seances = [{ id: 10, classe_id: 1 }, { id: 11, classe_id: 2 }, { id: 12, classe_id: null }]
+    const seances = [{ id: 10, classe: { id: 1 } }, { id: 11, classe: { id: 2 } }, { id: 12, classe: { id: null } }]
     expect(f.seancesRetenues(seances, classes).map((s) => s.id)).toEqual([10])
   })
 })

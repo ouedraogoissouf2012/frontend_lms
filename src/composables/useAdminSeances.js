@@ -7,6 +7,7 @@ import lmsService from '@/services/lms'
 import { confirmVisioAction, notifyVisioSuccess, notifyVisioError } from '@/services/visioFeedback'
 import { displayMessage } from '@/services/displayMessage'
 import { userError } from '@/utils/userError'
+import { bornesDeLaReponse } from '@/utils/datesAVenir'
 
 /**
  * Couche données d'AdminSeances (#G1 ≤300) : charge les séances de visioconférence
@@ -25,6 +26,8 @@ import { userError } from '@/utils/userError'
 export function useAdminSeances() {
   const teachers = ref([])
   const classes = ref([])
+  // #871 (SEA03) : les bornes que le serveur a lues pour la dernière liste reçue (`meta`), ou null.
+  const bornes = ref(null)
 
   const filters = ref({
     days: '30',
@@ -65,6 +68,7 @@ export function useAdminSeances() {
       throw userError(refus.motif ?? 'Impossible de charger les séances', { definitif: refus.definitif })
     }
 
+    bornes.value = bornesDeLaReponse(response)
     return extractList(response)
   }
 
@@ -104,11 +108,6 @@ export function useAdminSeances() {
     return Promise.all([load(), loadTeachers(), loadClasses()])
   }
 
-  function viewSeanceDetails(seance) {
-    // TODO: Ouvrir modal avec détails ou naviguer vers page détails
-    console.log('Voir détails séance:', seance)
-  }
-
   // #582 : l'admin programme la visio comme le coordinateur (VisioManager) : même confirmation, toggle-visio.
   // La garde back l'admet pour l'admin d'école après lms_backend#1102 ; avant, son refus est dit par le catalogue.
   async function enableVisio(seance) {
@@ -132,7 +131,7 @@ export function useAdminSeances() {
   })
 
   return {
-    loading, error, canRetry, seances, teachers, classes, filters,
-    loadSeances, refreshData, viewSeanceDetails, enableVisio,
+    loading, error, canRetry, seances, teachers, classes, filters, bornes,
+    loadSeances, refreshData, enableVisio,
   }
 }

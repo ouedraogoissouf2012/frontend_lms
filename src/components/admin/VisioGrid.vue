@@ -56,14 +56,15 @@
           <VideoCameraIcon class="w-4 h-4" />
           Rejoindre
         </button>
-        <button
-          @click="$emit('view', visio)"
+        <!-- #871 : la fiche de la séance, par un LIEN (souris, clavier) ; le bouton d'avant ne faisait rien. -->
+        <router-link
+          :to="`/seances/${visio.id}`"
           class="action-btn secondary"
-          title="Voir les détails"
+          title="Ouvrir la fiche de la séance"
         >
           <EyeIcon class="w-4 h-4" />
           Détails
-        </button>
+        </router-link>
       </div>
     </div>
   </div>
@@ -72,8 +73,8 @@
 <script setup>
 /**
  * Grille de cartes de visioconférences d'AdminVisio (#G1 ≤300). Présentation pure :
- * reçoit la liste filtrée + les helpers de statut/format en props ; émet `join` et
- * `view` (parité avec joinVisio / viewVisioDetails).
+ * reçoit la liste filtrée + les helpers de statut/format en props ; émet `join` ;
+ * « Détails » est un lien vers la fiche de la séance (#871).
  */
 import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import {
@@ -93,7 +94,7 @@ defineProps({
   formatTime: { type: Function, required: true }
 })
 
-defineEmits(['join', 'view'])
+defineEmits(['join'])
 </script>
 
 <style scoped>
@@ -222,6 +223,7 @@ defineEmits(['join', 'view'])
   align-items: center;
   justify-content: center;
   gap: var(--spacing-sm);
+  text-decoration: none;
 }
 
 .action-btn.primary {

@@ -23,6 +23,7 @@
         v-model:days="filters.days"
         v-model:status="filters.status"
         v-model:search="filters.search"
+        :bornes="bornes"
         @reload="loadVisioconferences"
         @filter="filterVisioconferences"
       />
@@ -42,6 +43,10 @@
         <VideoCameraIcon class="empty-icon" />
         <h3 class="empty-title">Aucune visioconférence trouvée</h3>
         <p class="empty-message">Aucune visioconférence ne correspond aux critères sélectionnés</p>
+        <!-- #871 (VIS01) : une suite à la liste vide ; la visio se programme depuis la séance. -->
+        <router-link to="/admin/seances" class="empty-action">
+          Voir les séances à programmer en visio
+        </router-link>
       </div>
 
       <!-- Visioconferences Grid -->
@@ -52,7 +57,6 @@
         :format-date="formatDate"
         :format-time="formatTime"
         @join="joinVisio"
-        @view="viewVisioDetails"
       />
 
       <!-- Pagination -->
@@ -84,11 +88,11 @@ import {
 import { useAdminVisio } from '@/composables/useAdminVisio'
 
 const {
-  loading, error, filters,
+  loading, error, filters, bornes,
   stats, filteredVisioconferences,
   loadVisioconferences, refreshData, filterVisioconferences,
   getStatusLabel, formatDate, formatTime,
-  joinVisio, viewVisioDetails,
+  joinVisio,
 } = useAdminVisio()
 </script>
 
@@ -185,6 +189,23 @@ const {
 .empty-message {
   font-size: 0.875rem;
   color: var(--text-secondary);
+}
+
+.empty-action {
+  display: inline-block;
+  margin-top: var(--spacing-md);
+  padding: var(--spacing-sm) var(--spacing-lg);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.empty-action:hover,
+.empty-action:focus-visible {
+  border-color: var(--primary-color);
 }
 
 .retry-btn {
