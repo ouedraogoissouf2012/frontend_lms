@@ -104,7 +104,9 @@ async function parcourir(navigateur, taille) {
       entetes: (await page.locator('.tabs-container thead th').allTextContents()).map((t) => t.trim()).join(' | '),
       actions: (await ligne(page, matiere).getByRole('button', { name: CHANGER, exact: true }).isVisible().catch(() => false))
         && (await ligne(page, matiere).getByRole('button', { name: RETIRER, exact: true }).isVisible().catch(() => false)),
-      debordePage: await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1),
+      // La page défile dans `.content-area` (DashboardLayout), pas dans le document : les deux sont mesurés.
+      debordePage: await page.evaluate(() => [document.querySelector('.content-area'), document.documentElement]
+        .some((z) => z && z.scrollWidth > z.clientWidth + 1)),
     }
     await capturer(page, 'liste', taille)
 
