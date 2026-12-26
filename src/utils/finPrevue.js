@@ -41,7 +41,7 @@ export function texteFinPrevue({ debut, fin } = {}) {
   const saisie = fin ? lire(fin) : null
   if (fin && (saisie === null || saisie <= depart)) return null
 
-  const arrivee = saisie ?? new Date(depart.getTime() + (DUREE_ESTIMEE_MINUTES + 60) * MINUTE_MS)
+  const arrivee = saisie ?? new Date(depart.getTime() + DUREE_ESTIMEE_MINUTES * MINUTE_MS)
   const quand = memeJour(depart, arrivee) ? `à ${heureLisible(arrivee)}` : `le ${formatDateLong(arrivee)} à ${heureLisible(arrivee)}`
   const duree = dureeLisible((arrivee.getTime() - depart.getTime()) / MINUTE_MS)
   const phrase = `Fin prévue ${quand} (durée ${duree}).`
