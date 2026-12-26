@@ -169,7 +169,7 @@ function toucheDuMenu(e) {
     focaliser(deplacements[e.key])
   } else if (e.key === 'Escape') {
     e.preventDefault()
-    fermer(false)
+    fermer(true)
   } else if (e.key === 'Tab') {
     fermer(true)
   } else if (e.key === ' ' && document.activeElement?.tagName === 'A') {
