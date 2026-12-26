@@ -3,9 +3,11 @@
 // - grand écran (1920) : la grille du mois ; cliquer l'événement (son heure de début) ouvre sa fenêtre ; « Démarrer… »
 //   y est cliqué : le démarrage (`start-visio`) est RÉEL, l'entrée (`join`) est COUPÉE une fois (LIMITE DÉCLARÉE :
 //   une panne réseau simulée, `route.abort`). Attendus : la fenêtre toujours ouverte, le motif sous le bouton, dans la
-//   fenêtre (`.modal-footer [role="alert"]`), aucun toast (`.toast-content`) ;
+//   fenêtre (`.modal-footer [role="alert"]`), aucun toast (`.toast-content`) ; #906 : le démarrage ayant réussi, la
+//   fenêtre relit la séance, en direct : « Rejoindre la visio » y est proposé, plus aucun « Démarrer… » ;
 // - téléphone (390) : la liste ; toucher la séance ouvre sa fiche (#861), « Démarrer le cours » avec l'entrée coupée.
-//   Attendus : le motif sous le bouton (`.seance-details [role="alert"]`), aucun toast. Ce chemin passait déjà par le
+//   Attendus : le motif sous le bouton (`.seance-details [role="alert"]`), aucun toast ; #906 : la fiche relit la
+//   séance, en direct : « Rejoindre le cours » y est proposé, plus « Démarrer le cours ». Ce chemin passait déjà par le
 //   composant DemarrerLaVisio avant #883 : il peut être VERT dans l'AVANT (déclaré), il garde le comportement.
 // Captures en clair et en sombre, mêmes noms avant/après (`captures/refus-sous-le-bouton/refus_<taille>_<thème>.png`).
 //
@@ -21,7 +23,8 @@ import { join } from 'node:path'
 import { connecter } from './connexion.mjs'
 import { TAILLES } from './formulaires.mjs'
 import {
-  constater, constatsRefus, lectureDeLaFenetre, lectureDeLaFiche, lectureDesToasts, lectureDuMotif, resumeRefus,
+  constater, constatsRefus, lectureDeLaFenetre, lectureDeLaFiche, lectureDeLaFicheRelue, lectureDeLaSeance,
+  lectureDesToasts, lectureDuMotif, resumeRefus,
 } from './refus-sous-le-bouton.mjs'
 
 const [fichierJeu, fichierSeances, sortie] = process.argv.slice(2)
@@ -114,6 +117,10 @@ async function grand(page, seance, lectures) {
   lectures.toast = lectureDesToasts(await toastsDe(page))
   const ouverte = await visible(fenetre)
   lectures.fenetre = lectureDeLaFenetre(ouverte)
+  // #906 : le démarrage a réussi ; la fenêtre doit relire la séance (en direct) et proposer « Rejoindre la visio ».
+  await fenetre.getByRole('button', { name: 'Rejoindre la visio', exact: true }).first()
+    .waitFor({ state: 'visible', timeout: ATTENTE }).catch(() => {})
+  lectures.seance = lectureDeLaSeance(ouverte ? await fenetre.locator('.modal-footer button').allInnerTexts().catch(() => []) : [])
   const motif = fenetre.locator('.modal-footer [role="alert"]').first()
   lectures.motif = lectureDuMotif(ouverte && (await visible(motif)) ? await texteDe(motif) : '')
   return null
@@ -136,6 +143,10 @@ async function telephone(page, seance, lectures) {
   const statut = await demarrerEntreeCoupee(page, bouton, seance.id)
   if (statut !== 200) return `démarrage refusé (start-visio ${statut ?? 'absent'})`
   lectures.toast = lectureDesToasts(await toastsDe(page))
+  // #906 : le démarrage a réussi ; la fiche doit relire la séance (en direct) et proposer « Rejoindre le cours ».
+  await page.getByRole('button', { name: 'Rejoindre le cours' }).first()
+    .waitFor({ state: 'visible', timeout: ATTENTE }).catch(() => {})
+  lectures.seance = lectureDeLaFicheRelue(await page.locator('.seance-details button').allInnerTexts().catch(() => []))
   const motif = page.locator('.seance-details [role="alert"]').first()
   lectures.motif = lectureDuMotif((await visible(motif)) ? await texteDe(motif) : '')
   return null

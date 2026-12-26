@@ -199,7 +199,7 @@ function applyDateRangePreset() {
   loadEvents()
 }
 
-const apresLAction = useFenetreDEvenement(selectedEvent) // #883 : une entrée en visio garde la fenêtre ouverte
+const apresLAction = useFenetreDEvenement(selectedEvent, events) // #883 : garde la fenêtre ; #906 : la relit
 function handleEventAction(action) {
   emit('event-action', action)
   apresLAction(action)
