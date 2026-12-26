@@ -20,12 +20,13 @@ export const DONNEES_COMPTE = Object.freeze({
 
 // Les libellés du composant (src/components/admin/CompteCreation.vue), recopiés : l'outil est copié seul en CI. Leur
 // égalité est verrouillée par tests/unit/e2eParcoursCreationCompte648.test.js.
-export const ETIQUETTES = Object.freeze({ nom: 'Nom complet', courriel: 'Courriel', role: 'Rôle', bouton: 'Créer le compte' })
+// #869 (ENS02, ENS03) : « Adresse e-mail », et le bouton dit l'invitation.
+export const ETIQUETTES = Object.freeze({ nom: 'Nom complet', courriel: 'Adresse e-mail', role: 'Rôle', bouton: 'Créer le compte et envoyer l’invitation' })
 // #787 : le bouton de la page (AdminUsers.vue) qui ouvre le formulaire, replié au chargement.
 export const OUVRIR = 'Nouvel utilisateur'
 
 const ECRAN = '/admin/users'
-const RECHERCHE = 'Rechercher par nom, email ou matricule…'
+const RECHERCHE = 'Rechercher par nom, adresse e-mail ou matricule…'
 const nonTesteKlassci = { nonTeste: 'sans objet : en école KLASSCI, les comptes viennent de KLASSCI ; le formulaire « Nouvel utilisateur » est fermé (peutInscrireLocalement)' }
 // GET /admin/users est PAGINÉ (UserListPresenter::paginated, lms) : les lignes sont dans `data.data`.
 const lignesDe = (corps) => (Array.isArray(corps?.data?.data) ? corps.data.data : [])

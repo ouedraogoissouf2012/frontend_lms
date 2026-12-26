@@ -90,11 +90,14 @@ describe('#871-c — le pas du flux E2E', () => {
   const flux = lire('.github/workflows/e2e.yml')
   const NOM = '- name: Nouvelle seance commence par la classe (#871-c'
 
-  it('joué même si un parcours précédent a rougi, juste avant le relevé #894', () => {
+  it('joué même si un parcours précédent a rougi, avant le relevé #894', () => {
     const debut = flux.indexOf(NOM)
     const releve = flux.indexOf('- name: Connexions par minute contre le limiteur (#894)')
     expect(debut).toBeGreaterThan(-1)
-    const etape = flux.slice(debut, releve)
+    expect(debut).toBeLessThan(releve)
+    // #869 : un pas peut suivre avant le relevé, qui reste le dernier ; le pas se lit jusqu'au suivant.
+    const suivant = flux.indexOf('- name: ', debut + NOM.length)
+    const etape = flux.slice(debut, suivant)
     expect(etape).toMatch(/^- name: Nouvelle seance commence par la classe \(#871-c[^\n]*\n\s+if: \$\{\{ !cancelled\(\) \}\}/)
     expect(etape).toContain('en_e2e node "$PWD/outils/parcours-classe-d-abord.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"')
     expect(etape.match(/- name: /g)).toHaveLength(1)

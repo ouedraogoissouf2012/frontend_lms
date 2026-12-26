@@ -32,6 +32,7 @@
         :id="PANNEAU"
         @cree="apresCreation"
         @incertain="loadAllUsers(true)"
+        @affecter="affecter"
         @fermer="fermerPanneau"
       />
 
@@ -126,6 +127,7 @@ import UsersTable from '@/components/admin/UsersTable.vue'
 import CompteCreation from '@/components/admin/CompteCreation.vue'
 import CompteActions from '@/components/admin/CompteActions.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useAdminUsers } from '@/composables/useAdminUsers'
 import { useNouvelUtilisateur } from '@/composables/useNouvelUtilisateur'
@@ -145,6 +147,11 @@ const PANNEAU = 'nouvel-utilisateur-panneau'
 const { panneauOuvert, boutonNouvel, courrielEnEvidence, fermerPanneau, apresCreation } = useNouvelUtilisateur({
   relire: loadAllUsers, allerAuCourriel,
 })
+
+// #869 (ENS03) : « Affecter des matières et des classes » ouvre, sur la page des enseignants, la fenêtre des
+// affectations de l'enseignant créé (`?affecter=<id>`, id LOCAL rendu par `POST /users`).
+const router = useRouter()
+const affecter = (compte) => router.push({ path: '/admin/enseignants', query: { affecter: String(compte.id) } })
 
 /**
  * Après un acte sur un compte (#656 b) : une modification ou une désactivation change la liste, la fiche se ferme et

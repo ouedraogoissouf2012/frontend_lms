@@ -116,11 +116,12 @@ describe('Enseignants : quatre compteurs « — » sous un refus', () => {
     expect(e.nbEnseignants.value).toBe(null)
     expect(e.totalMatieres.value).toBe(null)
     expect(e.totalClasses.value).toBe(null)
-    expect(e.enseignantsActifs.value).toBe(null)
+    expect(e.enseignantsAffectes.value).toBe(null)
+    expect(e.comptesActives.value).toBe(null)
   })
 
   it('les cartes rendent « — », jamais 0', () => {
-    const w = mount(EnseignantsStatsCards, { props: { enseignants: null, totalMatieres: null, totalClasses: null, actifs: null } })
+    const w = mount(EnseignantsStatsCards, { props: { enseignants: null, totalMatieres: null, totalClasses: null, affectes: null } })
     const valeurs = w.findAll('.stat-value').map((v) => v.text())
     expect(valeurs).toEqual(Array(4).fill('—non disponible'))
   })
