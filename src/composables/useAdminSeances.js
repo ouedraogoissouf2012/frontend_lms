@@ -4,7 +4,7 @@ import { extractList } from '@/utils/apiList'
 import { useCachedResource } from '@/composables/useCachedResource'
 import { refusMotive, messageForReason } from '@/services/errorHandler'
 import lmsService from '@/services/lms'
-import { confirmVisioAction, notifyVisioSuccess, notifyVisioError } from '@/services/visioFeedback'
+import { confirmerLaProgrammation, notifyVisioSuccess, notifyVisioError } from '@/services/visioFeedback'
 import { displayMessage } from '@/services/displayMessage'
 import { userError } from '@/utils/userError'
 import { bornesDeLaReponse } from '@/utils/datesAVenir'
@@ -111,7 +111,8 @@ export function useAdminSeances() {
   // #582 : l'admin programme la visio comme le coordinateur (VisioManager) : même confirmation, toggle-visio.
   // La garde back l'admet pour l'admin d'école après lms_backend#1102 ; avant, son refus est dit par le catalogue.
   async function enableVisio(seance) {
-    if (!await confirmVisioAction('Voulez-vous programmer une visioconférence Jitsi pour cette séance ?')) return
+    // #871-b (VIS02/VIS04) : la confirmation montre la séance (titre, classe, créneau, responsable, démarrage).
+    if (!await confirmerLaProgrammation(seance)) return
     try {
       const response = await lmsService.toggleVisio(seance.id, true, 'jitsi')
       if (!response?.success) throw userError(messageForReason(response?.reason) ?? 'La visio n’a pas pu être programmée')
