@@ -85,6 +85,16 @@ describe('#869 — la fenêtre « Gérer les affectations »', () => {
     w.unmount()
   })
 
+  it('liste des matières en panne : chaque ligne garde le nom lu sur l’enseignant', async () => {
+    s.matieres.mockRejectedValue({ userMessage: 'Indisponible.' })
+    s.classes.mockRejectedValue({ userMessage: 'Indisponible.' })
+    const w = await monter(AMINATA)
+    expect(ligne(1).querySelector('legend').textContent).toBe('Développement web')
+    // Une liste en panne n'est pas une école sans classe.
+    expect(ligne(1).textContent).not.toContain('aucune classe')
+    w.unmount()
+  })
+
   it('« Annuler » émet `fermer` sans rien envoyer', async () => {
     const w = await monter(AMINATA)
     coche(1, 11).click()
