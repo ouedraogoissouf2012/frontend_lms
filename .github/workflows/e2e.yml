@@ -622,6 +622,18 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-classe-d-abord.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
 
+      # #913 (R5', lms_backend#1958) : la séance facultative. Sur le jeu de base (école autonome), l'enseignant 1, à 1920
+      # puis à 390, crée par « Nouvelle séance » une séance case « Séance facultative » cochée, puis une séance ordinaire :
+      # la requête et la réponse du serveur ; « Facultatif » sur la carte de la seule facultative. L'apprenant 1 (même
+      # classe) ouvre les deux depuis son emploi du temps (fenêtre au grand écran, fiche au téléphone) : le badge sur la
+      # facultative, rien sur l'ordinaire. Créneaux d'aujourd'hui, sans conflit ; aucune visio activée.
+      - name: La seance facultative, sa case et son badge (#913, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-seance-facultative.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -687,6 +699,7 @@ jobs:
             cat sortie/fiche-et-visio.md 2>/dev/null || echo "(pas de parcours de la fiche de classe et de la programmation en visio)"
             cat sortie/rappels-ecole.md 2>/dev/null || echo "(pas de parcours de la carte des rappels de l ecole)"
             cat sortie/classe-d-abord.md 2>/dev/null || echo "(pas de parcours de la classe d abord dans Nouvelle seance)"
+            cat sortie/seance-facultative.md 2>/dev/null || echo "(pas de parcours de la seance facultative)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -789,6 +802,8 @@ jobs:
             sortie/rappels-ecole-prepare.json
             sortie/classe-d-abord.json
             sortie/classe-d-abord.md
+            sortie/seance-facultative.json
+            sortie/seance-facultative.md
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/
