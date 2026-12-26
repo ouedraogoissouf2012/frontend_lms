@@ -584,6 +584,19 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/rappels-preference.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/rappels-preference-prepare.json"
           en_e2e node "$PWD/outils/parcours-rappels-preference.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/jeu-klassci.json" "$PWD/sortie/rappels-preference-prepare.json" "$PWD/sortie"
 
+      # lms_backend#1936 (R4) : la carte « Rappels de séance » des Paramètres de la gestion. Le jeu (rappels-ecole.php)
+      # vérifie que les deux écoles lisent le défaut au départ (la veille, 15 min avant, GMT), sans rien écrire. Pour
+      # l'école LMS puis l'école KLASSCI : l'admin choisit « 12 h avant » et GMT+1, enregistre (les deux PUT lus, le
+      # toast aussi), la page RECHARGÉE relit le serveur ; le coordinateur lit ce choix, champs désactivés, sans bouton
+      # et sans écriture. À 1920 puis à 390, en clair et en sombre.
+      - name: La carte des rappels de l ecole (lms_backend#1936, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/rappels-ecole.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/jeu-klassci.json" "$PWD/sortie/rappels-ecole-prepare.json"
+          en_e2e node "$PWD/outils/parcours-rappels-ecole.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/jeu-klassci.json" "$PWD/sortie/rappels-ecole-prepare.json" "$PWD/sortie"
+
       # #871-b (recette du 22/12) : la fiche de classe, le formulaire Nouvelle séance et la confirmation « Programmer en
       # visio » disent la séance. Le jeu monte une classe dont le programme désigne un formateur, sans grille hebdomadaire,
       # et un TP pour DEMAIN. L'admin, à 1920 puis à 390 : l'onglet « Grille hebdomadaire » et son texte vide, le titre sur
@@ -672,6 +685,7 @@ jobs:
             cat sortie/seances-a-venir.md 2>/dev/null || echo "(pas de parcours des seances et visios a venir)"
             cat sortie/rappels-preference.md 2>/dev/null || echo "(pas de parcours des rappels de seance)"
             cat sortie/fiche-et-visio.md 2>/dev/null || echo "(pas de parcours de la fiche de classe et de la programmation en visio)"
+            cat sortie/rappels-ecole.md 2>/dev/null || echo "(pas de parcours de la carte des rappels de l ecole)"
             cat sortie/classe-d-abord.md 2>/dev/null || echo "(pas de parcours de la classe d abord dans Nouvelle seance)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -770,6 +784,9 @@ jobs:
             sortie/fiche-et-visio.json
             sortie/fiche-et-visio.md
             sortie/fiche-et-visio-prepare.json
+            sortie/rappels-ecole.json
+            sortie/rappels-ecole.md
+            sortie/rappels-ecole-prepare.json
             sortie/classe-d-abord.json
             sortie/classe-d-abord.md
             sortie/connexions-par-minute.json
