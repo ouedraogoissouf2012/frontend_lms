@@ -73,6 +73,30 @@ export function useSeanceDetails() {
     recordingProviderEnabled,
   })
 
+  /** Ce que la réponse dit de la séance, posé sur la fiche. */
+  function appliquer(donnees) {
+    seance.value = donnees.seance
+    visio.value = donnees.visio
+    // Les participants ne sont retournés QUE pour les enseignants/coordinateurs ; pour les étudiants, les valeurs
+    // par défaut.
+    participants.value = donnees.participants || { teacher: null, students: [], total: 0 }
+    // Vérifier si la room est accessible (nouveau champ is_accessible)
+    roomActive.value = visio.value?.window?.is_accessible || false
+  }
+
+  /**
+   * #906 — relit la séance sans rien casser de ce qui est affiché : ni chargeur plein écran, ni page d'erreur. Un échec
+   * est tracé, la fiche reste telle quelle (le motif d'un refus reste sous son bouton).
+   */
+  async function relireLaSeance() {
+    try {
+      const data = await lmsService.getSeanceDetails(seanceId.value)
+      if (data?.success) appliquer(data.data)
+    } catch (err) {
+      console.error('Relecture de la séance impossible :', err)
+    }
+  }
+
   /** @param {{ silencieux?: boolean }} [options] silencieux : une relecture, sans le chargeur plein écran (#882). */
   async function loadSeanceDetails({ silencieux = false } = {}) {
     if (!silencieux) loading.value = true
@@ -87,24 +111,7 @@ export function useSeanceDetails() {
       console.log('fa-check-circle Données séance reçues:', data)
 
       if (data.success) {
-        seance.value = data.data.seance
-        visio.value = data.data.visio
-
-        // Les participants ne sont retournés QUE pour les enseignants/coordinateurs
-        // Pour les étudiants, participants sera undefined
-        if (data.data.participants) {
-          participants.value = data.data.participants
-        } else {
-          // Garder les valeurs par défaut pour les étudiants
-          participants.value = {
-            teacher: null,
-            students: [],
-            total: 0
-          }
-        }
-
-        // Vérifier si la room est accessible (nouveau champ is_accessible)
-        roomActive.value = visio.value?.window?.is_accessible || false
+        appliquer(data.data)
 
         console.log('📹 Visio:', visio.value?.enabled ? 'Activée' : 'Désactivée')
         console.log('📹 Status:', visio.value?.status || 'null')
@@ -147,7 +154,13 @@ export function useSeanceDetails() {
       notifyVisioSuccess('Visioconférence démarrée. Les étudiants peuvent maintenant rejoindre.')
     } catch (err) {
       console.error('Erreur démarrage visio:', err)
-      erreurDeDemarrage.value = displayMessage(err, 'Erreur lors du démarrage de la visioconférence')
+      const motif = displayMessage(err, 'Erreur lors du démarrage de la visioconférence')
+      // #906 : un démarrage RÉUSSI suivi d'une entrée coupée laisse la séance en direct ; la fiche doit le dire, et
+      // proposer d'entrer, plus de démarrer. La suite commune ne dit pas quelle étape a échoué : la fiche relit. Le
+      // motif suit le bouton affiché : en direct, il se lit sous « Rejoindre le cours » (#857), sinon sous « Démarrer ».
+      await relireLaSeance()
+      if (visio.value?.status === 'active') erreurDeConnexion.value = motif
+      else erreurDeDemarrage.value = motif
     } finally {
       demarrageEnCours.value = false
     }
