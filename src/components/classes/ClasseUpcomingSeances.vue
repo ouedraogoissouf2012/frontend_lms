@@ -10,7 +10,9 @@
       >
         <div class="flex justify-between items-start">
           <div class="flex-1">
-            <h3 class="text-lg font-semibold text-gray-900">{{ seance.matiere?.nom }}</h3>
+            <!-- #871-b : le titre de la séance en tête, sa matière à côté ; sans titre, la matière seule. -->
+            <h3 class="text-lg font-semibold text-gray-900" data-test="seance-titre">{{ seance.titre || seance.matiere?.nom }}</h3>
+            <p v-if="seance.titre && seance.matiere?.nom" class="text-sm text-gray-600" data-test="seance-matiere">{{ seance.matiere.nom }}</p>
 
             <p class="flex items-center gap-2 text-gray-600 mt-1">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
