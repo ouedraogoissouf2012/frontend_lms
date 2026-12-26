@@ -15,8 +15,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import { computed, defineComponent, h, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 
-const s = vi.hoisted(() => ({ creerCompte: vi.fn(), loadAllUsers: vi.fn(), lignes: null, counts: null, total: null }))
+const s = vi.hoisted(() => ({ creerCompte: vi.fn(), loadAllUsers: vi.fn(), push: vi.fn(), lignes: null, counts: null, total: null }))
 vi.mock('@/services/adminUsers', () => ({ creerCompte: (...a) => s.creerCompte(...a) }))
+vi.mock('vue-router', async (importOriginal) => ({ ...(await importOriginal()), useRouter: () => ({ push: s.push }) }))
 vi.mock('@/composables/useAdminUsers', () => ({
   useAdminUsers: () => ({
     classes: ref([]), loading: ref(false), loadingProgress: ref(''), counts: computed(() => s.counts.value), notices: ref([]),
@@ -43,8 +44,8 @@ const AIDES = {
   etudiant: 'Rejoint ses classes, émarge aux séances et justifie ses absences.',
 }
 
-function capacite(valeur) {
-  useAuthStore().meta = { peut_inscrire_localement: valeur }
+function capacite(valeur, catalogue = valeur) {
+  useAuthStore().meta = { peut_inscrire_localement: valeur, peut_gerer_catalogue_local: catalogue }
 }
 const monter = () => mount(AdminUsers, {
   attachTo: document.body,
@@ -60,6 +61,7 @@ beforeEach(() => {
   useAuthStore().user = { id: 1, name: 'Ada Admin', role: 'admin' }
   s.creerCompte.mockReset()
   s.loadAllUsers.mockReset()
+  s.push.mockReset()
   s.lignes = ref(LIGNES)
   s.counts = ref({ etudiants: 0, enseignants: 1, encadrement: 1, classes: 0 })
   s.total = ref(2)
@@ -113,7 +115,7 @@ describe('#787 — une page de liste ; « Nouvel utilisateur » ouvre le formula
 })
 
 describe('#787 — le formulaire en grille, sans mot de passe', () => {
-  it('Nom complet et Courriel dans une grille de deux colonnes, puis le Rôle', () => {
+  it('Nom complet et Adresse e-mail dans une grille de deux colonnes, puis le Rôle', () => {
     const w = mount(CompteCreation)
     const grille = w.findComponent({ name: 'FormGrid' })
     expect(grille.props('colonnes')).toBe(2)
@@ -160,17 +162,53 @@ describe('#787 — après la création', () => {
     w.unmount()
   })
 
-  it('un enseignant : l’étape suivante, le rattacher à une matière d’une classe', async () => {
+  // #869 (ENS03) : la suite d'un enseignant créé — l'état de l'invitation, celui des affectations, puis « Affecter des
+  // matières et des classes » (la fenêtre des affectations, sur la page des enseignants) ou « Plus tard ».
+  it('un enseignant : l’invitation et les affectations, chacune son état, puis les deux choix', async () => {
     const w = await creer('enseignant', 'nina@e.com')
-    const lien = w.findComponent(RouterLinkStub)
-    expect(lien.text()).toBe('Rattacher cet enseignant à une matière d’une classe')
-    expect(lien.props('to')).toBe('/admin/enrolment-codes')
+    const suite = w.find('[data-test="suite-enseignant"]')
+    expect(suite.find('[data-test="etat-invitation"]').text()).toBe('Invitation : envoyée à nina@e.com, en attente d’activation.')
+    expect(suite.find('[data-test="etat-affectations"]').text()).toBe('Affectations : aucune matière ni classe pour l’instant.')
+    expect(suite.find('[data-test="affecter-maintenant"]').text()).toBe('Affecter des matières et des classes')
+    expect(suite.find('[data-test="plus-tard"]').text()).toBe('Plus tard')
     w.unmount()
   })
 
-  it('un élève : pas d’étape « Rattacher »', async () => {
+  it('« Affecter des matières et des classes » ouvre la page des enseignants sur ce compte', async () => {
+    const w = await creer('enseignant', 'nina@e.com')
+    await w.find('[data-test="affecter-maintenant"]').trigger('click')
+    expect(s.push).toHaveBeenCalledWith({ path: '/admin/enseignants', query: { affecter: '50' } })
+    w.unmount()
+  })
+
+  it('« Plus tard » replie le panneau et rend le focus au bouton', async () => {
+    const w = await creer('enseignant', 'nina@e.com')
+    await w.find('[data-test="plus-tard"]').trigger('click')
+    await flushPromises()
+    expect(w.find('form.compte-creation').exists()).toBe(false)
+    expect(document.activeElement).toBe(bouton(w).element)
+    expect(s.push).not.toHaveBeenCalled()
+    w.unmount()
+  })
+
+  it('une école qui ne tient pas son catalogue : l’état, sans « Affecter »', async () => {
+    capacite(true, false)
+    s.creerCompte.mockResolvedValue({ data: { id: 50, name: 'Nina Neuve', email: 'nina@e.com', role: 'enseignant', activation_envoyee_a: 'nina@e.com' } })
+    const w = monter()
+    await bouton(w).trigger('click')
+    await champ(w, 'nom').setValue('Nina Neuve')
+    await champ(w, 'courriel').setValue('nina@e.com')
+    await champ(w, 'role').setValue('enseignant')
+    await w.find('form.compte-creation').trigger('submit')
+    await flushPromises()
+    expect(w.find('[data-test="etat-invitation"]').exists()).toBe(true)
+    expect(w.find('[data-test="affecter-maintenant"]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('un apprenant : pas de suite d’enseignant', async () => {
     const w = await creer('etudiant', 'eli@e.com')
-    expect(w.text()).not.toContain('Rattacher cet enseignant')
+    expect(w.find('[data-test="suite-enseignant"]').exists()).toBe(false)
     w.unmount()
   })
 })

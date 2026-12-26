@@ -92,7 +92,7 @@ describe('#787 — les comptes, en cartes au téléphone', () => {
   it('chaque cellule libellée porte le texte de son en-tête ; le nom et les actions sans libellé', () => {
     expect(libellesDesCartes(comptes())).toEqual([
       { entete: 'Nom', libelle: undefined },
-      { entete: 'Email', libelle: 'Email' },
+      { entete: 'Adresse e-mail', libelle: 'Adresse e-mail' },
       { entete: 'Rôle', libelle: 'Rôle' },
       { entete: 'Classe', libelle: 'Classe' },
       { entete: 'Statut', libelle: 'Statut' },

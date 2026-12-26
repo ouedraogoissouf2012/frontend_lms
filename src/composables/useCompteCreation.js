@@ -28,10 +28,14 @@ const COURRIEL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const vide = () => Object.fromEntries(CHAMPS_COMPTE.map((c) => [c, '']))
 
 /**
- * @param {{ roles: import('vue').Ref<string[]>, onCree: (compte: object) => void, onIncertain: () => void }} options
+ * #869 : `roleInitial` présélectionne un rôle (« Ajouter un enseignant ») ; il est rétabli après chaque création.
+ * `compteCree` garde le dernier compte créé (relu du serveur), pour la suite qu'on lui propose.
+ *
+ * @param {{ roles: import('vue').Ref<string[]>, roleInitial?: string, onCree: (compte: object) => void,
+ *   onIncertain: () => void }} options
  */
-export function useCompteCreation({ roles, onCree, onIncertain }) {
-  const saisie = reactive(vide())
+export function useCompteCreation({ roles, roleInitial = '', onCree, onIncertain }) {
+  const saisie = reactive({ ...vide(), role: roleInitial })
   const erreurs = reactive(vide())
   const erreur = ref('')
   const annonce = ref('')
@@ -40,6 +44,7 @@ export function useCompteCreation({ roles, onCree, onIncertain }) {
   const occupe = ref(false)
   // #787 : le rôle du dernier compte créé, pour proposer l'étape suivante ; vidé à chaque envoi.
   const roleCree = ref('')
+  const compteCree = ref(null)
 
   const effacer = (cible) => { for (const c of CHAMPS_COMPTE) cible[c] = '' }
 
@@ -77,6 +82,7 @@ export function useCompteCreation({ roles, onCree, onIncertain }) {
     annonce.value = ''
     lienDeSecours.value = ''
     roleCree.value = ''
+    compteCree.value = null
     const valeurs = controler()
     if (!valeurs) return false
     occupe.value = true
@@ -87,7 +93,9 @@ export function useCompteCreation({ roles, onCree, onIncertain }) {
       annonce.value = annoncer(valeurs, compte)
       lienDeSecours.value = !compte.activation_envoyee_a && typeof compte.activation_url === 'string' ? compte.activation_url : ''
       roleCree.value = valeurs.role
+      compteCree.value = compte
       effacer(saisie)
+      saisie.role = roleInitial
       onCree(compte)
       return true
     } catch (err) {
@@ -101,5 +109,5 @@ export function useCompteCreation({ roles, onCree, onIncertain }) {
     }
   }
 
-  return { saisie, erreurs, erreur, annonce, lienDeSecours, occupe, roleCree, creer }
+  return { saisie, erreurs, erreur, annonce, lienDeSecours, occupe, roleCree, compteCree, creer }
 }

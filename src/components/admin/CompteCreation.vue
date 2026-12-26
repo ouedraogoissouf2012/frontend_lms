@@ -1,21 +1,21 @@
 <template>
-  <form ref="formulaire" class="compte-creation" novalidate @submit.prevent="creer">
-    <div class="creation-entete">
+  <form ref="formulaire" class="compte-creation" :class="{ 'compte-creation--fenetre': enFenetre }" novalidate @submit.prevent="creer">
+    <!-- #869 : en fenêtre, la modale porte le titre et la fermeture ; en panneau (#787), le formulaire les porte. -->
+    <div v-if="!enFenetre" class="creation-entete">
       <h2>Nouvel utilisateur</h2>
       <button type="button" class="creation-fermer" data-test="fermer-nouvel-utilisateur" @click="$emit('fermer')">Fermer</button>
     </div>
-    <p class="creation-aide">
-      Le compte naît dans votre établissement. La personne reçoit par courriel un lien pour activer son compte et choisir
+    <!-- #869 (ENS02) : qui l'on ajoute, et à quelle école ; l'invitation part par e-mail. -->
+    <p class="creation-aide" data-test="creation-aide">
+      {{ phraseDAjout }} La personne reçoit par e-mail une invitation : un lien pour activer son compte et choisir
       elle-même son mot de passe.
     </p>
     <!-- Régions présentes dès le montage : une région ajoutée plus tard n'est pas annoncée. -->
     <p class="creation-erreur" role="alert">{{ erreur }}</p>
     <p class="creation-annonce" role="status" aria-live="polite">{{ annonce }}</p>
-    <!-- #787 : l'étape suivante d'un enseignant créé. Le programme d'une classe se règle depuis sa fiche (« Ouvrir la
-         classe »), que liste « Classes et codes d'inscription ». -->
-    <p v-if="roleCree === ROLES.ENSEIGNANT" class="creation-suite">
-      <RouterLink :to="SUITE_ENSEIGNANT.vers">{{ SUITE_ENSEIGNANT.texte }}</RouterLink>
-    </p>
+    <!-- #869 (ENS03) : après la création d'un enseignant, l'état de l'invitation, celui des affectations, et la suite :
+         « Affecter des matières et des classes » ou « Plus tard ». -->
+    <CompteCreeeSuite v-if="compteCree && roleCree === ROLES.ENSEIGNANT" :compte="compteCree" @affecter="$emit('affecter', compteCree)" @plus-tard="$emit('fermer')" />
     <!-- #788 : aucun courriel ne part ; le lien de secours (réservé à l'administration) est à transmettre à la main. -->
     <div v-if="lienDeSecours" class="creation-champ">
       <label :for="id('lien-secours')">Lien d'activation à transmettre</label>
@@ -24,7 +24,7 @@
 
     <!-- #787 : Nom complet et Courriel sur une ligne, le Rôle en dessous avec l'aide du rôle choisi. AUCUN mot de passe
          (#788) : la personne le choisit par son lien d'activation. -->
-    <FormGrid :colonnes="2" colonne-min="16rem">
+    <FormGrid v-if="!(enFenetre && compteCree)" :colonnes="2" colonne-min="16rem">
       <ChampFormulaire
         v-for="c in CHAMPS"
         :id="id(c.nom)"
@@ -62,8 +62,12 @@
       </ChampFormulaire>
     </FormGrid>
 
-    <!-- aria-disabled, pas disabled : le bouton cliqué garde le focus clavier. -->
-    <button type="submit" class="creation-btn" :aria-disabled="occupe ? 'true' : 'false'">{{ BOUTON }}</button>
+    <!-- aria-disabled, pas disabled : le bouton cliqué garde le focus clavier. #869 : en fenêtre, « Annuler » à côté ;
+         après la création, la suite remplace le formulaire et seul « Fermer » reste. -->
+    <div class="creation-actions">
+      <button v-if="enFenetre" type="button" class="creation-fermer" data-test="annuler-creation" @click="$emit('fermer')">{{ compteCree ? 'Fermer' : 'Annuler' }}</button>
+      <button v-if="!(enFenetre && compteCree)" type="submit" class="creation-btn" :aria-disabled="occupe ? 'true' : 'false'">{{ BOUTON }}</button>
+    </div>
   </form>
 </template>
 
@@ -75,27 +79,41 @@
  * dans les deux cas, l'écran relit sa liste.
  *
  * #787 : ouvert en panneau par la page (AdminUsers), il prend le focus sur « Nom complet » et émet `fermer`. Le Rôle
- * porte l'aide du rôle choisi ; un enseignant créé reçoit l'étape suivante.
+ * porte l'aide du rôle choisi.
+ *
+ * #869 (recette du 22/12) : `enFenetre` (la modale « Ajouter un enseignant ») ; `roleInitial` présélectionne un rôle,
+ * rétabli après chaque création. Un enseignant créé reçoit la suite (CompteCreeeSuite), qui émet `affecter` (le compte).
  */
 import { computed, onMounted, ref, useId } from 'vue'
-import { RouterLink } from 'vue-router'
 import FormGrid from '@/components/ui/FormGrid.vue'
 import ChampFormulaire from '@/components/ui/ChampFormulaire.vue'
 import { useAuthStore } from '@/stores/auth'
 import { ROLES, getRoleDisplayName } from '@/constants/roles'
 import { rolesAttribuables } from '@/utils/rolesAttribuables'
 import { useCompteCreation } from '@/composables/useCompteCreation'
+import CompteCreeeSuite from '@/components/admin/CompteCreeeSuite.vue'
 
-const emit = defineEmits(['cree', 'incertain', 'fermer'])
+const props = defineProps({
+  roleInitial: { type: String, default: '' },
+  enFenetre: { type: Boolean, default: false },
+})
+const emit = defineEmits(['cree', 'incertain', 'fermer', 'affecter'])
 
 // Les bornes sont celles de CreateUserRequest. Les libellés sont recopiés par l'outil E2E (parcours-creation-compte).
 const CHAMPS = Object.freeze([
   { nom: 'nom', etiquette: 'Nom complet', type: 'text', max: 255, autocomplete: 'off' },
-  { nom: 'courriel', etiquette: 'Courriel', type: 'email', max: 255, autocomplete: 'off' },
+  { nom: 'courriel', etiquette: 'Adresse e-mail', type: 'email', max: 255, autocomplete: 'off' },
   { nom: 'role', etiquette: 'Rôle' },
 ])
 
-const BOUTON = 'Créer le compte'
+const BOUTON = 'Créer le compte et envoyer l’invitation'
+
+/** #869 (ENS02) : qui l'on ajoute, selon le rôle choisi (« apprenant » : décision du 23/12, #872). */
+const QUI = Object.freeze({
+  [ROLES.COORDINATEUR]: 'un coordinateur',
+  [ROLES.ENSEIGNANT]: 'un enseignant',
+  [ROLES.ETUDIANT]: 'un apprenant',
+})
 
 /**
  * #787 — ce que chaque rôle peut faire, SANS promettre plus que le serveur : `PermissionsDuRole.php` (lms).
@@ -113,8 +131,6 @@ const AIDES_DES_ROLES = Object.freeze({
   [ROLES.ETUDIANT]: 'Rejoint ses classes, émarge aux séances et justifie ses absences.',
 })
 
-const SUITE_ENSEIGNANT = Object.freeze({ texte: 'Rattacher cet enseignant à une matière d’une classe', vers: '/admin/enrolment-codes' })
-
 const auth = useAuthStore()
 const roles = computed(() => rolesAttribuables(auth.user?.role))
 
@@ -125,12 +141,14 @@ const id = (nom) => `${base}-${nom}`
 const formulaire = ref(null)
 onMounted(() => formulaire.value?.querySelector('[data-champ="nom"]')?.focus())
 
-const { saisie, erreurs, erreur, annonce, lienDeSecours, occupe, roleCree, creer } = useCompteCreation({
+const { saisie, erreurs, erreur, annonce, lienDeSecours, occupe, roleCree, compteCree, creer } = useCompteCreation({
   roles,
+  roleInitial: props.roleInitial,
   onCree: (compte) => emit('cree', compte),
   onIncertain: () => emit('incertain'),
 })
 
+const phraseDAjout = computed(() => `Vous ajoutez ${QUI[saisie.role] ?? 'un compte'} à ${auth.institutionDisplayName || 'votre établissement'}.`)
 const aideDuRole = computed(() => AIDES_DES_ROLES[saisie.role] ?? 'Choisissez le rôle : ce qu’il permet s’affiche ici.')
 </script>
 
@@ -143,6 +161,14 @@ const aideDuRole = computed(() => AIDES_DES_ROLES[saisie.role] ?? 'Choisissez le
   border-radius: var(--radius-lg);
   padding: var(--spacing-lg);
   margin-bottom: var(--spacing-lg);
+}
+
+/* #869 : en fenêtre, la modale fait le cadre. */
+.compte-creation--fenetre {
+  padding: 0;
+  border: none;
+  margin-bottom: 0;
+  background: transparent;
 }
 
 .creation-entete {
@@ -166,13 +192,10 @@ const aideDuRole = computed(() => AIDES_DES_ROLES[saisie.role] ?? 'Choisissez le
   cursor: pointer;
 }
 
-.creation-suite {
-  margin: 0;
-  font-weight: 600;
-}
-
-.creation-suite a {
-  color: var(--primary-color);
+.creation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
 }
 
 .creation-erreur,
@@ -228,7 +251,6 @@ const aideDuRole = computed(() => AIDES_DES_ROLES[saisie.role] ?? 'Choisissez le
 }
 
 .creation-btn {
-  justify-self: start;
   padding: var(--spacing-sm) var(--spacing-lg);
   border-radius: var(--radius-md);
   border: none;

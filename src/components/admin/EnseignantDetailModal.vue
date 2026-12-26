@@ -30,7 +30,7 @@
           <h3 class="section-title"><i class="fa fa-user"></i> Informations Personnelles</h3>
           <div class="info-grid">
             <div class="info-item">
-              <span class="info-label">Email:</span>
+              <span class="info-label">Adresse e-mail :</span>
               <span class="info-value">{{ enseignant.email || 'Non disponible' }}</span>
             </div>
             <div v-if="enseignant.matricule" class="info-item">
@@ -77,6 +77,10 @@
     </template>
 
     <template #footer>
+      <!-- #869 (ENS05) : depuis la fiche, « Gérer les affectations » (la page ferme la fiche et ouvre la fenêtre). -->
+      <BaseButton v-if="gerable && enseignant" class="modal-btn" data-test="fiche-gerer-affectations" @click="$emit('affecter', enseignant)">
+        Gérer les affectations
+      </BaseButton>
       <BaseButton variant="secondary" class="modal-btn modal-btn-secondary" @click="$emit('close')">
         Fermer
       </BaseButton>
@@ -104,7 +108,7 @@ import DisponibilitesEditeur from '@/components/enseignants/DisponibilitesEditeu
 import { capaciteAccordee } from '@/composables/useNavigation'
 
 const props = defineProps({ enseignant: { type: Object, default: null } })
-defineEmits(['close'])
+defineEmits(['close', 'affecter'])
 
 // #673 : la même porte que le serveur pour le profil (la source par école, sur le mode déclaré).
 const gerable = computed(() => capaciteAccordee('peutGererCatalogueLocal'))

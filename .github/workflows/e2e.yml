@@ -622,6 +622,19 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-classe-d-abord.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
 
+      # #869 (recette du 22/12, ENS01 à ENS08) : ajouter un enseignant et gérer ses affectations. Le jeu monte DEUX classes
+      # et DEUX matières sans affectation (le service de `POST /matieres`). L'admin, à 1920 puis à 390 : « Ajouter un
+      # enseignant » (rôle présélectionné, « Adresse e-mail », l'invitation), un enseignant FICTIF créé, « Affecter des
+      # matières et des classes » : trois associations exactes relues sur le serveur, aucun doublon (T34), un retrait
+      # laisse les deux autres (T36) ; « Compte activé » et « Comptes activés » après l'activation par le lien (ENS07).
+      - name: Ajouter un enseignant et gerer ses affectations (#869, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/affectations-enseignant.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/affectations-enseignant-prepare.json"
+          en_e2e node "$PWD/outils/parcours-affectations-enseignant.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/affectations-enseignant-prepare.json" "$PWD/sortie"
+
       # #913 (R5', lms_backend#1958) : la séance facultative. Sur le jeu de base (école autonome), l'enseignant 1, à 1920
       # puis à 390, crée par « Nouvelle séance » une séance case « Séance facultative » cochée, puis une séance ordinaire :
       # la requête et la réponse du serveur ; « Facultatif » sur la carte de la seule facultative. L'apprenant 1 (même
@@ -699,6 +712,7 @@ jobs:
             cat sortie/fiche-et-visio.md 2>/dev/null || echo "(pas de parcours de la fiche de classe et de la programmation en visio)"
             cat sortie/rappels-ecole.md 2>/dev/null || echo "(pas de parcours de la carte des rappels de l ecole)"
             cat sortie/classe-d-abord.md 2>/dev/null || echo "(pas de parcours de la classe d abord dans Nouvelle seance)"
+            cat sortie/affectations-enseignant.md 2>/dev/null || echo "(pas de parcours des affectations d un enseignant)"
             cat sortie/seance-facultative.md 2>/dev/null || echo "(pas de parcours de la seance facultative)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -802,6 +816,9 @@ jobs:
             sortie/rappels-ecole-prepare.json
             sortie/classe-d-abord.json
             sortie/classe-d-abord.md
+            sortie/affectations-enseignant.json
+            sortie/affectations-enseignant.md
+            sortie/affectations-enseignant-prepare.json
             sortie/seance-facultative.json
             sortie/seance-facultative.md
             sortie/connexions-par-minute.json

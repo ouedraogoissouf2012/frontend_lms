@@ -13,6 +13,9 @@ import { invalidResponseError } from './errorHandler'
  *   - #660 (lms_backend#1653) : `PATCH /matieres/{matiere}` (les cinq champs, un code ou une description vide part
  *     NULL et efface), `PATCH /classes/{c}/matieres/{m}` (enseignant et coefficient de classe, nul compris) et
  *     `DELETE /classes/{c}/matieres/{m}` (409 `subject_in_use_in_class` si la matière est employée).
+ *   - #869 : retirer un enseignant d'une matière d'une classe, `PATCH /classes/{c}/matieres/{m}` avec `enseignant_id`
+ *     SEUL (UpdateClasseMatiereRequest : un champ absent ne change pas). Le coefficient de la classe est gardé, la
+ *     matière reste au programme, ses séances et ses présences aussi.
  */
 const ouNul = (valeur) => {
   const propre = String(valeur ?? '').trim()
@@ -50,6 +53,12 @@ export const localCatalogueService = {
     const corps = { enseignant_id: enseignantId ?? null, coefficient: coefficient ?? null }
     const response = await api.patch(endpoints.catalogue.ligneProgramme(classeId, matiereId), corps)
     if (response?.success !== true || response.data?.matiere_id !== matiereId) throw invalidResponseError('PATCH programme sans ligne relisible', response)
+    return response
+  },
+
+  async designerEnseignant(classeId, matiereId, enseignantId) {
+    const response = await api.patch(endpoints.catalogue.ligneProgramme(classeId, matiereId), { enseignant_id: enseignantId ?? null })
+    if (response?.success !== true || response.data?.matiere_id !== matiereId) throw invalidResponseError('PATCH enseignant sans ligne relisible', response)
     return response
   },
 
