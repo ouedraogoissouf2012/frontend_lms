@@ -37,7 +37,7 @@ export function useSeanceCreate({ matieres: fournies = null } = {}) {
   const matieresLocales = computed(() => liste.value.filter((m) => m?.source === 'lms_local'))
   const disponible = computed(() => matieresLocales.value.length > 0)
 
-  const form = reactive({ matiereId: null, classeId: null, titre: '', debut: '', fin: '', type: '' })
+  const form = reactive({ matiereId: null, classeId: SANS_CLASSE, titre: '', debut: '', fin: '', type: '' })
   // #871-c : les classes de toutes les cartes, chacune une fois, rangées par nom.
   const classesDisponibles = computed(() => classesDesCartes(matieresLocales.value))
   // Une classe choisie ne laisse que les matières de son programme ; « Sans classe », ou rien encore, les laisse toutes.
@@ -87,7 +87,7 @@ export function useSeanceCreate({ matieres: fournies = null } = {}) {
   }
 
   function reinitialiser() {
-    Object.assign(form, { matiereId: null, classeId: null, titre: '', debut: '', fin: '', type: '' })
+    Object.assign(form, { matiereId: null, classeId: SANS_CLASSE, titre: '', debut: '', fin: '', type: '' })
     erreurs.value = {}
     erreur.value = null
     canRetry.value = false
