@@ -99,7 +99,7 @@ export function changements(couplesInitiaux, lignes) {
   const apres = new Map(couplesDesLignes(lignes).map((c) => [cleDuCouple(c.matiereId, c.classeId), c]))
   return {
     ajouts: [...apres].filter(([cle]) => !avant.has(cle)).map(([, c]) => c),
-    retraits: [],
+    retraits: [...avant].filter(([cle]) => !apres.has(cle)).map(([, c]) => c),
   }
 }
 
