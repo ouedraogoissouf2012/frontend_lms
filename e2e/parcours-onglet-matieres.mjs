@@ -104,6 +104,7 @@ async function parcourir(navigateur, taille) {
       entetes: (await page.locator('.tabs-container thead th').allTextContents()).map((t) => t.trim()).join(' | '),
       actions: (await ligne(page, matiere).getByRole('button', { name: CHANGER, exact: true }).isVisible().catch(() => false))
         && (await ligne(page, matiere).getByRole('button', { name: RETIRER, exact: true }).isVisible().catch(() => false)),
+      debordePage: await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1),
     }
     await capturer(page, 'liste', taille)
 

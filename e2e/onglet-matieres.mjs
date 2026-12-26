@@ -16,7 +16,7 @@ export const RETIRER = 'Retirer de cette classe'
  * - `vide` : { texte, titre, bouton, filUnique } sur la classe vide ;
  * - `ajout` : { statut, offerte, titre } après l'ajout d'une matière (offerte : la matière ajoutée est-elle encore
  *   proposée ?) ;
- * - `liste` : { entetes, actions } sur la classe qui porte la matière ;
+ * - `liste` : { entetes, actions, debordePage } sur la classe qui porte la matière ;
  * - `changement` : { actuel, recap, ecritures, lignesAvant, lignesApres } autour d'un changement ANNULÉ ;
  * - `retrait` : { effets, statut, titre } après le retrait de la matière ajoutée ;
  * - `refus` : { statut, alerte, ligneRestee } pour une matière employée.
@@ -32,6 +32,7 @@ export function constatsOnglet() {
     { libelle: 'ENS11 : « Matières (1) » après l’ajout', ou: 'ajout.titre', attendu: 'Matières (1)' },
     { libelle: 'ENS12 : Matière, Enseignant, Actions — ni code ni coefficient', ou: 'liste.entetes', attendu: 'Matière | Enseignant | Actions' },
     { libelle: 'ENS11 : les actions sur la ligne', ou: 'liste.actions', attendu: true },
+    { libelle: 'la page ne défile pas à l’horizontale (le tableau défile dans son cadre)', ou: 'liste.debordePage', attendu: false },
     { libelle: 'ENS10 : la fenêtre dit l’enseignant actuel', ou: 'changement.actuel', contient: 'Enseignant actuel : ' },
     { libelle: 'ENS10 : l’ancien et le nouveau nom avant confirmation', ou: 'changement.recap', attendu: true },
     { libelle: 'ENS10 : « Annuler » n’écrit rien', ou: 'changement.ecritures', attendu: 0 },

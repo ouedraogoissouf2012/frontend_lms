@@ -11,7 +11,7 @@ const lire = (f) => readFileSync(resolve(process.cwd(), f), 'utf8')
 const VERT = {
   vide: { texte: `Matières (0)\n${VIDE}`, titre: 'Matières (0)', bouton: true, filUnique: true },
   ajout: { statut: 201, offerte: false, titre: 'Matières (1)' },
-  liste: { entetes: 'Matière | Enseignant | Actions', actions: true },
+  liste: { entetes: 'Matière | Enseignant | Actions', actions: true, debordePage: false },
   changement: { actuel: 'Enseignant actuel : Enseignant Un E2E', recap: true, ecritures: 0, lignesGardees: true },
   retrait: { effets: '… Aucune séance ni aucune note n’est effacée …', statut: 200, titre: 'Matières (0)' },
   refus: { statut: 409, alerte: 'Des leçons… : elle ne peut pas en être retirée.', ligneRestee: true },
