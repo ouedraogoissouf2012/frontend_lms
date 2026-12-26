@@ -91,7 +91,7 @@ const { matieres, enseignants, saisie, erreurs, erreur, annonce, occupe, charge,
   onIncertaine: () => emit('incertaine'),
 })
 
-const ajoutables = computed(() => matieres.value.filter((m) => !props.programme.some((p) => toId(p?.id) === m.id)))
+const ajoutables = computed(() => matieres.value.filter((m) => m && toId(m.id) !== ''))
 
 onMounted(() => document.getElementById(id('matiere'))?.focus())
 </script>
