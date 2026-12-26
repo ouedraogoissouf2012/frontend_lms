@@ -158,7 +158,6 @@ export function useSeanceDetails() {
       // #906 : un démarrage RÉUSSI suivi d'une entrée coupée laisse la séance en direct ; la fiche doit le dire, et
       // proposer d'entrer, plus de démarrer. La suite commune ne dit pas quelle étape a échoué : la fiche relit. Le
       // motif suit le bouton affiché : en direct, il se lit sous « Rejoindre le cours » (#857), sinon sous « Démarrer ».
-      await relireLaSeance()
       if (visio.value?.status === 'active') erreurDeConnexion.value = motif
       else erreurDeDemarrage.value = motif
     } finally {
