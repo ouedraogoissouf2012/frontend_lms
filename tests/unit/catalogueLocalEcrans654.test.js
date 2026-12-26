@@ -23,13 +23,14 @@ vi.mock('@/composables/useAdminMatieres', () => ({
 }))
 
 const loadClasseDetails = vi.fn()
+const relireLaClasse = vi.fn()
 vi.mock('@/composables/useClasseDetails', () => ({
   useClasseDetails: () => ({
     loading: ref(false), error: ref(null), canRetry: ref(false), activeTab: ref('matieres'), classe: ref({ id: 12, name: '6e A fictive' }),
     matieres: ref([{ id: 5, nom: 'Maths fictive', enseignants: [] }]), etudiants: ref([]), evaluations: ref([]), rosterVisible: ref(true),
     emploiTemps: ref([]), seances: ref([]), statistiques: ref({}), classeId: ref('12'), tabs: computed(() => [{ id: 'matieres', label: 'Matières', count: 1 }]),
     canManageVisio: ref(false), compteurEvaluations: ref(0),
-    loadClasseDetails, loadSeances: vi.fn(), viewMatiere: vi.fn(), viewEvaluation: vi.fn(), goBack: vi.fn(),
+    loadClasseDetails, relireLaClasse, loadSeances: vi.fn(), viewMatiere: vi.fn(), viewEvaluation: vi.fn(), goBack: vi.fn(),
   }),
 }))
 
@@ -39,7 +40,8 @@ import EnrolmentCodeCard from '@/components/admin/EnrolmentCodeCard.vue'
 
 const Fente = defineComponent({ setup: (_, { slots }) => () => h('div', slots.default?.()) })
 const MatiereCreationFactice = defineComponent({ name: 'MatiereCreation', emits: ['creee', 'incertaine', 'fermer'], setup: () => () => h('form') })
-const ProgrammeFactice = defineComponent({ name: 'ProgrammeRattachement', props: ['classeId', 'programme'], emits: ['rattachee', 'incertaine'], setup: () => () => h('form') })
+// #870 : le programme de la gestion (titre, « Ajouter des matières », lignes et fenêtres) est ProgrammeGestion.
+const ProgrammeFactice = defineComponent({ name: 'ProgrammeGestion', props: ['classeId', 'programme'], emits: ['relire', 'view-matiere'], setup: () => () => h('div') })
 
 function capacite(valeur) {
   useAuthStore().meta = { peut_gerer_catalogue_local: valeur }
@@ -55,7 +57,7 @@ async function ouvrirNouvelleMatiere(w) {
 }
 
 const monterClasse = () => mount(ClasseDetails, { global: { stubs: {
-  DashboardLayout: Fente, ProgrammeRattachement: ProgrammeFactice, ClasseDetailsHeader: true, ContentLoader: true, ClasseTabsNav: true,
+  DashboardLayout: Fente, ProgrammeGestion: ProgrammeFactice, ClasseDetailsHeader: true, ContentLoader: true, ClasseTabsNav: true,
   ClasseMatieresTab: true, ClasseEtudiantsTab: true, ClasseEvaluationsTab: true, ClassePlanningTab: true, ClasseUpcomingSeances: true,
 } } })
 
@@ -64,6 +66,7 @@ beforeEach(() => {
   useAuthStore().user = { id: 1, name: 'Admin fictif', role: 'admin' }
   loadMatieres.mockClear()
   loadClasseDetails.mockClear()
+  relireLaClasse.mockClear()
 })
 
 describe('#654 — « Nouvelle matière » suit la capacité de l’école', () => {
@@ -86,15 +89,20 @@ describe('#654 — « Nouvelle matière » suit la capacité de l’école', () 
   })
 })
 
-describe('#654 — « Rattacher une matière » sur la fiche d’une classe', () => {
+describe('#654 — le programme sur la fiche d’une classe (#870 : ProgrammeGestion)', () => {
   it('peutGererCatalogueLocal : offert dans l’onglet Matières, avec la classe et son programme ; sinon absent', () => {
     capacite(true)
-    const programme = monterClasse().findComponent({ name: 'ProgrammeRattachement' })
+    const w = monterClasse()
+    const programme = w.findComponent({ name: 'ProgrammeGestion' })
     expect(programme.exists()).toBe(true)
     expect(programme.props()).toEqual({ classeId: 12, programme: [{ id: 5, nom: 'Maths fictive', enseignants: [] }] })
+    // #870 : la gestion porte SA liste (avec les actions de la ligne) : pas de seconde liste.
+    expect(w.findComponent({ name: 'ClasseMatieresTab' }).exists()).toBe(false)
     setActivePinia(createPinia())
     capacite(false)
-    expect(monterClasse().findComponent({ name: 'ProgrammeRattachement' }).exists()).toBe(false)
+    const lecture = monterClasse()
+    expect(lecture.findComponent({ name: 'ProgrammeGestion' }).exists()).toBe(false)
+    expect(lecture.findComponent({ name: 'ClasseMatieresTab' }).exists()).toBe(true)
   })
 
   // E2E de 3508130d : la capacité est celle de l'ÉCOLE, vraie pour tous ses comptes. L'enseignant et l'élève recevaient
@@ -102,19 +110,21 @@ describe('#654 — « Rattacher une matière » sur la fiche d’une classe', ()
   it.each([['enseignant'], ['etudiant'], ['supradmin']])('%s, même avec la capacité : aucun formulaire (garde `gestion`)', (role) => {
     capacite(true)
     useAuthStore().user = { id: 2, name: 'Compte fictif', role }
-    expect(monterClasse().findComponent({ name: 'ProgrammeRattachement' }).exists()).toBe(false)
+    expect(monterClasse().findComponent({ name: 'ProgrammeGestion' }).exists()).toBe(false)
   })
 
   it('coordinateur, avec la capacité : offert', () => {
     capacite(true)
     useAuthStore().user = { id: 3, name: 'Coordinateur fictif', role: 'coordinateur' }
-    expect(monterClasse().findComponent({ name: 'ProgrammeRattachement' }).exists()).toBe(true)
+    expect(monterClasse().findComponent({ name: 'ProgrammeGestion' }).exists()).toBe(true)
   })
 
-  it.each([['rattachee'], ['incertaine']])('`%s` : la fiche est relue', async (evenement) => {
+  it('`relire` (après tout ajout, changement ou retrait, fait ou incertain) : la fiche est relue SANS le chargeur', async () => {
     capacite(true)
-    await monterClasse().findComponent({ name: 'ProgrammeRattachement' }).vm.$emit(evenement)
-    expect(loadClasseDetails).toHaveBeenCalled()
+    await monterClasse().findComponent({ name: 'ProgrammeGestion' }).vm.$emit('relire')
+    // #870 : le chargeur plein cadre démontait les onglets, et la fenêtre ouverte avec eux.
+    expect(relireLaClasse).toHaveBeenCalled()
+    expect(loadClasseDetails).not.toHaveBeenCalled()
   })
 })
 

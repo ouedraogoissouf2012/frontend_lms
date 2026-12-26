@@ -243,4 +243,28 @@ describe('useClasseDetails — canRetry suit le dernier chargement', () => {
     const { api } = await setup('5')
     expect(api.canRetry.value).toBe(false)
   })
+
+  // #870 : après une écriture sur le programme, la fiche se relit SANS le chargeur plein cadre : il démontait les
+  // onglets, et la fenêtre ouverte avec eux (son annonce, le focus).
+  it('relireLaClasse : relit le programme sans repasser par `loading`', async () => {
+    getClasseDetails.mockResolvedValue({ success: true, data: { classe: { nom: '6e A' }, matieres_disponibles: [{ id: 7 }] } })
+    const { api } = await setup('5')
+    getClasseDetails.mockResolvedValue({ success: true, data: { classe: { nom: '6e A' }, matieres_disponibles: [{ id: 7 }, { id: 9 }] } })
+    const etats = []
+    const relecture = api.relireLaClasse()
+    etats.push(api.loading.value)
+    await relecture
+    await flushPromises()
+    expect(etats).toEqual([false])
+    expect(api.matieres.value.map((m) => m.id)).toEqual([7, 9])
+    expect(api.loading.value).toBe(false)
+  })
+
+  it('loadClasseDetails (premier chargement, « Réessayer ») garde le chargeur', async () => {
+    getClasseDetails.mockResolvedValue({ success: true, data: { classe: { nom: '6e A' }, matieres_disponibles: [] } })
+    const { api } = await setup('5')
+    const relecture = api.loadClasseDetails()
+    expect(api.loading.value).toBe(true)
+    await relecture
+  })
 })
