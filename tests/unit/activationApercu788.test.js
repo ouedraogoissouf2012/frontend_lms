@@ -95,10 +95,12 @@ describe('#788 — l’aperçu du lien, lu à l’ouverture', () => {
   })
 })
 
+// #864 (recette du 22/12, C02 ; modification DÉCLARÉE) : la phrase « Première connexion ? … » mêlait deux parcours ;
+// la page offre deux entrées, « Activer mon compte » et « Mot de passe oublié » (tests/unit/connexionEtActivation864).
 describe('#788 — la page de connexion dit où passe une première connexion', () => {
-  it('le lien reçu par courriel, ou « Mot de passe oublié »', () => {
-    const w = mount(Login, { global: { stubs: { 'router-link': true }, mocks: { $router: { push: vi.fn() } } } })
-    expect(w.find('[data-test="premiere-connexion"]').text())
-      .toBe('Première connexion ? Utilisez le lien reçu par courriel, ou « Mot de passe oublié » pour en recevoir un nouveau.')
+  it('« Activer mon compte », distinct de « Mot de passe oublié »', () => {
+    const w = mount(Login, { global: { stubs: { 'router-link': { props: ['to'], template: '<a :href="to"><slot /></a>' } }, mocks: { $router: { push: vi.fn() } } } })
+    expect(w.findAll('[data-test="acces-membres"] a').map((a) => [a.text(), a.attributes('href')]))
+      .toEqual([['Activer mon compte', '/activer-mon-compte'], ['Mot de passe oublié', '/forgot-password']])
   })
 })

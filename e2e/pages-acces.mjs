@@ -15,8 +15,11 @@ import { contraste, lireCouleur } from './parcours-boutons-primaires.mjs'
  * formulaire — sa mise en page et le contraste de ses textes restent mesurés.
  */
 export const PAGES_ACCES = Object.freeze([
-  Object.freeze({ id: 'connexion', chemin: '/login', titre: 'LMS', formulaire: true }),
+  // #864 (C01) : le titre « KLASSCI – Espace de cours en ligne » ; (C02) « Activer mon compte », la page « Mot de passe
+  // oublié » dans son parcours d'activation, mesurée comme elle.
+  Object.freeze({ id: 'connexion', chemin: '/login', titre: 'KLASSCI – Espace de cours en ligne', formulaire: true }),
   Object.freeze({ id: 'mot-de-passe-oublie', chemin: '/forgot-password', titre: 'Mot de passe oublié', formulaire: true }),
+  Object.freeze({ id: 'activer-mon-compte', chemin: '/activer-mon-compte', titre: 'Activer mon compte', formulaire: true }),
   Object.freeze({ id: 'activation', chemin: '/activation/jeton-e2e-843-invalide', titre: 'Choisir un mot de passe', formulaire: false }),
 ])
 

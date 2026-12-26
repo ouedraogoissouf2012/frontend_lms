@@ -14,15 +14,17 @@ export const DONNEES_ACTIVATION = Object.freeze({ jetonInconnu: 'e2e-614-jeton-i
 export const TEXTE_LIEN_MORT = 'Ce lien n\'est pas valide ou a expiré. Demandez-en un nouveau à votre administrateur, ou depuis « Mot de passe oublié ».'
 
 /**
- * Le lien mort relu : HTTP 410, le texte neutre à l'écran, le lien vers « Mot de passe oublié », plus de formulaire.
- * @param {{ statut: number, ecran: string, lienOublie: boolean, formulaire: boolean }} lecture
+ * Le lien mort relu : HTTP 410, le texte neutre à l'écran, le lien vers « Recevoir un nouveau lien d'activation »
+ * (#864, C02 : `/activer-mon-compte`) et celui vers « Mot de passe oublié », plus de formulaire.
+ * @param {{ statut: number, ecran: string, lienNouveau: boolean, lienOublie: boolean, formulaire: boolean }} lecture
  */
-export function jugerLienMort({ statut, ecran, lienOublie, formulaire }, quoi) {
+export function jugerLienMort({ statut, ecran, lienNouveau, lienOublie, formulaire }, quoi) {
   if (statut !== 410) return { confirme: false, ecart: `POST /activation/apercu rend HTTP ${statut}, 410 attendu` }
   if (!String(ecran).includes(TEXTE_LIEN_MORT)) return { confirme: false, ecart: 'l’écran n’affiche pas le texte neutre du lien mort' }
+  if (!lienNouveau) return { confirme: false, ecart: 'aucun lien « Recevoir un nouveau lien d’activation » (/activer-mon-compte) à l’écran' }
   if (!lienOublie) return { confirme: false, ecart: 'aucun lien vers « Mot de passe oublié » (/forgot-password) à l’écran' }
   if (formulaire) return { confirme: false, ecart: 'le formulaire reste affiché sous un lien mort' }
-  return { confirme: true, preuve: `${quoi} : HTTP 410 dès l’ouverture, texte neutre du front, lien vers « Mot de passe oublié », formulaire retiré` }
+  return { confirme: true, preuve: `${quoi} : HTTP 410 dès l’ouverture, texte neutre du front, liens vers un nouveau lien d’activation et « Mot de passe oublié », formulaire retiré` }
 }
 
 /** Ouvre le lien, SANS rien saisir ; range le statut de l'aperçu (`POST /activation/apercu`) dans `ctx.etat`. */
@@ -45,6 +47,7 @@ async function relire(ctx, cle, quoi) {
   return jugerLienMort({
     ...ctx.etat[cle],
     ecran: await page.locator('body').innerText(),
+    lienNouveau: await page.locator('a[href="/activer-mon-compte"]').isVisible(),
     lienOublie: await lien.isVisible(),
     formulaire: (await page.locator('#password').count()) > 0,
   }, quoi)
