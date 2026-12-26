@@ -21,11 +21,15 @@ function rendreLaPage(etat) {
 const quitterLaPage = () => window.dispatchEvent(new Event('pagehide'))
 const secondes = (n) => vi.advanceTimersByTime(n * 1000)
 
+// Chaque composant monté écoute `document` et `window` : il est démonté après son test, sinon il écrirait pendant
+// les suivants.
+const montes = new Set()
 async function monter(idInitial = null) {
   const actif = ref(idInitial)
   let api
   const Comp = defineComponent({ setup() { api = useChapterTime(() => actif.value); return () => null } })
   const wrapper = mount(Comp)
+  montes.add(wrapper)
   await nextTick()
   return { actif, api, wrapper }
 }
@@ -44,6 +48,8 @@ describe('useChapterTime (#913 D1)', () => {
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibilite })
   })
   afterEach(() => {
+    montes.forEach((w) => w.unmount())
+    montes.clear()
     vi.useRealTimers()
   })
 
@@ -150,6 +156,7 @@ describe('useChapterTime (#913 D1)', () => {
     const { actif, wrapper } = await monter()
     await afficher(actif, 5)
     secondes(10)
+    montes.delete(wrapper)
     wrapper.unmount()
     expect(envoyer.mock.calls).toEqual([[5, 0], [5, 10]])
     secondes(20)
