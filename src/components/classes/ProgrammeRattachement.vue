@@ -109,7 +109,7 @@ onMounted(() => document.getElementById(id('matiere'))?.focus())
   gap: var(--spacing-sm);
 }
 
-.programme-btn--principal {
+.programme-btn.programme-btn--principal {
   border: none;
   background: var(--primary-color);
   color: var(--white);
@@ -145,6 +145,7 @@ onMounted(() => document.getElementById(id('matiere'))?.focus())
 .programme-champ {
   display: grid;
   gap: var(--spacing-sm);
+  min-width: 0;
 }
 
 .programme-champ label {
@@ -153,6 +154,8 @@ onMounted(() => document.getElementById(id('matiere'))?.focus())
 }
 
 .programme-champ select {
+  box-sizing: border-box;
+  inline-size: 100%;
   padding: var(--spacing-sm);
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
