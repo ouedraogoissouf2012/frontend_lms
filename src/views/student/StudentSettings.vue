@@ -60,7 +60,6 @@
         <!-- Notifications -->
         <SettingsNotifications
           v-model:email-notifications="emailNotifications"
-          v-model:visio-reminders="visioReminders"
           @change="savePreferences"
         />
 
@@ -131,7 +130,7 @@ defineOptions({ name: 'StudentSettings' })
 
 const showPasswordModal = ref(false)
 const {
-  user, emailNotifications, visioReminders, getRoleLabel, savePreferences, logout,
+  user, emailNotifications, getRoleLabel, savePreferences, logout,
 } = useStudentSettings()
 </script>
 
