@@ -3,7 +3,8 @@
     <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
       <!-- Logo -->
       <div class="text-center mb-8">
-        <h1 class="text-4xl font-bold text-primary-600 mb-2">LMS</h1>
+        <!-- #864 (C01) : le nom du produit, pas un sigle technique. -->
+        <h1 class="text-3xl font-bold text-primary-600 mb-2">{{ TITRE_CONNEXION }}</h1>
         <p class="text-gray-600">Connectez-vous à votre compte</p>
       </div>
 
@@ -17,8 +18,9 @@
       <form @submit.prevent="handleLogin">
         <!-- Username -->
         <div class="mb-4">
+          <!-- #864 (C01) : ce que le champ accepte, dit par son libellé. -->
           <label class="block text-gray-700 mb-2" for="username">
-            Nom d'utilisateur
+            Identifiant ou adresse e-mail
           </label>
           <input
             id="username"
@@ -26,7 +28,7 @@
             type="text"
             required
             class="w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 text-gray-900 bg-white"
-            placeholder="Nom d'utilisateur ou email"
+            autocomplete="username"
           />
         </div>
 
@@ -66,18 +68,19 @@
         </button>
       </form>
       <!--
-        #788 (lms#1883) : un compte créé par l'école s'active par le lien reçu par courriel. La connexion d'un compte en
-        attente reçoit le même refus qu'une adresse inconnue (rien ne révèle qu'il attend) : c'est ici qu'on le dit.
+        #864 (C02) : deux parcours, deux entrées. Un compte créé par l'école s'active par le lien reçu par courriel (#788,
+        lms#1883) ; perdu ou échu, « Activer mon compte » en envoie un nouveau. La connexion d'un compte en attente reçoit
+        le même refus qu'une adresse inconnue (rien ne révèle qu'il attend) : c'est ici qu'on le dit.
       -->
-      <p class="mt-4 text-center text-gray-600" data-test="premiere-connexion">
-        Première connexion ? Utilisez le lien reçu par courriel, ou « Mot de passe oublié » pour en recevoir un nouveau.
-      </p>
-      <p class="mt-2 text-center">
+      <nav class="mt-6 flex flex-col items-center gap-2" aria-label="Accès des membres invités" data-test="acces-membres">
+        <router-link to="/activer-mon-compte" class="text-primary-600 font-semibold">Activer mon compte</router-link>
         <router-link to="/forgot-password" class="text-primary-600">Mot de passe oublié</router-link>
-      </p>
-      <p class="mt-2 text-center">
-        <router-link to="/ouvrir-une-ecole" class="text-primary-600">Ouvrir une école</router-link>
-      </p>
+      </nav>
+      <!-- #864 (C03) : la demande d'une école, visible et à part des entrées des membres invités. -->
+      <section class="mt-6 pt-6 border-t border-gray-200 text-center" aria-labelledby="demande-ecole-titre" data-test="demande-espace-ecole">
+        <p id="demande-ecole-titre" class="text-gray-600 mb-2">{{ QUESTION_DEMANDE_ECOLE }}</p>
+        <router-link to="/ouvrir-une-ecole" class="inline-block px-4 py-2 border border-primary-600 text-primary-600 rounded-lg font-semibold">Demander un espace pour mon école</router-link>
+      </section>
 
     </div>
   </div>
@@ -86,11 +89,14 @@
 <script>
 import { auth } from '@/services/api'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
+import { QUESTION_DEMANDE_ECOLE, TITRE_CONNEXION } from '@/constants/connexion'
 import { messageConnexion } from '@/utils/messageConnexion'
 import { getDashboardRoute, isSupradmin, logRoleDecision, hasLmsAccess } from '@/constants/roles'
 
 export default {
   name: 'Login',
+  // #864 (C01, C03) : les textes qui nomment le produit, lus des constantes (garde OCP).
+  setup: () => ({ QUESTION_DEMANDE_ECOLE, TITRE_CONNEXION }),
   data() {
     return {
       username: '',

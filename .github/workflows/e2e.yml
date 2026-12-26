@@ -685,6 +685,18 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-seance-facultative.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
 
+      # #864 (recette du 22/12, C01 a C04, T55) : la page de connexion et l activation du compte, pour un anonyme, a 1920
+      # puis a 390 : le titre et le champ d identifiant ; « Activer mon compte » et « Mot de passe oublie », deux entrees ;
+      # « Demander un espace pour mon ecole » a part, ouverte au premier clic ; une invitation ECHUE offre un nouveau lien
+      # d activation ; « Afficher » sur les deux mots de passe d une invitation valide. Aucune connexion.
+      - name: La connexion et l activation du compte (#864, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/connexion-et-activation.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/connexion-et-activation-prepare.json"
+          en_e2e node "$PWD/outils/parcours-connexion-et-activation.mjs" "$PWD/sortie/connexion-et-activation-prepare.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -755,6 +767,7 @@ jobs:
             cat sortie/actions-utilisateurs.md 2>/dev/null || echo "(pas de parcours des actions du tableau Utilisateurs)"
             cat sortie/onglet-matieres.md 2>/dev/null || echo "(pas de parcours de l onglet Matieres)"
             cat sortie/seance-facultative.md 2>/dev/null || echo "(pas de parcours de la seance facultative)"
+            cat sortie/connexion-et-activation.md 2>/dev/null || echo "(pas de parcours de la connexion et de l activation)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -871,6 +884,9 @@ jobs:
             sortie/onglet-matieres-prepare.json
             sortie/seance-facultative.json
             sortie/seance-facultative.md
+            sortie/connexion-et-activation.json
+            sortie/connexion-et-activation.md
+            sortie/connexion-et-activation-prepare.json
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/
