@@ -51,25 +51,9 @@ const chapterProgressService = {
       console.error('[ChapterProgressService] Erreur markAsCompleted:', error)
       throw error
     }
-  },
-
-  /**
-   * Mettre a jour le temps passe sur un chapitre
-   * @param {number} chapterId - ID du chapitre
-   * @param {number} timeSpentSeconds - Temps passe en secondes
-   * @returns {Promise}
-   */
-  async updateTimeSpent(chapterId, timeSpentSeconds) {
-    try {
-      const response = await api.post(endpoints.chapters.time(chapterId), {
-        time_spent_seconds: timeSpentSeconds
-      })
-      return response
-    } catch (error) {
-      console.error('[ChapterProgressService] Erreur updateTimeSpent:', error)
-      throw error
-    }
   }
+  // updateTimeSpent supprimée (#913 D1) : le temps d'un chapitre s'écrit par fetch keepalive
+  // (services/chapterTime.js), seul transport qui survit à la fermeture de l'onglet.
   // resetLessonProgress supprimée (#17 Ék-12) : route DELETE /lessons/{id}/progress
   // inexistante côté backend, aucun consommateur.
 }

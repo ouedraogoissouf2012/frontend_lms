@@ -1,7 +1,8 @@
-import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import lessonService from '@/services/lesson'
 import chapterProgressService from '@/services/chapterProgress'
+import { useChapterTime } from '@/composables/useChapterTime'
 import api from '@/services/api'
 import { toast } from '@/composables/useToast'
 import { endpoints } from '@/services/endpoints'
@@ -11,8 +12,8 @@ import { estPannePassagere } from '@/utils/pannePassagere'
 /**
  * Couche données de StudentLessonView (#H4 ≤300) : charge leçon + chapitres +
  * progression + quiz, gère le chapitre actif, la complétion (chapter_progress ET
- * lesson_progress, cf. #26) et le temps passé. Logique portée verbatim depuis la vue
- * Options API. NB : `showQuizPlayer` jamais lu dans le template = dette pré-existante.
+ * lesson_progress, cf. #26). L'ouverture et le temps de lecture d'un chapitre sont confiés à
+ * useChapterTime (#913 D1). NB : `showQuizPlayer` jamais lu dans le template = dette pré-existante.
  */
 export function useStudentLessonView() {
   const route = useRoute()
@@ -30,7 +31,6 @@ export function useStudentLessonView() {
   const canRetry = ref(true)
   const markingComplete = ref(false)
   const quizzes = ref({})
-  const chapterStartTime = ref(null)
   const showQuizPlayer = ref(false)
   const contentAreaRef = ref(null)
 
@@ -45,10 +45,12 @@ export function useStudentLessonView() {
     return Math.round((completedChapters.value.size / chapters.value.length) * 100)
   })
 
+  // #913 (D1) : l'ouverture du chapitre affiché s'écrit dès son affichage ; son temps, au départ (y compris onglet
+  // fermé ou page masquée), sur CE chapitre.
+  const lecture = useChapterTime(() => activeChapter.value?.id ?? null)
+
   watch(activeChapterIndex, () => {
     showQuizPlayer.value = false
-    trackTimeSpent()
-    chapterStartTime.value = Date.now()
     // Scroll to top of content
     nextTick(() => {
       if (contentAreaRef.value) contentAreaRef.value.scrollTop = 0
@@ -149,12 +151,11 @@ export function useStudentLessonView() {
     if (!activeChapter.value) return
     markingComplete.value = true
     try {
-      const timeSpent = Math.round((Date.now() - (chapterStartTime.value || Date.now())) / 1000)
-      await chapterProgressService.markAsCompleted(activeChapter.value.id, timeSpent)
+      await chapterProgressService.markAsCompleted(activeChapter.value.id, lecture.secondesDuSegment())
       completedChapters.value.add(activeChapter.value.id)
       // Force reactivity
       completedChapters.value = new Set(completedChapters.value)
-      chapterStartTime.value = Date.now()
+      lecture.repartirDeZero()
 
       // #26 : synchroniser la progression NIVEAU-LEÇON (table lesson_progress,
       // lue par la page matière / dashboard). Le backend a deux systèmes
@@ -203,18 +204,6 @@ export function useStudentLessonView() {
     }
   }
 
-  async function trackTimeSpent() {
-    if (!activeChapter.value || !chapterStartTime.value) return
-    const seconds = Math.round((Date.now() - chapterStartTime.value) / 1000)
-    if (seconds > 5) {
-      try {
-        await chapterProgressService.updateTimeSpent(activeChapter.value.id, seconds)
-      } catch (e) {
-        // silent
-      }
-    }
-  }
-
   async function onQuizCompleted(resultData) {
     // Mark the chapter as completed if the quiz was passed
     if (resultData && resultData.passed) {
@@ -246,15 +235,10 @@ export function useStudentLessonView() {
 
   onMounted(() => {
     loadAll()
-    chapterStartTime.value = Date.now()
     // Collapse sidebar on mobile
     if (window.innerWidth < 768) {
       sidebarCollapsed.value = true
     }
-  })
-
-  onBeforeUnmount(() => {
-    trackTimeSpent()
   })
 
   return {

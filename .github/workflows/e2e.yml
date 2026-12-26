@@ -696,6 +696,17 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/coefficient-de-classe.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/coefficient-de-classe-prepare.json"
           en_e2e node "$PWD/outils/parcours-coefficient-de-classe.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/coefficient-de-classe-prepare.json" "$PWD/sortie"
 
+      # #913 (D1) : l'ouverture d'un chapitre ne se perd jamais, et son temps survit à l'onglet fermé. Sur le jeu de base
+      # (école autonome), l'enseignant 1 crée par l'API deux leçons publiées neuves (A et B ; C). L'apprenant 1 affiche A
+      # puis B après 1 s : chaque ouverture s'écrit (0 s, 200). B lu 8 s, la page masquée puis un pagehide : UNE écriture
+      # du temps, relu sur le serveur. C lu 8 s dans un nouvel onglet, fermé sans masquage : le temps relu sur le serveur.
+      - name: L ouverture d un chapitre ne se perd jamais (#913 D1, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-ouverture-chapitre.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
       # #864 (recette du 22/12, C01 a C04, T55) : la page de connexion et l activation du compte, pour un anonyme, a 1920
       # puis a 390 : le titre et le champ d identifiant ; « Activer mon compte » et « Mot de passe oublie », deux entrees ;
       # « Demander un espace pour mon ecole » a part, ouverte au premier clic ; une invitation ECHUE offre un nouveau lien
@@ -779,6 +790,7 @@ jobs:
             cat sortie/onglet-matieres.md 2>/dev/null || echo "(pas de parcours de l onglet Matieres)"
             cat sortie/seance-facultative.md 2>/dev/null || echo "(pas de parcours de la seance facultative)"
             cat sortie/coefficient-de-classe.md 2>/dev/null || echo "(pas de parcours du coefficient dans cette classe)"
+            cat sortie/ouverture-chapitre.md 2>/dev/null || echo "(pas de parcours de l ouverture d un chapitre)"
             cat sortie/connexion-et-activation.md 2>/dev/null || echo "(pas de parcours de la connexion et de l activation)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -899,6 +911,8 @@ jobs:
             sortie/coefficient-de-classe.json
             sortie/coefficient-de-classe.md
             sortie/coefficient-de-classe-prepare.json
+            sortie/ouverture-chapitre.json
+            sortie/ouverture-chapitre.md
             sortie/connexion-et-activation.json
             sortie/connexion-et-activation.md
             sortie/connexion-et-activation-prepare.json
