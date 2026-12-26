@@ -5,11 +5,11 @@
     <table class="users-table table-en-cartes table-en-cartes--tri" role="table">
       <thead role="rowgroup">
         <tr role="row">
-          <th @click="$emit('sort', 'name')" class="sortable" role="columnheader">
+          <th @click="$emit('sort', 'name')" class="sortable col-nom" role="columnheader">
             Nom
             <i v-if="sortField === 'name'" :class="sortAsc ? 'fa fa-sort-up' : 'fa fa-sort-down'"></i>
           </th>
-          <th @click="$emit('sort', 'email')" class="sortable" role="columnheader">
+          <th @click="$emit('sort', 'email')" class="sortable col-email" role="columnheader">
             Email
             <i v-if="sortField === 'email'" :class="sortAsc ? 'fa fa-sort-up' : 'fa fa-sort-down'"></i>
           </th>
@@ -223,12 +223,12 @@ const enEvidence = (user) => props.courrielEnEvidence !== '' && String(user.emai
   overflow-wrap: anywhere;
 }
 
-/* Hors téléphone (en cartes : mobile/_table-en-cartes.css), la colonne se réduit à son bouton. */
+/* Hors téléphone (en cartes : mobile/_table-en-cartes.css) : le nom et l'adresse ont la place d'abord (largeurs
+   préférées, jamais imposées : `anywhere` les laisse se réduire), la colonne des actions se réduit à son bouton. */
 @media (min-width: 769px) {
-  .user-actions {
-    width: 1%;
-    white-space: nowrap;
-  }
+  .col-nom { width: 30%; }
+  .col-email { width: 28%; }
+  .user-actions { width: 1%; white-space: nowrap; }
 }
 
 .user-classe {
