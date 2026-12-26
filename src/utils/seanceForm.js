@@ -13,12 +13,19 @@ import { MOTIFS_DE_CONFLIT } from '@/constants/typesDeSeance'
 import { estPannePassagere } from '@/utils/pannePassagere'
 import { isoAvecDecalage } from '@/utils/dateLocale'
 
+/**
+ * #871-c (SEA06) : « Sans classe » est un CHOIX de la liste des classes, jamais l'état d'un champ laissé vide
+ * (`null` : rien n'est encore choisi). La séance part alors sans `classe_id`.
+ */
+export const SANS_CLASSE = 'sans-classe'
+
 // Nos messages par champ ; un 422 du serveur est rattaché au champ, jamais affiché tel quel (D0).
 export const MESSAGES_SEANCE = Object.freeze({
   titre: 'Le titre compte de 3 à 255 caractères.',
   date_seance: 'Indiquez la date et l’heure de début.',
   matiere: 'Choisissez la matière de la séance.',
   classe: 'Cette classe ne peut pas être retenue. Choisissez-en une autre.',
+  classeAChoisir: 'Choisissez une classe, ou « Sans classe ».',
   fin: 'La fin doit suivre le début.',
   type: 'Choisissez un type de la liste.',
 })
