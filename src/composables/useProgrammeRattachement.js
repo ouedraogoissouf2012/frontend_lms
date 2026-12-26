@@ -32,6 +32,9 @@ export function useProgrammeRattachement({ classeId, programme, onRattachee, onI
   const erreur = ref('')
   const annonce = ref('')
   const occupe = ref(false)
+  // #870 : les deux listes de choix sont-elles LUES ? Une liste vide après une lecture réussie est un catalogue vide ;
+  // après un échec (ou pendant le chargement), elle ne dit rien.
+  const charge = ref(false)
 
   async function chargerChoix() {
     const [lesMatieres, lesEnseignants] = await Promise.allSettled([klassciService.getAdminMatieres(), lmsTeachersService.getEnseignants()])
@@ -47,6 +50,7 @@ export function useProgrammeRattachement({ classeId, programme, onRattachee, onI
       manques.push(lesEnseignants.reason?.userMessage || ERROR_MESSAGES.unknown)
     }
     erreur.value = manques.join(' ')
+    charge.value = manques.length === 0
   }
 
   /** Range un refus du serveur à sa place ; rend true si le rattachement est peut-être fait. */
@@ -118,5 +122,5 @@ export function useProgrammeRattachement({ classeId, programme, onRattachee, onI
 
   onMounted(chargerChoix)
 
-  return { matieres, enseignants, saisie, erreurs, erreur, annonce, occupe, rattacher }
+  return { matieres, enseignants, saisie, erreurs, erreur, annonce, occupe, charge, rattacher }
 }

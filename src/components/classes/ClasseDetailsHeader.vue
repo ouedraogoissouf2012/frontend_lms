@@ -2,15 +2,7 @@
   <div class="header-card">
     <div class="flex justify-between items-start">
       <div class="flex-1">
-        <!-- Breadcrumb -->
-        <div class="breadcrumb">
-          <button @click="$emit('back')" class="breadcrumb-link">
-            Dashboard
-          </button>
-          <span>›</span>
-          <span class="breadcrumb-current">Gestion de la Classe</span>
-        </div>
-
+        <!-- #870 (ENS12) : un seul fil d'Ariane, celui de la barre du haut (« Accueil / Classe »), en français. -->
         <!-- Nom de la classe -->
         <h1 class="page-title">
           {{ titre }}
@@ -69,8 +61,8 @@
 
 <script setup>
 /**
- * En-tête de ClasseDetails (#H9 ≤300). Présentation pure : breadcrumb, titre,
- * infos classe et 3 stats. Émet `back` pour les boutons retour. CSS de l'en-tête
+ * En-tête de ClasseDetails (#H9 ≤300). Présentation pure : titre, infos classe et
+ * 3 stats (#870 : le fil d'Ariane est celui de la barre du haut, unique). Émet `back` pour les boutons retour. CSS de l'en-tête
  * déplacé VERBATIM (spécifique à cette section).
  *
  * Le titre passe par `classeLabel` : `/lms/classes/{id}` → `data.classe` porte
@@ -108,33 +100,6 @@ const titre = computed(() => (props.loading && !props.classe ? 'Chargement...' :
   padding: 1.5rem;
   margin-bottom: 2rem;
   border-left: 4px solid var(--color-primary, #10b981);
-}
-
-/* Breadcrumb */
-.breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  margin-bottom: 1rem;
-  color: var(--text-secondary);
-}
-
-.breadcrumb-link {
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: color 0.2s;
-}
-
-.breadcrumb-link:hover {
-  color: var(--text-primary);
-}
-
-.breadcrumb-current {
-  font-weight: 500;
-  color: var(--text-primary);
 }
 
 /* Page Title */

@@ -121,8 +121,12 @@ export function useClasseDetails() {
     return hasRole(user, [ROLES.COORDINATEUR, ROLES.ADMIN])
   })
 
-  async function loadClasseDetails() {
-    loading.value = true
+  /**
+   * #870 : `silencieux` relit la fiche SANS le chargeur plein cadre, qui démontait les onglets (et la fenêtre ouverte
+   * sur le programme, son annonce et le focus) à chaque écriture. Un échec de la relecture reste dit (`error`).
+   */
+  async function loadClasseDetails({ silencieux = false } = {}) {
+    if (silencieux !== true) loading.value = true
     error.value = null
     canRetry.value = true
     mesure.value = false
@@ -229,6 +233,6 @@ export function useClasseDetails() {
     idEspaceSource: computed(idPourKlassci),
     // front#664 : un roster LOCAL porte des id locaux, ceux que prend la fiche d'un élève.
     espaceLocal,
-    loadClasseDetails, loadSeances, viewMatiere, viewEvaluation, goBack,
+    loadClasseDetails, relireLaClasse: () => loadClasseDetails({ silencieux: true }), loadSeances, viewMatiere, viewEvaluation, goBack,
   }
 }
