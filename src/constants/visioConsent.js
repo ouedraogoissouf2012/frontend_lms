@@ -107,7 +107,21 @@ export const BLOC_APPRENANT = Object.freeze({
   }),
 })
 
-/** Le bloc de la gestion et de tout autre rôle : aucune conséquence, aucune règle ne lit ses cases (lms#1926). */
+/**
+ * Le bloc de la gestion (coordinateur, admin) — lms_backend#1926 : sa Captation décide de son rôle dans la salle. Sans
+ * elle, le serveur la fait simple participant, et la modération des micros la coupe pendant l'enregistrement comme un
+ * apprenant. Phrase validée par la superviseure.
+ */
+export const BLOC_GESTION = Object.freeze({
+  nom: 'gestion',
+  phrases: PHRASES_PARTICIPANT,
+  consequences: Object.freeze({
+    [VISIO_CONSENT_KEYS.CAPTATION]: "Sans la Captation, votre micro est coupé pendant l'enregistrement et vous ne "
+      + 'pouvez pas modérer la salle.',
+  }),
+})
+
+/** Le bloc de tout autre rôle : aucune conséquence, aucune règle ne lit ses cases. */
 export const BLOC_PARTICIPANT = Object.freeze({
   nom: 'participant',
   phrases: PHRASES_PARTICIPANT,

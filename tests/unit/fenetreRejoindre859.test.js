@@ -9,7 +9,8 @@
  * 4. Les phrases sans fondement ont disparu (micros et vignettes « non captés », « vous n'êtes pas capté », portée
  *    « cette séance » / « cet enregistrement »).
  * 5. #897 : les règles livrées par lms_backend#1917 (Diffusion, Réutilisation, apprenant entendu) donnent une phrase de
- *    conséquence à chaque case de l'enseignant et de l'apprenant ; la gestion n'en a aucune (lms_backend#1926).
+ *    conséquence à chaque case de l'enseignant et de l'apprenant. lms_backend#1926 : la case Captation de la gestion
+ *    décide de son rôle dans la salle ; la phrase validée le lui dit.
  * 6. Les guillemets français portent une espace insécable de chaque côté.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -148,7 +149,10 @@ describe('#897 — l’apprenant lit SON bloc', () => {
   })
 })
 
-describe('#897 — la gestion (coordinateur, admin) lit le bloc du participant, sans conséquence', () => {
+// lms_backend#1926 : la phrase validée par la superviseure, sous la case Captation de la gestion.
+const CAPTATION_GESTION = "Sans la Captation, votre micro est coupé pendant l'enregistrement et vous ne pouvez pas modérer la salle."
+
+describe('#897, lms_backend#1926 — la gestion (coordinateur, admin) lit son bloc ; la Captation décide de son rôle', () => {
   it.each(['coordinateur', 'admin'])('%s : qui enregistre, le bandeau, où, qui la revoit, combien de temps', (role) => {
     const t = blocDe(monter(role))
     expect(t).toContain('Enregistrement de la séance')
@@ -156,12 +160,17 @@ describe('#897 — la gestion (coordinateur, admin) lit le bloc du participant, 
     expect(t).not.toContain('Vous seul pouvez')
   })
 
-  it.each(['coordinateur', 'admin'])('%s : les trois cases, libellé et détail seuls (lms_backend#1926)', (role) => {
+  it.each(['coordinateur', 'admin'])('%s : la Captation dit sa conséquence, Diffusion et Réutilisation leur libellé seul', (role) => {
     const w = monter(role)
-    for (const [libelle, detail] of Object.entries(CASES)) {
-      expect(propre(caseDe(w, libelle).text())).toBe(`${libelle} ${detail}`)
+    expect(propre(caseDe(w, 'Captation').text())).toBe(`Captation ${CASES.Captation} ${CAPTATION_GESTION}`)
+    for (const libelle of ['Diffusion au groupe', 'Réutilisation']) {
+      expect(propre(caseDe(w, libelle).text())).toBe(`${libelle} ${CASES[libelle]}`)
     }
     expect(blocDe(w)).not.toContain('Si vous')
+  })
+
+  it('la phrase de la gestion n’est montrée ni à l’enseignant ni à l’apprenant', () => {
+    for (const role of ['enseignant', 'etudiant']) expect(blocDe(monter(role))).not.toContain(CAPTATION_GESTION)
   })
 
   it('#899 : l’apprenant, le coordinateur et l’admin retirent leur choix dans Paramètres, plus « ici »', () => {
@@ -193,13 +202,12 @@ describe('#859 — les cases restent les mêmes', () => {
 })
 
 describe('#859 — blocDeConsentement (le choix du bloc)', () => {
-  it('l’enseignant reçoit son bloc, l’apprenant le sien (#897) ; la gestion, un rôle inconnu ou absent, celui du participant', async () => {
+  it('l’enseignant reçoit son bloc, l’apprenant le sien (#897), la gestion le sien (#1926) ; un rôle inconnu ou absent, celui du participant', async () => {
     const { blocDeConsentement } = await import('@/utils/consentementVisio')
     expect(blocDeConsentement({ role: 'enseignant' }).nom).toBe('enseignant')
     expect(blocDeConsentement({ role: 'etudiant' }).nom).toBe('apprenant')
-    for (const u of [{ role: 'coordinateur' }, { role: 'admin' }, { role: 'inconnu' }, null]) {
-      expect(blocDeConsentement(u).nom).toBe('participant')
-    }
+    for (const u of [{ role: 'coordinateur' }, { role: 'admin' }]) expect(blocDeConsentement(u).nom).toBe('gestion')
+    for (const u of [{ role: 'inconnu' }, null]) expect(blocDeConsentement(u).nom).toBe('participant')
     expect(blocDeConsentement(null).portee).toBe(RETRAIT_ICI)
   })
 })

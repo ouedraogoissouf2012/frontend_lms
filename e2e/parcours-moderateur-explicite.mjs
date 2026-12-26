@@ -76,6 +76,10 @@ async function lireLesLignes(page) {
 async function entrerDansLaSalle(page) {
   const joinLu = page.waitForResponse((r) => r.request().method() === 'POST'
     && new URL(r.url()).pathname.endsWith(`/seances/${seanceId}/join`), { timeout: ATTENTE }).catch(() => null)
+  // lms_backend#1926 : la fenêtre de la gestion relit son consentement au serveur ; on attend cette relecture (absente
+  // d'un front plus ancien : 5 s au plus) pour que « Rejoindre » dépose le choix réel, la Captation accordée par le jeu.
+  const consentementLu = page.waitForResponse((r) => r.request().method() === 'GET'
+    && new URL(r.url()).pathname.endsWith('/visio/consent'), { timeout: 5000 }).catch(() => null)
   await page.goto(`${BASE}/coordinateur/seances`, { waitUntil: 'domcontentloaded' })
   const reponse = await joinLu
   if (!reponse) return { echec: `la reprise n’a pas appelé join pour la séance ${seanceId}` }
@@ -84,6 +88,7 @@ async function entrerDansLaSalle(page) {
   if (!(await choix.waitFor({ timeout: ATTENTE }).then(() => true, () => false))) {
     return { echec: `le choix du mode n’a pas paru (join HTTP ${reponse.status()})`, join: corps?.data }
   }
+  await consentementLu
   await choix.getByRole('button', { name: 'Rejoindre le cours' }).click()
   const quitter = page.getByRole('button', { name: 'Quitter le cours' })
   const ouverte = await quitter.waitFor({ timeout: ATTENTE }).then(() => true, () => false)

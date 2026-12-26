@@ -37,6 +37,8 @@ const PREFERENCE = 'visio_consent'
 const choix = ref(emptyConsent())
 const repondu = ref(false)
 let charge = false
+/** lms_backend#1926 : compte les choix locaux. Une relecture partie avant l'un d'eux ne l'écrase pas. */
+let choixLocaux = 0
 
 function cle() {
   return cacheKey(PREFERENCE)
@@ -118,10 +120,12 @@ export function useVisioConsent() {
    * peut-être ancien qu'un écran qui redemande tout à chaque coupure.
    */
   async function rafraichirDepuisServeur() {
+    const depart = choixLocaux
     try {
       const reponse = await lmsService.getVisioConsent()
       const distant = reponse?.data
-      if (!distant) return
+      // Un choix fait pendant la relecture fait foi : la réponse, partie avant lui, est plus ancienne.
+      if (!distant || choixLocaux !== depart) return
 
       choix.value = { ...emptyConsent(), ...distant }
       repondu.value = true
@@ -132,6 +136,7 @@ export function useVisioConsent() {
   }
 
   async function enregistrer(next = choix.value) {
+    choixLocaux += 1
     choix.value = { ...emptyConsent(), ...next }
     repondu.value = true
     persist()
@@ -141,6 +146,7 @@ export function useVisioConsent() {
 
   async function revoquer(key) {
     if (!Object.values(VISIO_CONSENT_KEYS).includes(key)) return
+    choixLocaux += 1
     choix.value = { ...choix.value, [key]: false }
     persist()
 
@@ -148,6 +154,7 @@ export function useVisioConsent() {
   }
 
   async function revoquerTout() {
+    choixLocaux += 1
     choix.value = emptyConsent()
     repondu.value = true
     persist()
