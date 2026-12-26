@@ -39,6 +39,8 @@ const STUBS = {
   SettingsSecurityCard: true,
   SettingsPermissions: true,
   SettingsSession: true,
+  // lms_backend#1936 (R4) : la carte des rappels de l'école a son propre test (rappelsDeLEcole1936.test.js).
+  SettingsRappelsDeLEcole: true,
   MonMotDePasseModal: true,
   BaseButton: { template: '<button><slot /></button>' },
 }
