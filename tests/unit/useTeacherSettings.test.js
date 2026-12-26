@@ -40,7 +40,8 @@ describe('useTeacherSettings (#H11)', () => {
     localStorage.setItem(STORAGE_KEYS.TEACHER_PREFERENCES, JSON.stringify({ emailNotifications: false, seanceReminders: true }))
     const s = await setup()
     expect(s.emailNotifications.value).toBe(false)
-    expect(s.seanceReminders.value).toBe(true)
+    // front#914 : les rappels de séance ne sont plus lus dans le navigateur (useRappelsDeSeance, sur le serveur).
+    expect(s).not.toHaveProperty('seanceReminders')
   })
 
   it('persiste les préférences et notifie au save', async () => {
@@ -48,7 +49,7 @@ describe('useTeacherSettings (#H11)', () => {
     s.emailNotifications.value = false
     s.savePreferences()
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.TEACHER_PREFERENCES))
-    expect(saved.emailNotifications).toBe(false)
+    expect(saved).toEqual({ emailNotifications: false })
     expect(toastMock.success).toHaveBeenCalled()
   })
 

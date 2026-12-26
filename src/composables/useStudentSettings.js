@@ -7,8 +7,11 @@ import { STORAGE_KEYS } from '@/constants/storageKeys'
 
 /**
  * Couche logique de StudentSettings (#G10 ≤300) : expose l'utilisateur courant,
- * les préférences de notifications (email/visio) persistées en localStorage,
+ * la préférence « notifications par email » persistée en localStorage (front#920),
  * le mapping de rôle et la déconnexion. La vue ne fait plus que câbler.
+ *
+ * Les rappels de séance ne passent plus par ici : ils sont enregistrés sur le
+ * serveur, par `useRappelsDeSeance` (front#914).
  *
  * Parité STRICTE avec l'original (Options API) : console.log, libellés et
  * comportements conservés à l'identique.
@@ -19,7 +22,6 @@ export function useStudentSettings() {
   // État
   const user = ref(null)
   const emailNotifications = ref(true)
-  const visioReminders = ref(true)
 
   function getRoleLabel(role) {
     const labels = {
@@ -36,7 +38,6 @@ export function useStudentSettings() {
   function savePreferences() {
     const preferences = {
       emailNotifications: emailNotifications.value,
-      visioReminders: visioReminders.value
     }
     localStorage.setItem(STORAGE_KEYS.USER_PREFERENCES, JSON.stringify(preferences))
     console.log('[SETTINGS] Préférences sauvegardées:', preferences)
@@ -48,7 +49,6 @@ export function useStudentSettings() {
     if (saved) {
       const preferences = JSON.parse(saved)
       emailNotifications.value = preferences.emailNotifications ?? true
-      visioReminders.value = preferences.visioReminders ?? true
     }
   }
 
@@ -65,5 +65,5 @@ export function useStudentSettings() {
     loadPreferences()
   })
 
-  return { user, emailNotifications, visioReminders, getRoleLabel, savePreferences, logout }
+  return { user, emailNotifications, getRoleLabel, savePreferences, logout }
 }

@@ -47,14 +47,15 @@ describe('useStudentSettings (#H10)', () => {
     localStorage.setItem('user_preferences', JSON.stringify({ emailNotifications: false, visioReminders: true }))
     const s = await setup()
     expect(s.emailNotifications.value).toBe(false)
-    expect(s.visioReminders.value).toBe(true)
+    // front#914 : les rappels de séance ne sont plus lus dans le navigateur (useRappelsDeSeance, sur le serveur).
+    expect(s).not.toHaveProperty('visioReminders')
   })
 
   it('savePreferences persiste et notifie', async () => {
     const s = await setup()
     s.emailNotifications.value = false
     s.savePreferences()
-    expect(JSON.parse(localStorage.getItem('user_preferences'))).toEqual({ emailNotifications: false, visioReminders: true })
+    expect(JSON.parse(localStorage.getItem('user_preferences'))).toEqual({ emailNotifications: false })
     expect(h.success).toHaveBeenCalledWith('Vos préférences ont été sauvegardées')
   })
 

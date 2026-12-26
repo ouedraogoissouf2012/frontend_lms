@@ -569,6 +569,21 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/seances-a-venir.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/seances-a-venir-prepare.json" defaire
           exit "$rc"
 
+      # #914 (lms_backend#1936) : les rappels de séance s'enregistrent sur le SERVEUR, et la page du lien du courriel
+      # attend un clic. Le jeu (rappels-preference.php) donne le lien signé de l'apprenant de l'école LMS, celui que le
+      # courriel portera (LienDeDesabonnement, la page du front), et vérifie ses rappels actifs au départ. Sans
+      # connexion, à 1920 puis à 390 : l'ouverture n'écrit RIEN (requêtes vers la porte relevées), « Désactiver »
+      # poste, « Réactiver » supprime, chaque réponse lue. Puis l'apprenant, l'enseignant et le coordinateur de l'école
+      # LMS, et l'apprenant de l'école KLASSCI, règlent l'interrupteur de leurs Paramètres : PUT lu, toast, page
+      # RECHARGÉE, serveur relu. Le fichier du jeu, qui porte le lien signé, n'est pas versé aux artefacts.
+      - name: Les rappels de seance enregistres sur le serveur (#914, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/rappels-preference.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/rappels-preference-prepare.json"
+          en_e2e node "$PWD/outils/parcours-rappels-preference.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/jeu-klassci.json" "$PWD/sortie/rappels-preference-prepare.json" "$PWD/sortie"
+
       # #871-b (recette du 22/12) : la fiche de classe, le formulaire Nouvelle séance et la confirmation « Programmer en
       # visio » disent la séance. Le jeu monte une classe dont le programme désigne un formateur, sans grille hebdomadaire,
       # et un TP pour DEMAIN. L'admin, à 1920 puis à 390 : l'onglet « Grille hebdomadaire » et son texte vide, le titre sur
@@ -643,6 +658,7 @@ jobs:
             cat sortie/tiroir-mobile.md 2>/dev/null || echo "(pas de parcours du tiroir et de l en-tete du telephone)"
             cat sortie/moderateur-explicite.md 2>/dev/null || echo "(pas de parcours du coordinateur moderateur)"
             cat sortie/seances-a-venir.md 2>/dev/null || echo "(pas de parcours des seances et visios a venir)"
+            cat sortie/rappels-preference.md 2>/dev/null || echo "(pas de parcours des rappels de seance)"
             cat sortie/fiche-et-visio.md 2>/dev/null || echo "(pas de parcours de la fiche de classe et de la programmation en visio)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -736,6 +752,8 @@ jobs:
             sortie/seances-a-venir.json
             sortie/seances-a-venir.md
             sortie/seances-a-venir-prepare.json
+            sortie/rappels-preference.json
+            sortie/rappels-preference.md
             sortie/fiche-et-visio.json
             sortie/fiche-et-visio.md
             sortie/fiche-et-visio-prepare.json
