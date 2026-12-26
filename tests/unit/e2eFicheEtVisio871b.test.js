@@ -88,13 +88,14 @@ describe('#871-b — le pas du flux E2E', () => {
   const flux = lire('.github/workflows/e2e.yml')
   const NOM = '- name: La fiche de classe et la programmation en visio disent la seance (#871-b'
 
-  // #873 : un pas plus récent peut s'insérer entre lui et le relevé ; l'étape est lue jusqu'au pas suivant.
   it('joué même si un parcours précédent a rougi, avant le relevé #894', () => {
     const debut = flux.indexOf(NOM)
     const releve = flux.indexOf('- name: Connexions par minute contre le limiteur (#894)')
     expect(debut).toBeGreaterThan(-1)
     expect(debut).toBeLessThan(releve)
-    const etape = flux.slice(debut, flux.indexOf('\n      - name: ', debut))
+    // #871-c : un pas peut suivre avant le relevé ; le pas se lit jusqu'au suivant.
+    const suivant = flux.indexOf('- name: ', debut + NOM.length)
+    const etape = flux.slice(debut, suivant)
     expect(etape).toMatch(/^- name: La fiche de classe et la programmation en visio disent la seance \(#871-b[^\n]*\n\s+if: \$\{\{ !cancelled\(\) \}\}/)
     expect(etape).toContain('en_e2e php "$PWD/mesure/e2e/fiche-et-visio.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/fiche-et-visio-prepare.json"')
     expect(etape).toContain('en_e2e node "$PWD/outils/parcours-fiche-et-visio.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/fiche-et-visio-prepare.json" "$PWD/sortie"')

@@ -18,6 +18,7 @@ vi.mock('@/services/cache', () => ({
 
 import { useSeanceCreate } from '@/composables/useSeanceCreate'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
+import { SANS_CLASSE } from '@/utils/seanceForm'
 
 const LOCAL = [
   { id: 5, nom: 'Maths', source: 'lms_local', classes: [{ id: 11, nom: '6e A' }, { id: 12, nom: '5e B' }] },
@@ -59,15 +60,14 @@ describe('disponible — D3 : jamais sans catalogue local', () => {
 })
 
 describe('le couple matière/classe vient de la même carte', () => {
-  it('les classes proposées sont celles de la matière choisie ; changer de matière efface la classe', async () => {
+  it('#871-c : toutes les classes du catalogue ; une classe ne garde que les matières de son programme', async () => {
     const c = useSeanceCreate({ matieres: ref(LOCAL) })
-    c.form.matiereId = 5
-    expect(c.classesDisponibles.value.map((x) => x.id)).toEqual([11, 12])
-    c.form.classeId = 11
+    expect(c.classesDisponibles.value.map((x) => x.id)).toEqual([12, 11])
     c.form.matiereId = 6
+    c.form.classeId = 11
     await nextTick()
-    expect(c.classesDisponibles.value).toEqual([])
-    expect(c.form.classeId).toBeNull()
+    expect(c.matieresProposees.value.map((x) => x.id)).toEqual([5])
+    expect(c.form.matiereId).toBeNull()
   })
 })
 
@@ -91,10 +91,10 @@ describe('creer — validation locale, charge exacte, refus dits', () => {
     expect(charge.date_seance).toMatch(/^2026-11-13T08:30:00[+-]\d{2}:\d{2}$/)
   })
 
-  it('sans classe : ni classe_id ni classe_nom', async () => {
+  it('« Sans classe » choisi (#871-c : un choix explicite) : ni classe_id ni classe_nom', async () => {
     m.createSeance.mockResolvedValue({ id: 43 })
     const c = useSeanceCreate({ matieres: ref(LOCAL) })
-    remplir(c, { classeId: null })
+    remplir(c, { classeId: SANS_CLASSE })
     await c.creer()
     expect(m.createSeance.mock.calls[0][0]).not.toHaveProperty('classe_id')
     expect(m.createSeance.mock.calls[0][0]).not.toHaveProperty('classe_nom')
@@ -149,7 +149,7 @@ describe('creer — validation locale, charge exacte, refus dits', () => {
     expect(c.canRetry.value).toBe(false)
   })
 
-  it('subject_out_of_scope : message du catalogue, matière (et donc classe) effacée, pas de Réessayer', async () => {
+  it('subject_out_of_scope : message du catalogue, matière effacée, la classe gardée (#871-c), pas de Réessayer', async () => {
     m.createSeance.mockRejectedValue({ response: { status: 404, data: { reason: 'subject_out_of_scope' } }, userMessage: 'du catalogue' })
     const c = useSeanceCreate({ matieres: ref(LOCAL) })
     remplir(c)
@@ -157,7 +157,7 @@ describe('creer — validation locale, charge exacte, refus dits', () => {
     await nextTick()
     expect(c.erreur.value).toBe('du catalogue')
     expect(c.form.matiereId).toBeNull()
-    expect(c.form.classeId).toBeNull()
+    expect(c.form.classeId).toBe(11)
     expect(c.canRetry.value).toBe(false)
   })
 
