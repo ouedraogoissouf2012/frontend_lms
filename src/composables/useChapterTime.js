@@ -44,13 +44,14 @@ export function useChapterTime(idDuChapitreAffiche) {
     const secondes = secondesDuSegment()
     debut = null
     // Une ouverture qui n'a pas pu partir (aucun jeton) s'écrit ici, sous le seuil compris.
-    if (secondes > SEUIL_TEMPS_SECONDES) ecrire(affiche, secondes)
+    if (secondes > SEUIL_TEMPS_SECONDES || !ecrits.has(affiche)) ecrire(affiche, secondes)
   }
 
   function afficher(id) {
     terminerSegment()
     affiche = id ?? null
     if (affiche === null) return
+    if (!ecrits.has(affiche)) ecrire(affiche, 0)
     demarrerSegment()
   }
 
