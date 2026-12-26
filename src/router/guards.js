@@ -30,9 +30,15 @@ export function navigationGuard(to, from, next) {
     return next('/login')
   }
 
-  // 2. Utilisateur authentifié sur une route guest → son dashboard (source unique)
+  // 2. Utilisateur authentifié sur une route guest → son dashboard (source unique).
+  //    #864 (C04) : un jeton SANS compte est une session cassée (stockage partiel). La renvoyer vers /login retenait la
+  //    page publique demandée (« Ouvrir une école » restait sur la connexion) : elle est purgée, la page s'ouvre.
   if (to.meta.guest && isAuthenticated) {
-    return redirectUnlessCurrent(to, user ? getDashboardRoute(user) : '/login', next)
+    if (!user) {
+      auth.logout()
+      return next()
+    }
+    return redirectUnlessCurrent(to, getDashboardRoute(user), next)
   }
 
   // 3. Route authentifiée : décision unique, normalisée, fail-secure.

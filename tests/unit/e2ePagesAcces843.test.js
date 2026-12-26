@@ -17,9 +17,10 @@ const AVANT_801 = { carte: { fond: BLANC, largeur: 448, gauche: 736, droite: 118
 describe('#843 — les pages mesurées et leurs noms', () => {
   // #847 (décision du user, 14/12 ; modification DÉCLARÉE de ce test figé) : /ouvrir-une-ecole quitte la carte pour la
   // maquette « Proposition 2 », mesurée par e2e/parcours-ouvrir-une-ecole.mjs.
-  it('les 3 pages d’accès à carte, l’activation sur un jeton invalide et sans formulaire', () => {
-    expect(PAGES_ACCES.map((p) => p.chemin)).toEqual(['/login', '/forgot-password', '/activation/jeton-e2e-843-invalide'])
-    expect(PAGES_ACCES.map((p) => p.formulaire)).toEqual([true, true, false])
+  // #864 (C02, modification DÉCLARÉE de ce test figé) : « Activer mon compte » rejoint les pages d'accès à carte.
+  it('les 4 pages d’accès à carte, l’activation sur un jeton invalide et sans formulaire', () => {
+    expect(PAGES_ACCES.map((p) => p.chemin)).toEqual(['/login', '/forgot-password', '/activer-mon-compte', '/activation/jeton-e2e-843-invalide'])
+    expect(PAGES_ACCES.map((p) => p.formulaire)).toEqual([true, true, true, false])
   })
 
   it('les deux thèmes du système ; une capture par page, thème et taille', () => {

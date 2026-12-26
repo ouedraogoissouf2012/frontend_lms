@@ -35,8 +35,8 @@ const CATCH_ALL_PATH = '/:pathMatch(.*)*'
 
 // Ordre EXACT attendu (identique à l'ancien tableau monolithique de router/index.js)
 const EXPECTED_PATHS = [
-  // core
-  '/login', '/forgot-password', '/ouvrir-une-ecole', '/activation/:token', '/rappels/desabonnement/:compte', '/', '/admin',
+  // core (#864 : « Activer mon compte » suit « Mot de passe oublié », dont elle est le parcours d'activation)
+  '/login', '/forgot-password', '/activer-mon-compte', '/ouvrir-une-ecole', '/activation/:token', '/rappels/desabonnement/:compte', '/', '/admin',
   // admin
   '/admin/dashboard', '/admin/users', '/admin/hub', '/admin/classes', '/admin/matieres',
   '/admin/enseignants', '/admin/seances', '/admin/visioconferences', '/admin/stats',

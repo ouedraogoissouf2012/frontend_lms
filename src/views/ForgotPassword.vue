@@ -1,8 +1,8 @@
 <template>
   <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-500 to-primary-700">
     <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
-      <h1 class="text-2xl font-bold text-primary-600 mb-2">Mot de passe oublié</h1>
-      <p class="text-gray-600 mb-6">Choisissez votre établissement, puis votre adresse.</p>
+      <h1 class="text-2xl font-bold text-primary-600 mb-2">{{ textes.titre }}</h1>
+      <p class="text-gray-600 mb-6">{{ textes.intro }}</p>
 
       <p v-if="error" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
         {{ error }}
@@ -47,7 +47,7 @@
           :disabled="loading"
           class="w-full bg-primary-600 text-white font-bold py-3 rounded-lg disabled:opacity-50"
         >
-          {{ loading ? 'Envoi...' : 'Envoyer le lien' }}
+          {{ loading ? 'Envoi...' : textes.bouton }}
         </button>
       </form>
       <p class="mt-4 text-center">
@@ -58,8 +58,29 @@
 </template>
 
 <script setup>
+/**
+ * « Mot de passe oublié », et (#864, C02) son parcours d'activation, « Activer mon compte » (`meta.parcours`) : la MÊME
+ * demande au serveur (`POST /auth/forgot-password`), qui envoie un lien d'ACTIVATION à un compte créé par l'école et
+ * encore en attente (lms#1883), un lien de réinitialisation sinon. Seuls les textes changent.
+ */
 import { onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { usePasswordReset } from '@/composables/usePasswordReset'
+
+const PARCOURS = Object.freeze({
+  reinitialisation: Object.freeze({
+    titre: 'Mot de passe oublié',
+    intro: 'Choisissez votre établissement, puis votre adresse.',
+    bouton: 'Envoyer le lien',
+  }),
+  activation: Object.freeze({
+    titre: 'Activer mon compte',
+    intro: 'Votre établissement a créé votre compte ? Choisissez-le, puis l’adresse à laquelle il vous a invité : un nouveau lien d’activation vous sera envoyé.',
+    bouton: 'Recevoir un lien d’activation',
+  }),
+})
+// Hors routeur (montée seule), la page reste « Mot de passe oublié ».
+const textes = PARCOURS[useRoute()?.meta?.parcours] ?? PARCOURS.reinitialisation
 
 const slug = ref('')
 const email = ref('')

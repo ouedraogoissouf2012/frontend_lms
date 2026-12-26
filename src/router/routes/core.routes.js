@@ -17,6 +17,14 @@ export const coreRoutes = [
     component: () => import('@/views/ForgotPassword.vue'),
     meta: { guest: true, title: 'Mot de passe oublié' }
   },
+  // #864 (C02) : « Activer mon compte », la page « Mot de passe oublié » dans son parcours d'activation. Même demande
+  // au serveur, qui envoie un lien d'ACTIVATION à un compte créé par l'école et encore en attente (lms#1883).
+  {
+    path: '/activer-mon-compte',
+    name: 'ActiverMonCompte',
+    component: () => import('@/views/ForgotPassword.vue'),
+    meta: { guest: true, title: 'Activer mon compte', parcours: 'activation' }
+  },
   {
     path: '/ouvrir-une-ecole',
     name: 'SchoolRequest',

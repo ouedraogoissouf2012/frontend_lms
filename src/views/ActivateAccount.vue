@@ -35,31 +35,61 @@
       -->
       <div v-if="lienMort" role="alert" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
         <p>{{ ERROR_MESSAGES.gone }}</p>
-        <router-link v-if="!compteCourant" to="/forgot-password" class="underline font-semibold">Mot de passe oublié</router-link>
+        <!-- #864 (C02) : une invitation expirée se renouvelle par « Activer mon compte » ; l'oubli garde sa sortie. -->
+        <div v-if="!compteCourant" class="mt-2 flex flex-col gap-1">
+          <router-link to="/activer-mon-compte" class="underline font-semibold">Recevoir un nouveau lien d’activation</router-link>
+          <router-link to="/forgot-password" class="underline font-semibold">Mot de passe oublié</router-link>
+        </div>
       </div>
 
       <form v-if="!lienMort && !notice" @submit.prevent="onSubmit">
         <div class="mb-4">
           <label class="block text-gray-700 mb-2" for="password">Mot de passe</label>
-          <input
-            id="password"
-            v-model="password"
-            type="password"
-            required
-            minlength="8"
-            class="w-full px-4 py-2 border rounded-lg text-gray-900 bg-white"
-          >
+          <div class="relative">
+            <input
+              id="password"
+              v-model="password"
+              :type="voirMotDePasse ? 'text' : 'password'"
+              required
+              minlength="8"
+              class="w-full px-4 py-2 pr-11 border rounded-lg text-gray-900 bg-white"
+            >
+            <!-- #864 (T55) : chaque champ a son « Afficher / Masquer » ; l'un ne montre pas l'autre. -->
+            <button
+              type="button"
+              data-test="afficher-mot-de-passe"
+              :aria-label="voirMotDePasse ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+              :aria-pressed="voirMotDePasse"
+              class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700 focus:outline-none"
+              @click="voirMotDePasse = !voirMotDePasse"
+            >
+              <i :class="voirMotDePasse ? 'fa fa-eye-slash' : 'fa fa-eye'" aria-hidden="true"></i>
+            </button>
+          </div>
         </div>
         <div class="mb-6">
           <label class="block text-gray-700 mb-2" for="password_confirmation">Confirmation</label>
-          <input
-            id="password_confirmation"
-            v-model="passwordConfirmation"
-            type="password"
-            required
-            minlength="8"
-            class="w-full px-4 py-2 border rounded-lg text-gray-900 bg-white"
-          >
+          <div class="relative">
+            <input
+              id="password_confirmation"
+              v-model="passwordConfirmation"
+              :type="voirConfirmation ? 'text' : 'password'"
+              required
+              minlength="8"
+              class="w-full px-4 py-2 pr-11 border rounded-lg text-gray-900 bg-white"
+            >
+            <!-- #864 (T55) : chaque champ a son « Afficher / Masquer » ; l'un ne montre pas l'autre. -->
+            <button
+              type="button"
+              data-test="afficher-confirmation"
+              :aria-label="voirConfirmation ? 'Masquer la confirmation' : 'Afficher la confirmation'"
+              :aria-pressed="voirConfirmation"
+              class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-500 hover:text-gray-700 focus:outline-none"
+              @click="voirConfirmation = !voirConfirmation"
+            >
+              <i :class="voirConfirmation ? 'fa fa-eye-slash' : 'fa fa-eye'" aria-hidden="true"></i>
+            </button>
+          </div>
         </div>
         <button
           type="submit"
@@ -97,6 +127,8 @@ const route = useRoute()
 const token = typeof route.params.token === 'string' ? route.params.token : ''
 const password = ref('')
 const passwordConfirmation = ref('')
+const voirMotDePasse = ref(false)
+const voirConfirmation = ref(false)
 const { loading, error, notice, lienInvalide, apercu, lireLApercu, submit } = useActivation()
 
 /** « Votre compte enseignant à l'école X. » : le rôle et l'école que le lien ouvre ; rien tant que l'aperçu manque. */

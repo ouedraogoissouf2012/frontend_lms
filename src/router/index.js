@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { navigationGuard } from './guards'
+import { rechargerSurModulePerime } from './rechargement'
 import { coreRoutes } from './routes/core.routes'
 import { adminRoutes } from './routes/admin.routes'
 import { teacherRoutes } from './routes/teacher.routes'
@@ -35,5 +36,10 @@ const router = createRouter({
 
 // Guard de navigation global (logique métier extraite dans ./guards)
 router.beforeEach(navigationGuard)
+
+// #864 (C04) : un module périmé après un déploiement recharge la page visée, une fois (./rechargement).
+router.onError((erreur, to) => {
+  rechargerSurModulePerime(erreur, to)
+})
 
 export default router
