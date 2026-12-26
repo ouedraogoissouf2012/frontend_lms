@@ -1,6 +1,8 @@
 /**
  * #873 — les constats purs du parcours « les actions du tableau Utilisateurs » (e2e/actions-utilisateurs.mjs).
  */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { constater } from '../../e2e/page-utilisateurs.mjs'
 import { boiteDansLaFenetre, boiteDansLeCadre, constatsActions, resumeActions } from '../../e2e/actions-utilisateurs.mjs'
@@ -42,6 +44,23 @@ describe('#873 — les constats du parcours', () => {
   it('un échec du parcours, ou aucun résultat, est ROUGE', () => {
     expect(resumeActions([{ taille: 'grand', echec: 'connexion refusée', constats: [] }]).vert).toBe(false)
     expect(resumeActions([]).vert).toBe(false)
+  })
+})
+
+describe('#873 — le pas du flux E2E', () => {
+  const flux = readFileSync(resolve(process.cwd(), '.github/workflows/e2e.yml'), 'utf8')
+  const NOM = '- name: Les actions du tableau Utilisateurs (#873'
+
+  it('joué même si un parcours précédent a rougi, avant le relevé #894 ; résumé et sorties gardés', () => {
+    const debut = flux.indexOf(NOM)
+    expect(debut).toBeGreaterThan(-1)
+    expect(debut).toBeLessThan(flux.indexOf('- name: Connexions par minute contre le limiteur (#894)'))
+    const etape = flux.slice(debut, flux.indexOf('\n      - name: ', debut))
+    expect(etape).toMatch(/^- name: Les actions du tableau Utilisateurs \(#873[^\n]*\n\s+if: \$\{\{ !cancelled\(\) \}\}/)
+    expect(etape).toContain('en_e2e php "$PWD/mesure/e2e/actions-utilisateurs.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/actions-utilisateurs-prepare.json"')
+    expect(etape).toContain('en_e2e node "$PWD/outils/parcours-actions-utilisateurs.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/actions-utilisateurs-prepare.json" "$PWD/sortie"')
+    expect(flux).toContain('cat sortie/actions-utilisateurs.md')
+    expect(flux).toContain('sortie/actions-utilisateurs.json')
   })
 })
 
