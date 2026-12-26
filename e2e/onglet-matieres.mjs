@@ -56,8 +56,12 @@ export function constater(constats, lectures) {
   })
 }
 
-/** Le fil d'Ariane est unique : celui de la barre du haut, et rien de tel dans l'en-tête de la fiche. */
-export const filUnique = ({ barre, entete }) => /^Accueil\b/.test(String(barre ?? '').trim()) && !/Dashboard|Gestion de la Classe/.test(String(entete ?? ''))
+/**
+ * Le fil d'Ariane est unique : rien de tel dans l'en-tête de la fiche, et celui de la barre du haut commence par
+ * « Accueil » quand il est affiché (au téléphone, la barre n'en montre aucun : zéro fil n'est pas deux fils).
+ */
+export const filUnique = ({ barre, barreVisible = true, entete }) => !/Dashboard|Gestion de la Classe/.test(String(entete ?? ''))
+  && (!barreVisible || /^Accueil\b/.test(String(barre ?? '').trim()))
 
 /** Le résumé : une section par taille ; un échec du parcours est ROUGE avec sa raison. */
 export function resumeOnglet(resultats) {

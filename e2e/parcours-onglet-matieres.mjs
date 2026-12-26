@@ -75,6 +75,7 @@ async function parcourir(navigateur, taille) {
       bouton: await page.getByRole('button', { name: AJOUTER, exact: true }).isVisible().catch(() => false),
       filUnique: filUnique({
         barre: await page.locator('nav[aria-label="Fil d’Ariane"]').first().innerText().catch(() => ''),
+        barreVisible: await page.locator('nav[aria-label="Fil d’Ariane"]').first().isVisible().catch(() => false),
         entete: await page.locator('.header-card').first().innerText().catch(() => ''),
       }),
     }
@@ -134,7 +135,8 @@ async function parcourir(navigateur, taille) {
     const suppression = appel(page, 'DELETE', /\/api\/classes\/\d+\/matieres\/\d+$/)
     await bouton(retrait, RETIRER).click()
     lectures.retrait.statut = (await suppression.catch(() => null))?.status() ?? null
-    await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {})
+    // La fiche se relit APRÈS la réponse : le titre attendu est attendu (borné), puis lu tel quel.
+    await page.locator('.programme-titre', { hasText: 'Matières (0)' }).waitFor({ timeout: ATTENTE }).catch(() => {})
     lectures.retrait.titre = await titre(page)
 
     await ouvrirLaClasse(page, jeu.classes[0])

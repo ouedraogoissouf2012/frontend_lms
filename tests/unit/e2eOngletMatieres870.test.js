@@ -48,10 +48,14 @@ describe('#870 — les constats', () => {
     expect(proposee.find((c) => c.libelle.includes('plus proposée')).vert).toBe(false)
   })
 
-  it('le fil d’Ariane : celui de la barre, aucun dans l’en-tête', () => {
+  it('le fil d’Ariane : celui de la barre quand elle l’affiche, aucun dans l’en-tête', () => {
     expect(filUnique({ barre: 'Accueil / Classe', entete: '6e A\n← Retour' })).toBe(true)
     expect(filUnique({ barre: 'Accueil / Classe', entete: 'Dashboard › Gestion de la Classe\n6e A' })).toBe(false)
+    // Affichée mais vide : pas un fil.
     expect(filUnique({ barre: '', entete: '6e A' })).toBe(false)
+    // Au téléphone, la barre n'affiche aucun fil : zéro fil n'est pas deux fils ; l'en-tête reste jugé.
+    expect(filUnique({ barre: '', barreVisible: false, entete: '6e A' })).toBe(true)
+    expect(filUnique({ barre: '', barreVisible: false, entete: 'Dashboard › Gestion de la Classe' })).toBe(false)
   })
 
   it('aucun résultat : jamais VERT', () => {
