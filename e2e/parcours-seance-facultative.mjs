@@ -126,8 +126,11 @@ async function lireLaFenetre(page, plage, etape, taille) {
   return compte
 }
 
-/** Au téléphone : la séance de la liste (par sa plage), sa fiche ; le badge compté sur la fiche. */
-async function lireLaFiche(page, plage, id, etape, taille) {
+/**
+ * Au téléphone : la séance de la liste (par sa plage), sa fiche ; le badge compté sur la fiche, une fois CHARGÉE (son
+ * titre affiché) : `.seance-details` paraît dès le chargeur, et un compte pris avant ne dit rien (relevé du 26/12).
+ */
+async function lireLaFiche(page, plage, { id, titre }, etape, taille) {
   await page.goto(`${BASE}/student/schedule`, { waitUntil: 'domcontentloaded' })
   await attendreRendu(page)
   const element = page.locator('.agenda-item', { hasText: plage.plage }).first()
@@ -135,7 +138,7 @@ async function lireLaFiche(page, plage, id, etape, taille) {
   await element.click()
   const ouverte = await page.waitForURL((u) => u.pathname === `/seances/${id}`, { timeout: ATTENTE }).then(() => true, () => false)
   const fiche = page.locator('.seance-details')
-  if (!ouverte || !(await visible(fiche))) return null
+  if (!ouverte || !(await visible(fiche.getByRole('heading', { level: 1, name: titre })))) return null
   await attendreRendu(page)
   const compte = await compterLeBadge(fiche)
   await capturer(page, etape, taille)
@@ -151,8 +154,9 @@ async function parcourir(enseignant, apprenant, taille, lectures) {
     facultative: await creneau(enseignant, CRENEAUX[taille.nom].facultative),
     ordinaire: await creneau(enseignant, CRENEAUX[taille.nom].ordinaire),
   }
-  lectures.facultative = await creer(enseignant, { titre: `Facultative ${taille.nom} E2E`, facultative: true, plage: plages.facultative, taille, lectures })
-  lectures.ordinaire = await creer(enseignant, { titre: `Obligatoire ${taille.nom} E2E`, facultative: false, plage: plages.ordinaire, taille, lectures })
+  const titres = { facultative: `Facultative ${taille.nom} E2E`, ordinaire: `Obligatoire ${taille.nom} E2E` }
+  lectures.facultative = await creer(enseignant, { titre: titres.facultative, facultative: true, plage: plages.facultative, taille, lectures })
+  lectures.ordinaire = await creer(enseignant, { titre: titres.ordinaire, facultative: false, plage: plages.ordinaire, taille, lectures })
   const ratee = [lectures.facultative, lectures.ordinaire].find((l) => !Number.isInteger(l.id))
   if (ratee) return `une création a échoué (HTTP ${ratee.statut ?? 'aucune réponse'})`
 
@@ -173,8 +177,8 @@ async function parcourir(enseignant, apprenant, taille, lectures) {
     }
   } else {
     lectures.apprenant = {
-      facultative: await lireLaFiche(apprenant, plages.facultative, lectures.facultative.id, 'apprenant-facultative', taille),
-      ordinaire: await lireLaFiche(apprenant, plages.ordinaire, lectures.ordinaire.id, 'apprenant-ordinaire', taille),
+      facultative: await lireLaFiche(apprenant, plages.facultative, { id: lectures.facultative.id, titre: titres.facultative }, 'apprenant-facultative', taille),
+      ordinaire: await lireLaFiche(apprenant, plages.ordinaire, { id: lectures.ordinaire.id, titre: titres.ordinaire }, 'apprenant-ordinaire', taille),
     }
   }
   return null
