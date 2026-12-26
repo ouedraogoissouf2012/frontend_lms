@@ -165,7 +165,7 @@ async function parcourir(enseignant, apprenant, lectures) {
   }
   lectures.ouvertureBreve = await ecritures(journal, a)
   await capturer(apprenant, 'page-masquee')
-  lectures.tempsMasquage = await relireLeTemps(apprenant, b)
+  lectures.tempsMasquage = { ...(await relireLeTemps(apprenant, b)), ecrit: lectures.masquage.auMasquage[0]?.secondes ?? null }
 
   // 4. C lu 8 s dans un nouvel onglet, fermé sans masquage.
   const [onglet] = await Promise.all([

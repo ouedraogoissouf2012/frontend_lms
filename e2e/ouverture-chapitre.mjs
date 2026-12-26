@@ -40,6 +40,15 @@ export function tempsRelu(lu) {
 }
 
 /**
+ * Le temps du chapitre masqué relu sur le serveur est CELUI écrit au masquage : un temps venu d'ailleurs (celui d'un
+ * autre chapitre, compté au mauvais) ne suffit pas. Aucune écriture au masquage est rouge.
+ * @param {{ statut?: unknown, secondes?: unknown, ecrit?: unknown }} lu
+ */
+export function tempsReluEgalAEcrit(lu) {
+  return tempsRelu(lu) && Number.isInteger(lu?.ecrit) && lu.secondes === lu.ecrit
+}
+
+/**
  * Chaque constat : où il se lit (`ou`), ce qui est attendu (dit en clair) et son juge (pur). Les lectures absentes
  * sont ROUGES : rien n'est supposé.
  */
@@ -64,9 +73,9 @@ export const CONSTATS = Object.freeze([
   },
   {
     ou: 'tempsMasquage',
-    libelle: 'Relu sur le serveur : le temps du chapitre lu avant le masquage',
-    attendu: `\`time_spent_seconds\` de ${BORNES_TEMPS.min} à ${BORNES_TEMPS.max}`,
-    juger: tempsRelu,
+    libelle: 'Relu sur le serveur : le temps du chapitre masqué, celui écrit au masquage',
+    attendu: `\`time_spent_seconds\` de ${BORNES_TEMPS.min} à ${BORNES_TEMPS.max}, égal au temps écrit au masquage`,
+    juger: tempsReluEgalAEcrit,
   },
   {
     ou: 'tempsFermeture',

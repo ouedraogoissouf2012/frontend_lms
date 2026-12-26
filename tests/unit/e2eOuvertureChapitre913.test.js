@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import {
   BORNES_TEMPS, CONSTATS, LECTURE_SECONDES, constater, ouvertureSeule, resumeOuvertureChapitre, tempsRelu,
-  uneSeuleEcritureDuTemps,
+  tempsReluEgalAEcrit, uneSeuleEcritureDuTemps,
 } from '../../e2e/ouverture-chapitre.mjs'
 
 const lire = (f) => readFileSync(resolve(process.cwd(), f), 'utf8')
@@ -17,7 +17,7 @@ const APRES = {
   ouvertureBreve: OUVERTURE,
   ouvertureSuivante: OUVERTURE,
   masquage: { auMasquage: [{ secondes: 8, statut: 200 }], auPagehide: [] },
-  tempsMasquage: { statut: 200, secondes: 8 },
+  tempsMasquage: { statut: 200, secondes: 8, ecrit: 8 },
   tempsFermeture: { statut: 200, secondes: 9 },
 }
 // Ce que dev fait le 26/12 : aucune écriture à l'affichage, rien au masquage ni à la fermeture de l'onglet.
@@ -25,7 +25,8 @@ const AVANT = {
   ouvertureBreve: [],
   ouvertureSuivante: [],
   masquage: { auMasquage: [], auPagehide: [] },
-  tempsMasquage: { statut: 200, secondes: 0 },
+  // L'AVANT du 26/12 (run 51971106784) : les 6 s de A écrites sur B, rien au masquage.
+  tempsMasquage: { statut: 200, secondes: 6, ecrit: null },
   tempsFermeture: { statut: 200, secondes: 0 },
 }
 
@@ -61,6 +62,15 @@ describe('#913 (D1) — les juges', () => {
     expect(tempsRelu({ statut: 403, secondes: 8 })).toBe(false)
     expect(tempsRelu({ statut: 200 })).toBe(false)
     expect(tempsRelu(undefined)).toBe(false)
+  })
+
+  it('temps du chapitre masqué : celui écrit au masquage, pas un temps compté ailleurs', () => {
+    expect(tempsReluEgalAEcrit({ statut: 200, secondes: 8, ecrit: 8 })).toBe(true)
+    // Le défaut de dev : le temps de A compté à B, aucune écriture au masquage.
+    expect(tempsReluEgalAEcrit({ statut: 200, secondes: 6, ecrit: null })).toBe(false)
+    expect(tempsReluEgalAEcrit({ statut: 200, secondes: 14, ecrit: 8 })).toBe(false)
+    expect(tempsReluEgalAEcrit({ statut: 200, secondes: 8 })).toBe(false)
+    expect(tempsReluEgalAEcrit({ statut: 200, secondes: 2, ecrit: 2 })).toBe(false)
   })
 })
 
