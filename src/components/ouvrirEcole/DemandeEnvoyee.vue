@@ -39,7 +39,7 @@
         <rect x="3" y="5" width="18" height="14" rx="2" />
         <path d="M3 7l9 6 9-6" />
       </svg>
-      <span>Rien reçu ? Regardez dans les courriers indésirables avant de refaire une demande.</span>
+      <span>{{ SI_RIEN_RECU }}</span>
     </div>
 
     <router-link to="/login" class="flex min-h-11 items-center self-start text-[15px] font-semibold text-blue-700 hover:text-blue-900">Retour à la connexion</router-link>
@@ -51,7 +51,7 @@
 // (la 1re terminée, dite aussi aux lecteurs d'écran), l'adresse où arrivera le lien, le conseil, le retour. Le focus
 // va sur le titre à l'affichage, pour que la confirmation soit lue.
 import { onMounted, ref } from 'vue'
-import { ETAPES_ENVOYEE } from '@/constants/ouvrirEcole'
+import { ETAPES_ENVOYEE, SI_RIEN_RECU } from '@/constants/ouvrirEcole'
 
 defineProps({
   demande: { type: Object, required: true },

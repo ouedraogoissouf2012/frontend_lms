@@ -7,6 +7,12 @@
 
 export const MARQUE = 'KLASSCI LMS'
 
+/**
+ * #865 (recette du 22/12) : le titre de la page est celui de son entrée sur la page de connexion (#864). Le titre de la
+ * route (core.routes.js, meta.title) le reprend mot pour mot ; tests/unit/demandeEcole865.test.js les tient alignés.
+ */
+export const TITRE = 'Demander un espace pour mon école'
+
 export const ACCROCHE = Object.freeze({
   titre: 'Votre école en ligne, prête à enseigner.',
   texte: 'Classes, cours en visio, évaluations et suivi des élèves, au même endroit.',
@@ -22,12 +28,18 @@ export const ATOUTS = Object.freeze([
   'Présences et absences suivies',
 ])
 
-/** Les 3 étapes, avant l'envoi (« Comment ça se passe »). */
+/** Les 3 étapes, avant l'envoi (« Comment ça se passe ») : elles disent qui valide et par quel canal. */
 export const ETAPES = Object.freeze([
   'Vous envoyez la demande',
   "KLASSCI l'examine et la valide",
   'Vous activez votre compte par e-mail',
 ])
+
+/**
+ * Quoi faire si le lien d'activation tarde : sous les étapes, AVANT l'envoi (#865, recette du 22/12, E04), et sur
+ * l'écran « Demande envoyée », comme la maquette. Aucun délai ni contact n'est annoncé : ils attendent une décision.
+ */
+export const SI_RIEN_RECU = 'Rien reçu ? Regardez dans les courriers indésirables avant de refaire une demande.'
 
 /** Les 3 étapes, après l'envoi : leur titre et ce qu'elles disent (la 3e rappelle l'adresse, voir DemandeEnvoyee). */
 export const ETAPES_ENVOYEE = Object.freeze([

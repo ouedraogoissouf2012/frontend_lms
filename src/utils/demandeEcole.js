@@ -1,21 +1,26 @@
 /**
  * #847 — la demande d'ouverture d'école (/ouvrir-une-ecole), côté client : ses champs, ses règles et ce qui part au
- * serveur. Module PUR (aucune dépendance à Vue ni au réseau), testé dans tests/unit/demandeEcole847.test.js.
+ * serveur. Module PUR (aucune dépendance à Vue ni au réseau), testé dans tests/unit/demandeEcole847.test.js et
+ * demandeEcole865.test.js.
  *
  * Les règles RECOPIENT celles du serveur (lms, StoreSchoolRegistrationRequest) : nom, e-mail et école requis, 191
- * caractères au plus ; téléphone 40 au plus ; code d'école /^[a-z0-9-]+$/ de 50 au plus ; formations de 10 à 2000.
+ * caractères au plus ; téléphone 40 au plus ; formations de 10 à 2000.
  * Le serveur retire les blancs (TrimStrings) puis compte en caractères (mb_strlen) : le client fait de même.
  * Une seule règle est PLUS stricte que le serveur, par la maquette validée par le user : une adresse sans fin
  * (« direction@monecole ») est refusée ici, alors que la règle `email` de Laravel (RFC) l'accepterait.
  * Les textes reprennent ceux de la maquette « Proposition 2 », apostrophe droite comprise.
+ *
+ * #865 (recette du 22/12, E02) : le « Code d'école souhaité » n'est plus demandé. Décision du responsable produit
+ * (23/12) : le serveur fabrique le code à partir du nom de l'école, et le supradmin peut en imposer un autre à la
+ * validation. Le serveur accepte toujours `slug_souhaite`, facultatif : le client ne l'envoie plus, et une 422 qui
+ * l'accuserait encore est dite à part (erreursDuServeur), jamais tue. E03 : l'exemple des formations est celui de la
+ * recette.
  */
 
 export const MIN_FORMATIONS = 10
 const MAX_TEXTE = 191
 const MAX_FORMATIONS = 2000
 const MAX_TELEPHONE = 40
-const MAX_CODE = 50
-const CODE = /^[a-z0-9-]+$/
 const ETIQUETTE = /^[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?$/u
 
 const MESSAGES = Object.freeze({
@@ -30,13 +35,11 @@ const MESSAGES = Object.freeze({
   sansFin: 'Adresse incomplète : il manque la fin, par exemple « .ci » ou « .com ».',
   malFormee: "Cette adresse n'est pas valide : elle doit ressembler à direction@monecole.ci.",
   telephoneLong: '40 caractères au plus.',
-  codeLong: '50 caractères au plus.',
-  codeFormat: 'Lettres minuscules sans accent, chiffres et tirets seulement, par exemple « mon-ecole ».',
 })
 
 /**
- * Les champs, dans l'ordre de la maquette : les 4 exigés, puis les 2 facultatifs (derrière un bouton). `court` nomme le
- * champ dans l'encadré des erreurs.
+ * Les champs, dans l'ordre de la maquette : les 4 exigés, puis le téléphone, seul facultatif (derrière un bouton).
+ * `court` nomme le champ dans l'encadré des erreurs.
  */
 export const CHAMPS = Object.freeze([
   Object.freeze({ cle: 'nom_demandeur', libelle: 'Votre nom', court: 'Votre nom', facultatif: false, type: 'text', autocomplete: 'name', placeholder: 'Awa Koné' }),
@@ -45,12 +48,8 @@ export const CHAMPS = Object.freeze([
     placeholder: 'direction@monecole.ci', aide: "Le lien d'activation arrivera ici. Vous serez l'administrateur de l'école.",
   }),
   Object.freeze({ cle: 'nom_ecole', libelle: "Nom de l'école", court: "Nom de l'école", facultatif: false, type: 'text', autocomplete: 'organization', placeholder: "Institut Supérieur d'Abidjan" }),
-  Object.freeze({ cle: 'usage_prevu', libelle: 'Formations prévues', court: 'Formations prévues', facultatif: false, multiligne: true, placeholder: 'Par exemple : Licence informatique et BTS gestion, en ligne' }),
+  Object.freeze({ cle: 'usage_prevu', libelle: 'Formations prévues', court: 'Formations prévues', facultatif: false, multiligne: true, placeholder: 'Par exemple : BTS informatique, deux classes de première année…' }),
   Object.freeze({ cle: 'telephone_demandeur', libelle: 'Téléphone', court: 'Téléphone', facultatif: true, type: 'tel', autocomplete: 'tel', placeholder: '+225 07 00 00 00 00' }),
-  Object.freeze({
-    cle: 'slug_souhaite', libelle: "Code d'école souhaité", court: "Code d'école", facultatif: true, type: 'text', autocomplete: 'off',
-    placeholder: 'mon-ecole', aide: "Ce n'est qu'un souhait : il n'est pas réservé.",
-  }),
 ])
 
 const PAR_CLE = new Map(CHAMPS.map((c) => [c.cle, c]))
@@ -84,11 +83,6 @@ const REGLES = Object.freeze({
     return longueur(v) > MAX_FORMATIONS ? MESSAGES.formationsLongues : null
   },
   telephone_demandeur: (v) => (v && longueur(v) > MAX_TELEPHONE ? MESSAGES.telephoneLong : null),
-  slug_souhaite: (v) => {
-    if (!v) return null
-    if (longueur(v) > MAX_CODE) return MESSAGES.codeLong
-    return CODE.test(v) ? null : MESSAGES.codeFormat
-  },
 })
 
 /**
