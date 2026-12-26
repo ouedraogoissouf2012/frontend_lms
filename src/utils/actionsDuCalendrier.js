@@ -17,3 +17,14 @@ export const fermeLaFenetre = (type) => !ENTREES_EN_VISIO.includes(type)
  * @param {string|null} erreur
  */
 export const fermeApresLEntree = (attentePrecedente, attente, erreur) => Boolean(attentePrecedente) && !attente && !erreur
+
+/**
+ * #906 — l'événement d'une fenêtre ouverte, relu dans la liste que le calendrier vient de recharger (même identifiant) :
+ * la fenêtre dit l'état ACTUEL de la séance, plus celui de son ouverture. Absent de la liste (filtre, séance retirée), il
+ * reste tel quel ; aucune fenêtre ouverte, rien.
+ * @param {{ id: string }|null} ouvert
+ * @param {{ id: string }[]} evenements
+ */
+export const evenementRelu = (ouvert, evenements) => (ouvert
+  ? (evenements ?? []).find((e) => e?.id === ouvert.id) ?? ouvert
+  : null)
