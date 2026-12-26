@@ -27,8 +27,10 @@ const VERT = {
 
 describe('#864 — les textes recopiés sont ceux du produit', () => {
   it('la connexion, « Activer mon compte », le lien mort', () => {
+    // Le titre nomme le produit : il vit dans les constantes (garde OCP), la vue l'affiche.
+    expect(lire('src/constants/connexion.js')).toContain(`export const TITRE_CONNEXION = '${TITRE}'`)
     const connexion = lire('src/views/Login.vue')
-    for (const texte of [TITRE, IDENTIFIANT, `>${ACTIVER}<`, `>${OUBLIE}<`, `>${DEMANDE_ECOLE}<`]) expect(connexion).toContain(texte)
+    for (const texte of ['{{ TITRE_CONNEXION }}', IDENTIFIANT, `>${ACTIVER}<`, `>${OUBLIE}<`, `>${DEMANDE_ECOLE}<`]) expect(connexion).toContain(texte)
     expect(lire('src/views/ForgotPassword.vue')).toContain(`'${RECEVOIR}'`)
     expect(lire('src/views/ActivateAccount.vue')).toContain(`>${NOUVEAU_LIEN}<`)
   })
