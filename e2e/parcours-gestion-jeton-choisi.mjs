@@ -105,30 +105,43 @@ const navigateur = await chromium.launch()
 const resultats = []
 /** Les appels visio de la page du coordinateur (méthode, chemin, statut) : le diagnostic d'un rouge. */
 const reseau = []
-try {
-  const contexte = await navigateur.newContext()
-  await contexte.addInitScript(FAUX_JITSI_ESPION)
-  const page = await contexte.newPage()
-  page.on('response', (r) => {
-    const chemin = new URL(r.url()).pathname
-    if (chemin.includes('/visio') || chemin.includes(`/seances/${seanceId}/`)) reseau.push(`${r.request().method()} ${chemin} ${r.status()}`)
-  })
-  const { connecte, alerte } = await connecter(page, BASE, montage.coordinateur ?? jeu.comptes.coordinateur, process.env.E2E_MOT_DE_PASSE)
-  for (const taille of TAILLES) {
+
+/**
+ * Une taille, dans SA session : un rechargement de la salle envoie la sortie (balise de départ) et ferme la
+ * participation, si bien que la reprise ne rouvrirait rien. Chaque taille ouvre donc une session neuve, puis remet la
+ * participation du coordinateur en cours par le vrai `join` de son compte (idempotent), avant que la page ne charge.
+ */
+async function uneTaille(taille) {
+  const contexte = await navigateur.newContext({ viewport: { width: taille.width, height: taille.height } })
+  try {
+    await contexte.addInitScript(FAUX_JITSI_ESPION)
+    const page = await contexte.newPage()
+    page.on('response', (r) => {
+      const chemin = new URL(r.url()).pathname
+      if (chemin.includes('/visio') || chemin.includes(`/seances/${seanceId}/`)) reseau.push(`${taille.nom} ${r.request().method()} ${chemin} ${r.status()}`)
+    })
+    const { connecte, alerte } = await connecter(page, BASE, montage.coordinateur ?? jeu.comptes.coordinateur, process.env.E2E_MOT_DE_PASSE)
+    if (!connecte) return { taille: taille.nom, echec: `connexion refusée : ${alerte}`, constats: [] }
+    const statut = await page.evaluate(async (id) => (await fetch(`/api/lms/seances/${id}/join`, {
+      method: 'POST',
+      headers: { Accept: 'application/json', Authorization: `Bearer ${sessionStorage.getItem('token')}` },
+    })).status, seanceId)
+    if (statut !== 200) return { taille: taille.nom, echec: `participation non remise en cours : join HTTP ${statut}`, constats: [] }
     try {
-      if (!connecte) {
-        resultats.push({ taille: taille.nom, echec: `connexion refusée : ${alerte}`, constats: [] })
-        continue
-      }
-      await page.setViewportSize({ width: taille.width, height: taille.height })
       const { echec, lectures = {} } = await entrer(page, taille.nom === 'grand')
       if (!echec) await capturerLesDeuxThemes(page, taille)
-      resultats.push({ taille: taille.nom, echec, constats: constater(constatsGestion(taille.nom), lectures) })
+      return { taille: taille.nom, echec, constats: constater(constatsGestion(taille.nom), lectures) }
     } catch (erreur) {
       await page.screenshot({ path: join(dossier, `erreur_${taille.nom}.png`), fullPage: true }).catch(() => {})
-      resultats.push({ taille: taille.nom, echec: `erreur du parcours : ${journalDeLErreur(erreur)}`, constats: [] })
+      return { taille: taille.nom, echec: `erreur du parcours : ${journalDeLErreur(erreur)}`, constats: [] }
     }
+  } finally {
+    await contexte.close()
   }
+}
+
+try {
+  for (const taille of TAILLES) resultats.push(await uneTaille(taille))
 } finally {
   await navigateur.close()
 }
