@@ -8,6 +8,7 @@
           {{ seance.matiere?.libelle || seance.matiere?.nom || 'Matière non définie' }}
         </h3>
         <SeanceTypeBadge :type="seance.type_seance" />
+        <SeanceFacultativeBadge :facultative="seance.facultative" />
 
         <div class="seance-details">
           <div class="detail-item" :title="`Date: ${formatDate(seance.programmation?.date)}`">
@@ -90,6 +91,7 @@ import CoordinatorVisioPanel from '@/components/seances/CoordinatorVisioPanel.vu
 import SeanceEditAction from '@/components/seances/SeanceEditAction.vue'
 import SeanceAppelAction from '@/components/seances/SeanceAppelAction.vue'
 import SeanceTypeBadge from '@/components/seances/SeanceTypeBadge.vue'
+import SeanceFacultativeBadge from '@/components/seances/SeanceFacultativeBadge.vue'
 
 defineProps({
   seance: { type: Object, required: true },

@@ -673,6 +673,18 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/onglet-matieres.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/onglet-matieres-prepare.json"
           en_e2e node "$PWD/outils/parcours-onglet-matieres.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/onglet-matieres-prepare.json" "$PWD/sortie"
 
+      # #913 (R5', lms_backend#1958) : la séance facultative. Sur le jeu de base (école autonome), l'enseignant 1, à 1920
+      # puis à 390, crée par « Nouvelle séance » une séance case « Séance facultative » cochée, puis une séance ordinaire :
+      # la requête et la réponse du serveur ; « Facultatif » sur la carte de la seule facultative. L'apprenant 1 (même
+      # classe) ouvre les deux depuis son emploi du temps (fenêtre au grand écran, fiche au téléphone) : le badge sur la
+      # facultative, rien sur l'ordinaire. Créneaux d'aujourd'hui, sans conflit ; aucune visio activée.
+      - name: La seance facultative, sa case et son badge (#913, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-seance-facultative.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -742,6 +754,7 @@ jobs:
             cat sortie/affectations-enseignant.md 2>/dev/null || echo "(pas de parcours des affectations d un enseignant)"
             cat sortie/actions-utilisateurs.md 2>/dev/null || echo "(pas de parcours des actions du tableau Utilisateurs)"
             cat sortie/onglet-matieres.md 2>/dev/null || echo "(pas de parcours de l onglet Matieres)"
+            cat sortie/seance-facultative.md 2>/dev/null || echo "(pas de parcours de la seance facultative)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -856,6 +869,8 @@ jobs:
             sortie/onglet-matieres.json
             sortie/onglet-matieres.md
             sortie/onglet-matieres-prepare.json
+            sortie/seance-facultative.json
+            sortie/seance-facultative.md
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/

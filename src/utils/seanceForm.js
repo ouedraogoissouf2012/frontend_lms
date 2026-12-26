@@ -5,6 +5,8 @@
  *
  * #675 (lms_backend#1668) : le type et la fin, facultatifs ; un conflit d'horaire (409) nomme les séances en
  * cause, lues ici dans `conflicts` et traduites (`MOTIFS_DE_CONFLIT`).
+ *
+ * #913 (lms_backend#1958) : la séance facultative, une case des deux formulaires (`chargeFacultative`).
  */
 import { clearCache, clearCacheByPrefix } from '@/services/cache'
 import { messageDe } from '@/services/errorHandler'
@@ -28,10 +30,11 @@ export const MESSAGES_SEANCE = Object.freeze({
   classeAChoisir: 'Choisissez une classe, ou « Sans classe ».',
   fin: 'La fin doit suivre le début.',
   type: 'Choisissez un type de la liste.',
+  facultative: 'Cochez la case si la séance est facultative, sinon laissez-la vide.',
 })
 const CHAMP_DU_SERVEUR = Object.freeze({
   titre: 'titre', date_seance: 'date_seance', matiere_id: 'matiere', matiere_nom: 'matiere',
-  classe_id: 'classe', classe_nom: 'classe', fin_seance: 'fin', type_seance: 'type',
+  classe_id: 'classe', classe_nom: 'classe', fin_seance: 'fin', type_seance: 'type', facultative: 'facultative',
 })
 
 /**
@@ -65,6 +68,17 @@ export function chargeDuCreneau(form) {
   const fin = form.fin ? isoAvecDecalage(form.fin) : null
   if (fin !== null) c.fin_seance = fin
   return c
+}
+
+/**
+ * #913 : la séance facultative. La case dit ce qu'elle sait : `null`, rien (une case jamais touchée à la création, ou
+ * une séance dont la valeur n'est pas connue à la modification) ; un booléen, la valeur, envoyée telle quelle. Rien
+ * n'est supposé : absente, la séance reste obligatoire à la création et garde sa valeur à la modification (serveur).
+ * @param {{ facultative?: ?boolean }} form
+ * @returns {{ facultative?: boolean }}
+ */
+export function chargeFacultative(form) {
+  return typeof form.facultative === 'boolean' ? { facultative: form.facultative } : {}
 }
 
 /** Une séance créée ou modifiée doit paraître sur les trois écrans de séances : leurs caches sont purgés. */

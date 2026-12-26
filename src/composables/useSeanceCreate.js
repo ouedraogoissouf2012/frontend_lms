@@ -14,7 +14,8 @@
  * - `matiere_id` est l'id local de la MÊME carte que la classe (contrat S-matière fixé ; à déployer
  *   APRÈS B-source et S-matière côté back) ;
  * - pas de double création : un envoi à la fois ;
- * - D0 : aucun texte du serveur n'est affiché, même sur un 422 (nos messages par champ).
+ * - D0 : aucun texte du serveur n'est affiché, même sur un 422 (nos messages par champ) ;
+ * - #913 : la case « Séance facultative » ; jamais touchée (`null`), elle ne dit rien (`chargeFacultative`).
  *
  * @param {{ matieres?: import('vue').Ref<Array|null> }} [options] le catalogue déjà chargé par
  *   l'écran ; sans lui, `chargerCatalogue` le lit (même source que l'écran enseignant).
@@ -24,7 +25,8 @@ import { lmsSeancesService } from '@/services/lmsSeances'
 import { fetchTeacherMatieres } from '@/services/teacherReferentials'
 import { isoAvecDecalage } from '@/utils/dateLocale'
 import {
-  MESSAGES_SEANCE, SANS_CLASSE, chargeDuCreneau, erreursTitreEtDebut, lireRefusSeance, purgerCachesSeances,
+  MESSAGES_SEANCE, SANS_CLASSE, chargeDuCreneau, chargeFacultative, erreursTitreEtDebut, lireRefusSeance,
+  purgerCachesSeances,
 } from '@/utils/seanceForm'
 import { usePeutForcerUnConflit } from '@/composables/usePeutForcerUnConflit'
 
@@ -37,7 +39,7 @@ export function useSeanceCreate({ matieres: fournies = null } = {}) {
   const matieresLocales = computed(() => liste.value.filter((m) => m?.source === 'lms_local'))
   const disponible = computed(() => matieresLocales.value.length > 0)
 
-  const form = reactive({ matiereId: null, classeId: null, titre: '', debut: '', fin: '', type: '' })
+  const form = reactive({ matiereId: null, classeId: null, titre: '', debut: '', fin: '', type: '', facultative: null })
   // #871-c : les classes de toutes les cartes, chacune une fois, rangées par nom.
   const classesDisponibles = computed(() => classesDesCartes(matieresLocales.value))
   // Une classe choisie ne laisse que les matières de son programme ; « Sans classe », ou rien encore, les laisse toutes.
@@ -80,14 +82,14 @@ export function useSeanceCreate({ matieres: fournies = null } = {}) {
 
   function charge() {
     const matiere = matiereChoisie.value
-    const c = { titre: form.titre.trim(), date_seance: isoAvecDecalage(form.debut), matiere_id: matiere.id, matiere_nom: matiere.nom, ...chargeDuCreneau(form) }
+    const c = { titre: form.titre.trim(), date_seance: isoAvecDecalage(form.debut), matiere_id: matiere.id, matiere_nom: matiere.nom, ...chargeDuCreneau(form), ...chargeFacultative(form) }
     const classe = form.classeId === SANS_CLASSE ? null : classesDe(matiere).find((x) => x.id === form.classeId)
     if (classe) Object.assign(c, { classe_id: classe.id, classe_nom: classe.nom })
     return c
   }
 
   function reinitialiser() {
-    Object.assign(form, { matiereId: null, classeId: null, titre: '', debut: '', fin: '', type: '' })
+    Object.assign(form, { matiereId: null, classeId: null, titre: '', debut: '', fin: '', type: '', facultative: null })
     erreurs.value = {}
     erreur.value = null
     canRetry.value = false

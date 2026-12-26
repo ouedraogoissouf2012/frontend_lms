@@ -7,6 +7,7 @@
           {{ seance.matiere?.nom || 'Matière non définie' }}
         </h3>
         <SeanceTypeBadge :type="seance.type_seance" />
+        <SeanceFacultativeBadge :facultative="seance.facultative" />
         <p v-if="seance.matiere?.code" class="seance-code">
           Code: {{ seance.matiere.code }}
         </p>
@@ -47,6 +48,7 @@
  * #675 : le type de la séance, sous le titre (`SeanceTypeBadge`).
  */
 import SeanceTypeBadge from '@/components/seances/SeanceTypeBadge.vue'
+import SeanceFacultativeBadge from '@/components/seances/SeanceFacultativeBadge.vue'
 
 defineProps({
   seance: { type: Object, required: true }

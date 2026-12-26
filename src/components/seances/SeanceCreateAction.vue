@@ -60,6 +60,15 @@
             <p class="form-hint" data-test="fin-prevue" aria-live="polite">{{ finPrevue }}</p>
             <p v-if="erreurs.fin" class="field-error">{{ erreurs.fin }}</p>
           </div>
+          <!-- #913 : la séance facultative ; l'apprenant la voit marquée « Facultatif ». -->
+          <div class="form-champ">
+            <label class="form-case" for="seance-facultative">
+              <input id="seance-facultative" v-model="form.facultative" name="facultative" type="checkbox" />
+              Séance facultative
+            </label>
+            <p class="form-hint">Les apprenants la verront marquée « Facultatif ».</p>
+            <p v-if="erreurs.facultative" class="field-error">{{ erreurs.facultative }}</p>
+          </div>
         </FormGrid>
 
         <div v-if="erreur" class="form-error" role="alert">
@@ -228,5 +237,16 @@ async function soumettreQuandMeme() {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xs);
+}
+
+/* #913 : la case et son libellé, sur une ligne. */
+.form-case {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin-top: 0.6rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
 }
 </style>

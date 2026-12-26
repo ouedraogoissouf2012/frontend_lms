@@ -11,6 +11,8 @@
  * - #675 (lms_backend#1668) : le type et la fin se modifient ; la fin n'est préremplie que si elle est RÉELLE
  *   (une fin estimée, `heure_fin_estimee`, n'a pas été saisie). Un conflit d'horaire nomme les séances en
  *   cause, et la gestion peut « Enregistrer quand même ».
+ * - #913 : la case « Séance facultative » reprend la valeur CONNUE de la séance et la renvoie ; une valeur inconnue
+ *   (champ absent de la carte) reste `null` et n'est jamais envoyée : rien n'est supposé (`chargeFacultative`).
  *
  * @param {import('vue').Ref<Object>} seance la séance de la carte
  */
@@ -18,12 +20,14 @@ import { ref, reactive, computed } from 'vue'
 import { lmsSeancesService } from '@/services/lmsSeances'
 import { fetchTeacherMatieres } from '@/services/teacherReferentials'
 import { isoAvecDecalage, saisieLocale } from '@/utils/dateLocale'
-import { chargeDuCreneau, erreursTitreEtDebut, lireRefusSeance, purgerCachesSeances } from '@/utils/seanceForm'
+import {
+  chargeDuCreneau, chargeFacultative, erreursTitreEtDebut, lireRefusSeance, purgerCachesSeances,
+} from '@/utils/seanceForm'
 import { usePeutForcerUnConflit } from '@/composables/usePeutForcerUnConflit'
 
 export function useSeanceEdit(seance) {
   const catalogue = ref([])
-  const form = reactive({ classeId: null, titre: '', debut: '', fin: '', type: '' })
+  const form = reactive({ classeId: null, titre: '', debut: '', fin: '', type: '', facultative: null })
   const erreurs = ref({})
   const erreur = ref(null)
   const canRetry = ref(false)
@@ -50,6 +54,7 @@ export function useSeanceEdit(seance) {
       debut: saisieLocale(seance.value?.date_debut) ?? '',
       fin: seance.value?.heure_fin_estimee === false ? (saisieLocale(seance.value?.date_fin) ?? '') : '',
       type: seance.value?.type_seance ?? '',
+      facultative: typeof seance.value?.facultative === 'boolean' ? seance.value.facultative : null,
     })
     erreurs.value = {}
     erreur.value = null
@@ -70,6 +75,7 @@ export function useSeanceEdit(seance) {
       classe_id: classe?.id ?? null,
       classe_nom: classe?.nom ?? null,
       ...chargeDuCreneau(form),
+      ...chargeFacultative(form),
     }
   }
 
