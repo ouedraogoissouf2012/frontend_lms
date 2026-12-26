@@ -62,7 +62,8 @@ async function lireLeBilan(page, classe) {
   // Rang (td), apprenant (th), moyenne générale (td) : la seconde cellule td.
   return {
     moyenne: moyenneLue(await rangee.locator('td').nth(1).innerText().catch(() => '')),
-    entete: (await page.locator('.classement thead').innerText().catch(() => '')).replace(/\s+/g, ' '),
+    // Le texte, pas son rendu : `innerText` rend les en-têtes en capitales (`text-transform`), pas leur contenu.
+    entete: ((await page.locator('.classement thead').textContent().catch(() => '')) ?? '').replace(/\s+/g, ' '),
   }
 }
 
