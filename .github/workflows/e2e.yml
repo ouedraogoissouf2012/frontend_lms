@@ -584,6 +584,19 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/rappels-preference.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/rappels-preference-prepare.json"
           en_e2e node "$PWD/outils/parcours-rappels-preference.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/jeu-klassci.json" "$PWD/sortie/rappels-preference-prepare.json" "$PWD/sortie"
 
+      # #871-b (recette du 22/12) : la fiche de classe, le formulaire Nouvelle séance et la confirmation « Programmer en
+      # visio » disent la séance. Le jeu monte une classe dont le programme désigne un formateur, sans grille hebdomadaire,
+      # et un TP pour DEMAIN. L'admin, à 1920 puis à 390 : l'onglet « Grille hebdomadaire » et son texte vide, le titre sur
+      # la carte du TP ; le responsable proposé et « Fin prévue à 12 h (durée 2 h) » ; la confirmation (titre, classe,
+      # créneau, responsable, qui démarre), annulée : aucune requête toggle-visio. Rien n'est créé ni programmé.
+      - name: La fiche de classe et la programmation en visio disent la seance (#871-b, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/fiche-et-visio.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/fiche-et-visio-prepare.json"
+          en_e2e node "$PWD/outils/parcours-fiche-et-visio.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/fiche-et-visio-prepare.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -646,6 +659,7 @@ jobs:
             cat sortie/moderateur-explicite.md 2>/dev/null || echo "(pas de parcours du coordinateur moderateur)"
             cat sortie/seances-a-venir.md 2>/dev/null || echo "(pas de parcours des seances et visios a venir)"
             cat sortie/rappels-preference.md 2>/dev/null || echo "(pas de parcours des rappels de seance)"
+            cat sortie/fiche-et-visio.md 2>/dev/null || echo "(pas de parcours de la fiche de classe et de la programmation en visio)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -740,6 +754,9 @@ jobs:
             sortie/seances-a-venir-prepare.json
             sortie/rappels-preference.json
             sortie/rappels-preference.md
+            sortie/fiche-et-visio.json
+            sortie/fiche-et-visio.md
+            sortie/fiche-et-visio-prepare.json
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/
