@@ -50,9 +50,14 @@ describe('VisioGrid (#G1)', () => {
     expect(w.emitted('join')[0][0]).toMatchObject({ id: 1 })
   })
 
-  it('émet view au clic sur "Détails"', async () => {
-    const w = mountGrid()
-    await w.find('.action-btn.secondary').trigger('click')
-    expect(w.emitted('view')[0][0]).toMatchObject({ id: 1 })
+  // #871 : « Détails » ne faisait rien (la fonction associée était vide) ; c'est un LIEN vers la fiche de la séance.
+  it('« Détails » mène à la fiche de la séance', () => {
+    const RouterLinkStub = { props: ['to'], template: '<a :href="to"><slot /></a>' }
+    const w = mount(VisioGrid, {
+      global: { stubs: { 'router-link': RouterLinkStub } },
+      props: { visioconferences, getStatusLabel: () => 'Planifiée', formatDate: () => '', formatTime: () => '' },
+    })
+    expect(w.findAll('a.action-btn.secondary').map((a) => a.attributes('href'))).toEqual(['/seances/1', '/seances/2'])
+    expect(w.emitted('view')).toBeUndefined()
   })
 })

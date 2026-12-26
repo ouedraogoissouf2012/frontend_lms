@@ -8,6 +8,7 @@ import { notifyVisioError } from '@/services/visioFeedback'
 import { extractList } from '@/utils/apiList'
 import { statutSeance, libelleStatutSeance, finEstimee } from '@/utils/seanceStatut'
 import { invalidResponseError, messageDe } from '@/services/errorHandler'
+import { bornesDeLaReponse } from '@/utils/datesAVenir'
 
 /**
  * Couche données d'AdminVisio (#G1 ≤300) : dérive les visioconférences depuis les
@@ -22,6 +23,8 @@ export function useAdminVisio() {
   // Les séances ont-elles été lues au moins une fois (réseau ou cache) ? Sinon les
   // compteurs ne sont pas mesurés : « — », pas quatre 0 sous un refus.
   const mesure = ref(false)
+  // #871 (VIS01) : les bornes que le serveur a lues pour la dernière liste reçue (`meta`), ou null.
+  const bornes = ref(null)
 
   const filters = ref({
     days: '7',
@@ -86,6 +89,7 @@ export function useAdminVisio() {
       if (response.success) {
         const seances = extractList(response)
         processVisioData(seances)
+        bornes.value = bornesDeLaReponse(response)
 
         // Mettre en cache
         writeCache('admin_visio', seances)
@@ -136,6 +140,7 @@ export function useAdminVisio() {
       if (response.success) {
         const seances = extractList(response)
         processVisioData(seances)
+        bornes.value = bornesDeLaReponse(response)
 
         writeCache('admin_visio', seances)
         console.log('[CACHE] Visioconférences admin rafraîchies en arrière-plan')
@@ -197,21 +202,15 @@ export function useAdminVisio() {
     }
   }
 
-
-  function viewVisioDetails(visio) {
-    // TODO: Ouvrir modal avec détails
-    console.log('Voir détails visio:', visio)
-  }
-
   onMounted(() => {
     loadVisioconferences()
   })
 
   return {
-    loading, error, visioconferences, filters,
+    loading, error, visioconferences, filters, bornes,
     stats, filteredVisioconferences,
     loadVisioconferences, refreshData, filterVisioconferences,
     getStatusLabel, formatDate, formatTime,
-    joinVisio, viewVisioDetails,
+    joinVisio,
   }
 }

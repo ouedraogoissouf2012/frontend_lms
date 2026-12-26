@@ -25,10 +25,13 @@
         v-model:type="filters.type"
         :teachers="teachers"
         :classes="classes"
+        :bornes="bornes"
         @change="loadSeances"
       />
       <!-- #707 : la période, par défaut celle en cours ; une séance est retenue par sa classe. -->
       <FiltreDePeriode v-model="choix" :periodes="periodes" />
+      <!-- #871 (SEA03) : la séance créée que les filtres masquent s'ouvre par un lien. -->
+      <SeanceCreeeMasquee :id="idEnEvidence" :seances="seancesAffichees" :chargement="loading" />
 
       <!-- Loading State -->
       <ContentLoader v-if="loading" text="Chargement des seances..." />
@@ -52,7 +55,6 @@
         v-else
         :seances="seancesAffichees"
         :id-en-evidence="idEnEvidence"
-        @view-details="viewSeanceDetails"
         @enable-visio="enableVisio"
         @updated="refreshData"
       />
@@ -77,6 +79,7 @@ import ContentLoader from '@/components/common/ContentLoader.vue'
 import SeancesFilters from '@/components/admin/SeancesFilters.vue'
 import SeancesList from '@/components/admin/SeancesList.vue'
 import SeanceCreateAction from '@/components/seances/SeanceCreateAction.vue'
+import SeanceCreeeMasquee from '@/components/seances/SeanceCreeeMasquee.vue'
 import { useSeanceMiseEnEvidence } from '@/composables/useSeanceMiseEnEvidence'
 import FiltreDePeriode from '@/components/admin/FiltreDePeriode.vue'
 import { computed, onMounted } from 'vue'
@@ -89,8 +92,8 @@ import {
 } from '@heroicons/vue/24/outline'
 
 const {
-  loading, error, canRetry, seances, teachers, classes, filters,
-  loadSeances, refreshData, viewSeanceDetails, enableVisio,
+  loading, error, canRetry, seances, teachers, classes, filters, bornes,
+  loadSeances, refreshData, enableVisio,
 } = useAdminSeances()
 // #794 : au retour de la création, la séance créée est mise en évidence.
 const { idEnEvidence, mettreEnEvidence } = useSeanceMiseEnEvidence()

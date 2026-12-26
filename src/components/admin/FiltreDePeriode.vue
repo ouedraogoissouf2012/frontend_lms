@@ -1,6 +1,7 @@
 <template>
   <label v-if="periodes.length" class="filtre-periode">
-    <span class="filtre-periode-libelle">Période</span>
+    <!-- #871 (SEA05) : la période de formation, distincte des dates des séances. -->
+    <span class="filtre-periode-libelle">Période de formation</span>
     <select :value="modelValue" name="periode" class="filtre-periode-choix" @change="choisir($event.target.value)">
       <option :value="TOUTES">Toutes les périodes</option>
       <option v-for="p in periodes" :key="p.id" :value="String(p.id)">

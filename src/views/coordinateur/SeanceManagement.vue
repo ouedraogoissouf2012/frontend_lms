@@ -26,6 +26,8 @@
           v-model:type="filters.type"
           @change="loadSeances"
         />
+        <!-- #871 (SEA03) : la séance créée que les filtres masquent s'ouvre par un lien. -->
+        <SeanceCreeeMasquee :id="idEnEvidence" :seances="seances ?? []" :chargement="loading" />
 
         <!-- Loading -->
         <ContentLoader v-if="loading" text="Chargement des séances..." />
@@ -98,6 +100,7 @@ import CoordinatorSeanceFilters from '@/components/seances/CoordinatorSeanceFilt
 import CoordinatorSeanceCard from '@/components/seances/CoordinatorSeanceCard.vue'
 import CoordinatorSeanceStats from '@/components/seances/CoordinatorSeanceStats.vue'
 import SeanceCreateAction from '@/components/seances/SeanceCreateAction.vue'
+import SeanceCreeeMasquee from '@/components/seances/SeanceCreeeMasquee.vue'
 import { useSeanceMiseEnEvidence } from '@/composables/useSeanceMiseEnEvidence'
 import { useSeanceManagement } from '@/composables/useSeanceManagement'
 
