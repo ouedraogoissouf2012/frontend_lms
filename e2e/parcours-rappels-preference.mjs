@@ -80,11 +80,23 @@ async function attendreActif(entree) {
 /** L'interrupteur des rappels dans les Paramètres, trouvé par son libellé exact. */
 const lInterrupteur = (page, role) => page.locator('.preference-item', { has: page.getByText(LIBELLES[role], { exact: true }) })
 
+/**
+ * La fenêtre « Rejoindre le cours » (#859) s'ouvre d'elle-même sur toute page quand le compte a une visio EN COURS à
+ * reprendre (#814) : les pas précédents du jeu en montent. Elle couvre l'écran et prend les clics. On en sort par le
+ * geste réel, « Ne pas rejoindre », comme le parcours #899 (la participation écrite par `join` est compensée).
+ */
+async function nePasRejoindre(page) {
+  const bouton = page.getByRole('button', { name: 'Ne pas rejoindre' })
+  if (await visible(bouton, 3000)) await bouton.click()
+  await attendreRendu(page)
+}
+
 /** Ouvre (ou recharge) les Paramètres ; rend le corps de GET mes-preferences et l'état de l'interrupteur. */
 async function ouvrirLesParametres(page, role) {
   const lecture = page.waitForResponse((r) => estLaPreference(r, 'GET'), { timeout: ATTENTE }).catch(() => null)
   await page.goto(`${BASE}${PARAMETRES[role]}`, { waitUntil: 'domcontentloaded' })
   await attendreRendu(page)
+  await nePasRejoindre(page)
   const item = lInterrupteur(page, role)
   if (!(await visible(item.first()))) return { interrupteur: false }
   const serveur = await corpsLu(await lecture)
