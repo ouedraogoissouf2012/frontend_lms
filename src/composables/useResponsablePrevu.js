@@ -11,17 +11,21 @@
  * Une lecture refusée ne fabrique personne : le serveur retiendra le responsable à la création. Choisir un autre
  * responsable attend le serveur (lms_backend#1941, point 3).
  *
- * @param {{ matiereId: ?number, classeId: ?number }} form le formulaire réactif de `useSeanceCreate`
+ * #871-c (SEA06) : la classe d'abord. Sa fiche est lue dès qu'elle est choisie ; « Sans classe » n'est dit que s'il
+ * est CHOISI (`SANS_CLASSE`) : une classe encore à choisir appelle la consigne.
+ *
+ * @param {{ matiereId: ?number, classeId: ?(number|string) }} form le formulaire réactif de `useSeanceCreate`
  * @returns {{ texte: import('vue').ComputedRef<string> }}
  */
 import { computed, reactive, watch } from 'vue'
 import lmsService from '@/services/lms'
 import { useAuthStore } from '@/stores/auth'
 import { hasRole, ROLES } from '@/constants/roles'
+import { SANS_CLASSE } from '@/utils/seanceForm'
 
 export const TEXTES_RESPONSABLE = Object.freeze({
   vous: 'Vous : la séance que vous créez est la vôtre.',
-  consigne: 'Choisissez la matière et la classe.',
+  consigne: 'Choisissez la classe et la matière.',
   sansClasse: 'Sans classe, aucun enseignant n’est désigné : la séance restera à la gestion.',
   lecture: 'Recherche de l’enseignant désigné…',
   aucun: 'Aucun enseignant désigné pour cette matière dans cette classe : la séance restera à la gestion.',
@@ -63,15 +67,15 @@ export function useResponsablePrevu(form) {
   }
 
   watch(
-    () => (estEnseignant.value || form.matiereId == null ? null : form.classeId),
-    (classeId) => { if (classeId != null) lireLaFiche(classeId) },
+    () => (estEnseignant.value || !Number.isInteger(form.classeId) ? null : form.classeId),
+    (classeId) => { if (classeId !== null) lireLaFiche(classeId) },
     { immediate: true },
   )
 
   const texte = computed(() => {
     if (estEnseignant.value) return TEXTES_RESPONSABLE.vous
-    if (form.matiereId == null) return TEXTES_RESPONSABLE.consigne
-    if (form.classeId == null) return TEXTES_RESPONSABLE.sansClasse
+    if (form.classeId === SANS_CLASSE) return TEXTES_RESPONSABLE.sansClasse
+    if (form.classeId == null || form.matiereId == null) return TEXTES_RESPONSABLE.consigne
     const fiche = fiches.get(form.classeId)
     if (fiche?.etat === 'illisible') return TEXTES_RESPONSABLE.illisible
     if (fiche?.etat !== 'lu') return TEXTES_RESPONSABLE.lecture

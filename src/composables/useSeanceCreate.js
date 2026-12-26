@@ -6,6 +6,9 @@
  *   (D3, D172). Dans une école KLASSCI, les ids sont ceux de KLASSCI : le serveur refuserait la
  *   classe, et les séances viennent de KLASSCI ;
  * - le couple matière/classe vient de la MÊME carte (ids locaux) ;
+ * - #871-c (SEA06) : la classe d'abord. Elle se choisit parmi les classes de toutes les cartes, et ne laisse que
+ *   les matières de son programme ; « Sans classe » est un choix explicite (`SANS_CLASSE`), rien n'est choisi
+ *   d'office ;
  * - `date_seance` est le DÉBUT, en ISO 8601 avec décalage (D4). Aucune fin : elle est estimée par
  *   le serveur, et l'écran le dit (lot « lecture honnête ») ;
  * - `matiere_id` est l'id local de la MÊME carte que la classe (contrat S-matière fixé ; à déployer
@@ -20,7 +23,9 @@ import { ref, reactive, computed, watch } from 'vue'
 import { lmsSeancesService } from '@/services/lmsSeances'
 import { fetchTeacherMatieres } from '@/services/teacherReferentials'
 import { isoAvecDecalage } from '@/utils/dateLocale'
-import { MESSAGES_SEANCE, chargeDuCreneau, erreursTitreEtDebut, lireRefusSeance, purgerCachesSeances } from '@/utils/seanceForm'
+import {
+  MESSAGES_SEANCE, SANS_CLASSE, chargeDuCreneau, erreursTitreEtDebut, lireRefusSeance, purgerCachesSeances,
+} from '@/utils/seanceForm'
 import { usePeutForcerUnConflit } from '@/composables/usePeutForcerUnConflit'
 
 export function useSeanceCreate({ matieres: fournies = null } = {}) {
@@ -33,12 +38,18 @@ export function useSeanceCreate({ matieres: fournies = null } = {}) {
   const disponible = computed(() => matieresLocales.value.length > 0)
 
   const form = reactive({ matiereId: null, classeId: null, titre: '', debut: '', fin: '', type: '' })
-  const matiereChoisie = computed(() => matieresLocales.value.find((m) => m.id === form.matiereId) ?? null)
-  const classesDisponibles = computed(() => (Array.isArray(matiereChoisie.value?.classes) ? matiereChoisie.value.classes : []))
+  // #871-c : les classes de toutes les cartes, chacune une fois, rangées par nom.
+  const classesDisponibles = computed(() => classesDesCartes(matieresLocales.value))
+  // Une classe choisie ne laisse que les matières de son programme ; « Sans classe », ou rien encore, les laisse toutes.
+  const matieresProposees = computed(() => (Number.isInteger(form.classeId)
+    ? matieresLocales.value.filter((m) => classesDe(m).some((c) => c.id === form.classeId))
+    : matieresLocales.value))
+  // Lue parmi les matières proposées : un couple d'une autre carte n'a pas de matière choisie, et ne part pas.
+  const matiereChoisie = computed(() => matieresProposees.value.find((m) => m.id === form.matiereId) ?? null)
 
-  // Changer de matière : une classe qui n'est pas au programme de la nouvelle est retirée.
-  watch(() => form.matiereId, () => {
-    if (!classesDisponibles.value.some((c) => c.id === form.classeId)) form.classeId = null
+  // Changer de classe : une matière qui n'est pas à son programme est retirée.
+  watch(() => form.classeId, () => {
+    if (form.matiereId !== null && matiereChoisie.value === null) form.matiereId = null
   })
 
   const erreurs = ref({})
@@ -61,6 +72,7 @@ export function useSeanceCreate({ matieres: fournies = null } = {}) {
 
   function valider() {
     const e = erreursTitreEtDebut(form)
+    if (form.classeId === null) e.classe = MESSAGES_SEANCE.classeAChoisir
     if (!matiereChoisie.value) e.matiere = MESSAGES_SEANCE.matiere
     erreurs.value = e
     return Object.keys(e).length === 0
@@ -69,7 +81,7 @@ export function useSeanceCreate({ matieres: fournies = null } = {}) {
   function charge() {
     const matiere = matiereChoisie.value
     const c = { titre: form.titre.trim(), date_seance: isoAvecDecalage(form.debut), matiere_id: matiere.id, matiere_nom: matiere.nom, ...chargeDuCreneau(form) }
-    const classe = classesDisponibles.value.find((x) => x.id === form.classeId)
+    const classe = form.classeId === SANS_CLASSE ? null : classesDe(matiere).find((x) => x.id === form.classeId)
     if (classe) Object.assign(c, { classe_id: classe.id, classe_nom: classe.nom })
     return c
   }
@@ -88,7 +100,7 @@ export function useSeanceCreate({ matieres: fournies = null } = {}) {
     erreur.value = refus.erreur
     conflits.value = refus.conflits
     if (refus.reason === 'class_out_of_scope') form.classeId = null
-    // La matière n'est plus de l'établissement : elle est retirée, et sa classe avec elle (watch).
+    // La matière n'est plus de l'établissement : elle est retirée ; la classe reste choisie (#871-c).
     if (refus.reason === 'subject_out_of_scope') form.matiereId = null
     canRetry.value = refus.canRetry
   }
@@ -122,7 +134,25 @@ export function useSeanceCreate({ matieres: fournies = null } = {}) {
   const creerQuandMeme = () => creer(true)
 
   return {
-    disponible, matieresLocales, classesDisponibles, form, erreurs, erreur, canRetry, envoi, conflits, peutForcer,
-    chargerCatalogue, creer, creerQuandMeme, reinitialiser,
+    disponible, matieresLocales, matieresProposees, classesDisponibles, form, erreurs, erreur, canRetry, envoi, conflits,
+    peutForcer, chargerCatalogue, creer, creerQuandMeme, reinitialiser,
   }
+}
+
+/** Les classes d'une carte du catalogue, ou aucune. */
+function classesDe(matiere) {
+  return Array.isArray(matiere?.classes) ? matiere.classes : []
+}
+
+/**
+ * #871-c : les classes de toutes les cartes, chacune une fois (par id), rangées par nom (« 5e B » avant « 6e A »).
+ * @param {Array} cartes les matières locales
+ * @returns {{ id: number, nom: string }[]}
+ */
+function classesDesCartes(cartes) {
+  const parId = new Map()
+  for (const classe of cartes.flatMap(classesDe)) {
+    if (Number.isInteger(classe?.id) && !parId.has(classe.id)) parId.set(classe.id, classe)
+  }
+  return [...parId.values()].sort((a, b) => String(a.nom ?? '').localeCompare(String(b.nom ?? ''), 'fr', { numeric: true }) || a.id - b.id)
 }
