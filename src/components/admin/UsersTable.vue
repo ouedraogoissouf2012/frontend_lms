@@ -87,6 +87,7 @@
  */
 import { getInitials } from '@/utils/formatters'
 import { getRoleLabel } from '@/utils/userRoles'
+import { isStudent } from '@/constants/roles'
 import MenuDeLigne from '@/components/ui/MenuDeLigne.vue'
 
 /**
@@ -95,7 +96,7 @@ import MenuDeLigne from '@/components/ui/MenuDeLigne.vue'
  */
 const actionsDe = (user) => [
   { cle: 'voir', libelle: 'Voir le compte', icone: 'fa-eye' },
-  ...(user.role === 'etudiant' && user.lms_id
+  ...(isStudent(user) && user.lms_id
     ? [{ cle: 'fiche', libelle: 'Fiche de l’apprenant', icone: 'fa-id-card-o', vers: `/eleves/${user.lms_id}`, test: 'fiche-eleve' }]
     : []),
 ]
