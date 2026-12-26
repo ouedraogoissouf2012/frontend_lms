@@ -597,6 +597,18 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/fiche-et-visio.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/fiche-et-visio-prepare.json"
           en_e2e node "$PWD/outils/parcours-fiche-et-visio.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/fiche-et-visio-prepare.json" "$PWD/sortie"
 
+      # lms_backend#1926 : la gestion entre avec le jeton de SON choix. Le coordinateur participe à une visio EN COURS
+      # fictive, sans Captation ; la reprise du produit (`visio/active`, puis le vrai `join`) ouvre la fenêtre. À 1920, il
+      # coche sa Captation : le jeton monté (lu par l'ESPION de #897) le fait modérateur. À 390, il la décoche : simple
+      # participant. La fenêtre de la gestion dit ce que fait sa Captation. Clair et sombre ; captures.
+      - name: La gestion entre avec le jeton de son choix (#1926, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/gestion-jeton-choisi.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/gestion-jeton-choisi-seance.json"
+          en_e2e node "$PWD/outils/parcours-gestion-jeton-choisi.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/gestion-jeton-choisi-seance.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -660,6 +672,7 @@ jobs:
             cat sortie/seances-a-venir.md 2>/dev/null || echo "(pas de parcours des seances et visios a venir)"
             cat sortie/rappels-preference.md 2>/dev/null || echo "(pas de parcours des rappels de seance)"
             cat sortie/fiche-et-visio.md 2>/dev/null || echo "(pas de parcours de la fiche de classe et de la programmation en visio)"
+            cat sortie/gestion-jeton-choisi.md 2>/dev/null || echo "(pas de parcours du jeton de la gestion)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -757,6 +770,9 @@ jobs:
             sortie/fiche-et-visio.json
             sortie/fiche-et-visio.md
             sortie/fiche-et-visio-prepare.json
+            sortie/gestion-jeton-choisi.json
+            sortie/gestion-jeton-choisi.md
+            sortie/gestion-jeton-choisi-seance.json
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/

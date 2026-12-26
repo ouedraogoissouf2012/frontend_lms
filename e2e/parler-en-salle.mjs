@@ -11,6 +11,8 @@
 export const FAUX_JITSI_ESPION = `window.__appelsJitsi = []
 window.JitsiMeetExternalAPI = class {
   constructor(domaine, options) {
+    // lms_backend#1926 : chaque jeton monté, pour lire le rôle que la salle a reçu.
+    ;(window.__jetonsJitsi = window.__jetonsJitsi || []).push(options.jwt)
     const cadre = document.createElement('div')
     cadre.textContent = 'Salle Jitsi simulée (E2E, aucun serveur Jitsi)'
     cadre.style.cssText = 'display:flex;align-items:center;justify-content:center;height:100%;opacity:.6'
