@@ -39,7 +39,6 @@
         <!-- Notifications -->
         <SettingsNotifications
           v-model:email-notifications="emailNotifications"
-          v-model:seance-reminders="seanceReminders"
           @save="savePreferences"
         />
 
@@ -103,7 +102,7 @@ import {
 import { useTeacherSettings } from '@/composables/useTeacherSettings'
 
 const {
-  user, emailNotifications, seanceReminders, showPasswordModal,
+  user, emailNotifications, showPasswordModal,
   getRoleLabel, savePreferences, logout,
 } = useTeacherSettings()
 </script>

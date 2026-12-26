@@ -41,9 +41,15 @@ const props = defineProps({
   seanceId: { type: [Number, String], default: null },
   phrases: { type: Array, default: () => [] },
   pouvantParler: { type: Array, default: () => [] },
+  // #912 : la salle Jitsi (`participants`, `executer`), pour ouvrir le micro de l'apprenant à qui la parole est donnée.
+  salle: { type: Object, default: null },
 })
 
-const parole = useParoleEnSalle({ getSeanceId: () => props.seanceId, pouvantParler: toRef(props, 'pouvantParler') })
+const parole = useParoleEnSalle({
+  getSeanceId: () => props.seanceId,
+  pouvantParler: toRef(props, 'pouvantParler'),
+  salle: props.salle,
+})
 
 onMounted(() => { void parole.charger() })
 </script>

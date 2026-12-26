@@ -19,12 +19,22 @@
       </div>
       <div class="preference-item">
         <div class="preference-info">
-          <label class="preference-label">Rappels de séances</label>
-          <p class="preference-description">Recevoir un rappel avant le début des séances de cours</p>
+          <label class="preference-label" for="rappels-de-seance">Rappels de séances</label>
+          <p class="preference-description">Un courriel avant chacune de vos séances en direct, avec le nombre d’apprenants inscrits. Les délais sont fixés par votre école.</p>
+          <p v-if="rappels.erreurDeLecture.value" class="preference-erreur" role="alert">
+            {{ rappels.erreurDeLecture.value }}
+            <button v-if="rappels.peutReessayer.value" type="button" class="preference-relire" @click="rappels.charger">Réessayer</button>
+          </p>
         </div>
         <div class="preference-control">
           <label class="toggle-switch">
-            <input type="checkbox" v-model="seanceReminders" @change="$emit('save')">
+            <input
+              id="rappels-de-seance"
+              type="checkbox"
+              :checked="rappels.actifs.value === true"
+              :disabled="rappels.actifs.value === null || rappels.enCours.value"
+              @change="rappels.regler($event.target.checked)"
+            >
             <span class="toggle-slider"></span>
           </label>
         </div>
@@ -35,12 +45,17 @@
 
 <script setup>
 /** Section « Notifications » des paramètres enseignant (#H11 ≤300).
- *  v-model des deux préférences, émet `save` au changement (persistance parent). */
+ *  « Notifications par email » en v-model, émet `save` au changement (persistance parent, front#920) ;
+ *  « Rappels de séances » lu et écrit sur le SERVEUR (front#914, lms_backend#1936) par useRappelsDeSeance. */
+import { onMounted } from 'vue'
 import { BellIcon } from '@heroicons/vue/24/outline'
+import { useRappelsDeSeance } from '@/composables/useRappelsDeSeance'
 
 const emailNotifications = defineModel('emailNotifications', { type: Boolean, default: true })
-const seanceReminders = defineModel('seanceReminders', { type: Boolean, default: true })
 defineEmits(['save'])
+
+const rappels = useRappelsDeSeance()
+onMounted(rappels.charger)
 </script>
 
 <style scoped>
@@ -167,5 +182,27 @@ input:checked + .toggle-slider:before {
   .preference-control {
     margin-left: 0;
   }
+}
+.toggle-switch input:disabled + .toggle-slider {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.preference-erreur {
+  margin: 0.375rem 0 0;
+  color: var(--error-text);
+  font-size: 0.875rem;
+}
+
+.preference-relire {
+  margin-left: 0.5rem;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--primary-color);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 }
 </style>
