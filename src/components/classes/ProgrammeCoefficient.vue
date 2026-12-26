@@ -68,8 +68,7 @@ const herite = computed(() => deLaMatiere.value ?? NEUTRE)
 const titre = computed(() => `Coefficient dans cette classe : ${props.ligne?.nom ?? ''}`)
 
 const applique = computed(() => {
-  // SONDE #944, a revertir : le coefficient de la classe n'est plus lu.
-  if (deLaClasse.value !== null && false) return `${deLaClasse.value}, propre à cette classe`
+  if (deLaClasse.value !== null) return `${deLaClasse.value}, propre à cette classe`
   return deLaMatiere.value !== null ? `${herite.value}, celui de la matière` : `${NEUTRE}, la matière n’en fixe aucun`
 })
 

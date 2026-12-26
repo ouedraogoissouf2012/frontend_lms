@@ -66,8 +66,7 @@ export const localCatalogueService = {
 
   async poserCoefficientDeClasse(classeId, matiereId, coefficient) {
     const voulu = coefficient ?? null
-    // SONDE #944, a revertir : l'enseignant part aussi, nul (il serait efface).
-    const response = await api.patch(endpoints.catalogue.ligneProgramme(classeId, matiereId), { enseignant_id: null, coefficient: voulu })
+    const response = await api.patch(endpoints.catalogue.ligneProgramme(classeId, matiereId), { coefficient: voulu })
     // La ligne RELUE doit porter le coefficient écrit : sinon, rien ne dit ce qui s'applique désormais.
     if (response?.success !== true || response.data?.matiere_id !== matiereId || (response.data?.coefficient ?? null) !== voulu) {
       throw invalidResponseError('PATCH coefficient de classe sans ligne relisible', response)
