@@ -119,7 +119,7 @@ const modeChoisi = ref(null)
  * choix, AVANT le montage. Son échec se compense comme celui du montage : la participation est déjà écrite.
  */
 async function demarrer(mode) {
-  if (!estGestion(useAuthStore().currentUser)) {
+  if (estGestion(useAuthStore().currentUser)) {
     try {
       await visioStore.rafraichirLaCle()
     } catch (error) {
