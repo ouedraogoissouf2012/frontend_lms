@@ -37,7 +37,7 @@
         <p>{{ ERROR_MESSAGES.gone }}</p>
         <!-- #864 (C02) : une invitation expirée se renouvelle par « Activer mon compte » ; l'oubli garde sa sortie. -->
         <div v-if="!compteCourant" class="mt-2 flex flex-col gap-1">
-          <router-link to="/activer-mon-compte" class="underline font-semibold">Recevoir un nouveau lien d’activation</router-link>
+          <router-link to="/forgot-password" class="underline font-semibold">Recevoir un nouveau lien d’activation</router-link>
           <router-link to="/forgot-password" class="underline font-semibold">Mot de passe oublié</router-link>
         </div>
       </div>
@@ -73,7 +73,7 @@
             <input
               id="password_confirmation"
               v-model="passwordConfirmation"
-              :type="voirConfirmation ? 'text' : 'password'"
+              :type="voirMotDePasse ? 'text' : 'password'"
               required
               minlength="8"
               class="w-full px-4 py-2 pr-11 border rounded-lg text-gray-900 bg-white"
