@@ -42,12 +42,14 @@ async function ouvrir(ctx, jeton, cle) {
 /** L'écran après l'envoi : le texte de la page entière, le lien « Mot de passe oublié », le formulaire. */
 async function relire(ctx, cle, quoi) {
   const page = ctx.pages.anonyme
-  const lien = page.locator('a[href="/forgot-password"]')
+  // `.first()` : deux liens vers la même cible (la sonde de #864) faisaient échouer le locator strict, et la relecture
+  // passait NON TESTÉ au lieu de dire l'écart.
+  const lien = page.locator('a[href="/forgot-password"]').first()
   await lien.waitFor({ state: 'visible', timeout: ATTENTE }).catch(() => {})
   return jugerLienMort({
     ...ctx.etat[cle],
     ecran: await page.locator('body').innerText(),
-    lienNouveau: await page.locator('a[href="/activer-mon-compte"]').isVisible(),
+    lienNouveau: await page.locator('a[href="/activer-mon-compte"]').first().isVisible(),
     lienOublie: await lien.isVisible(),
     formulaire: (await page.locator('#password').count()) > 0,
   }, quoi)
