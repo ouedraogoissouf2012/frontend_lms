@@ -8,7 +8,7 @@
 //    nomme le formateur désigné ; le début à 10 h, « Fin prévue à 12 h (durée 2 h) ». La fenêtre est fermée sans créer ;
 // 3. « Séances », la classe filtrée : « Activer Visio » du TP ouvre la confirmation, qui montre le titre, la classe, le
 //    créneau, le responsable et qui pourra démarrer. Elle est ANNULÉE : aucune requête toggle-visio ne part.
-// Captures `captures/fiche-et-visio/{fiche,formulaire,confirmation}_<taille>.png`, mêmes noms avant/après.
+// Captures `captures/fiche-et-visio/{fiche,fiche-onglet,fiche-carte,formulaire,confirmation}_<taille>.png`.
 //
 // Entrées : le jeu de e2e/ecole-lms.ps1, la sortie de e2e/fiche-et-visio.php, le dossier de sortie.
 // Sorties : fiche-et-visio.json, fiche-et-visio.md, captures. Code de sortie 1 dès qu'un constat manque.
@@ -35,6 +35,8 @@ const ATTENTE = 15000
 // Une fenêtre s'ouvre en 0,3 s (opacité, échelle : Modal.vue) : capturée plus tôt, elle paraît translucide. Les
 // transitions sont menées à leur fin avant chaque capture ; les constats, eux, lisent le DOM.
 const CAPTURE = Object.freeze({ fullPage: true, animations: 'disabled' })
+/** Capture d'un élément, s'il est là ; son absence est dite par les constats, pas par la capture. */
+const capturerElement = (loc, nom) => loc.screenshot({ path: join(dossier, nom), animations: 'disabled', timeout: 5000 }).catch(() => {})
 
 const attendreRendu = (page) => page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {})
 const visible = (loc) => loc.waitFor({ state: 'visible', timeout: ATTENTE }).then(() => true, () => false)
@@ -58,6 +60,10 @@ async function lireLaFiche(page, taille, lectures) {
   const carte = page.locator('.space-y-4 > div').filter({ hasText: prepare.matiere_libelle }).first()
   lectures.carteTitre = await texteDe(carte.locator('h3'))
   await page.screenshot({ path: join(dossier, `fiche_${taille.nom}.png`), ...CAPTURE })
+  // La fiche défile dans son propre conteneur : à 390, la page entière s'arrête aux onglets. L'onglet ouvert et la
+  // carte du TP sont donc capturés aussi un à un (amenés à l'écran par Playwright).
+  await capturerElement(page.locator('.tabs-container').first(), `fiche-onglet_${taille.nom}.png`)
+  await capturerElement(carte, `fiche-carte_${taille.nom}.png`)
 }
 
 /** 2. Nouvelle séance : le responsable proposé pour le couple, la fin prévue d'un début à 10 h. Rien n'est créé. */

@@ -95,7 +95,7 @@ export function resumeFicheEtVisio(resultats) {
     }
     lignes.push('')
   }
-  lignes.push('Captures : `captures/fiche-et-visio/{fiche,formulaire,confirmation}_{grand,telephone}.png`. Verdict : '
+  lignes.push('Captures : `captures/fiche-et-visio/{fiche,fiche-onglet,fiche-carte,formulaire,confirmation}_{grand,telephone}.png`. Verdict : '
     + (vert ? 'VERT' : 'ROUGE') + '.')
   return { markdown: `${lignes.join('\n')}\n`, vert }
 }
