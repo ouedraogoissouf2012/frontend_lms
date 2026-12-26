@@ -25,6 +25,10 @@
           @save="savePreferences"
         />
 
+        <!-- lms_backend#1936 (R4) : les rappels de séance et le fuseau horaire de l'école, lus sur le serveur.
+             L'administration les règle, le coordinateur les consulte (constants/rappelsDeLEcole.js). -->
+        <SettingsRappelsDeLEcole v-if="voitLesReglagesDeLEcole(user)" :peut-regler="regleLesReglagesDeLEcole(user)" />
+
         <!-- #899 : le coordinateur et l'admin retirent leur consentement visio ici, comme l'apprenant et l'enseignant.
              Pas le supradmin : sans établissement, il n'entre dans aucune visio (règle unique, consentementVisio.js). -->
         <VisioConsentSettings v-if="aUnEcranDeConsentement(user)" />
@@ -50,13 +54,15 @@
  * Paramètres (admin). Orchestrateur (#H3 ≤300) : la donnée et la logique vivent
  * dans useAdminSettings ; l'UI est composée de SettingsPersonalInfo,
  * SettingsDisplaySection, SettingsNotifications, SettingsSecurityCard,
- * SettingsPermissions, SettingsSession, MonProfilForm et MonMotDePasseModal (#674), et
- * VisioConsentSettings (#899) pour les rôles qui ont cet écran. La vue ne fait que câbler ces éléments.
+ * SettingsPermissions, SettingsSession, MonProfilForm et MonMotDePasseModal (#674),
+ * VisioConsentSettings (#899) pour les rôles qui ont cet écran, et SettingsRappelsDeLEcole (lms_backend#1936) pour
+ * la gestion d'une école. La vue ne fait que câbler ces éléments.
  */
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import SettingsPersonalInfo from '@/components/admin/SettingsPersonalInfo.vue'
 import SettingsDisplaySection from '@/components/admin/SettingsDisplaySection.vue'
 import SettingsNotifications from '@/components/admin/SettingsNotifications.vue'
+import SettingsRappelsDeLEcole from '@/components/admin/SettingsRappelsDeLEcole.vue'
 import SettingsSecurityCard from '@/components/admin/SettingsSecurityCard.vue'
 import SettingsPermissions from '@/components/admin/SettingsPermissions.vue'
 import SettingsSession from '@/components/admin/SettingsSession.vue'
@@ -66,6 +72,7 @@ import VisioConsentSettings from '@/components/visio/VisioConsentSettings.vue'
 import { useAdminSettings } from '@/composables/useAdminSettings'
 import { aUnEcranDeConsentement } from '@/utils/consentementVisio'
 import { hasRole, ROLES } from '@/constants/roles'
+import { regleLesReglagesDeLEcole, voitLesReglagesDeLEcole } from '@/constants/rappelsDeLEcole'
 
 const {
   user,
