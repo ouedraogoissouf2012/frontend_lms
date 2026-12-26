@@ -153,16 +153,8 @@ const enseignantsFiltres = computed(() => filtrerEnseignants(enseignants.value, 
 }
 
 /* #869 : « Ajouter un enseignant » à côté d'« Actualiser », sur une ligne, aux deux tailles. */
-.enseignants-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-sm);
-}
-
-.empty-action {
-  margin-top: var(--spacing-lg);
-}
+.enseignants-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); }
+.empty-action { margin-top: var(--spacing-lg); }
 
 /* Error State */
 .error-state {
@@ -267,6 +259,15 @@ const enseignantsFiltres = computed(() => filtrerEnseignants(enseignants.value, 
     grid-template-columns: 1fr;
   }
 }
+
+/* #869 : au téléphone, « Actualiser » garde son nom (lecteur d'écran) mais montre son icône seule : les deux boutons
+   tiennent sur une ligne. */
+@media (max-width: 480px) {
+  .enseignants-actions .btn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* #869 (ENS04) : les écrans qui mesurent se voient comme des liens. */
+[data-test='ce-qui-est-suivi'] a { color: var(--primary-color); text-decoration: underline; }
 .enseignants-filtres {
   display: grid;
   gap: var(--spacing-md);
