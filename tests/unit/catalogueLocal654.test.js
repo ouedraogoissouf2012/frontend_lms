@@ -12,7 +12,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { AxiosError } from 'axios'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import api from '@/services/api'
 import { endpoints } from '@/services/endpoints'
@@ -175,10 +175,26 @@ describe('#654 — « Rattacher une matière » (POST /classes/{classe}/matieres
     expect(ecritures()[0].corps).toEqual({ matiere_id: 6, enseignant_id: null })
   })
 
-  it('une matière DÉJÀ au programme : l’annonce dit que son enseignant est remplacé (syncWithoutDetaching)', async () => {
-    const w = await monterProgramme({ [RATTACHER]: [201, { success: true, data: { classe_id: 12, matiere_id: 5, enseignant_id: 31 } }] }, [{ id: 5, nom: 'Maths fictive' }])
-    await rattacher(w, { matiere: '5', enseignant: '31' })
-    expect(w.find('[role="status"]').text()).toMatch(/remplacé/)
+  // #870 (ENS10) : la rattacher de nouveau remplaçait son enseignant sans le dire ; elle n'est plus proposée.
+  it('une matière DÉJÀ au programme n’est pas proposée', async () => {
+    const w = await monterProgramme({}, [{ id: 5, nom: 'Maths fictive' }])
+    const offertes = champ(w, 'matiere').findAll('option').filter((o) => o.attributes('disabled') === undefined).map((o) => o.text())
+    expect(offertes).toEqual(['SVT fictive'])
+    expect(w.text()).not.toMatch(/remplace/)
+  })
+
+  it('toutes déjà au programme : c’est dit', async () => {
+    const w = await monterProgramme({}, [{ id: 5, nom: 'Maths fictive' }, { id: 6, nom: 'SVT fictive' }])
+    expect(w.find('[data-test="tout-au-programme"]').text()).toBe('Toutes les matières de l’école sont déjà au programme de cette classe.')
+  })
+
+  it('#870 (ENS09) : un catalogue vide propose « Créer une matière »', async () => {
+    servir({ [`get ${endpoints.admin.matieres}`]: [200, { success: true, data: { matieres: [] } }], [`get ${endpoints.lms.enseignants}`]: [200, ENSEIGNANTS] })
+    const w = mount(ProgrammeRattachement, { props: { classeId: 12, programme: [] }, global: { stubs: { RouterLink: RouterLinkStub } } })
+    await flushPromises()
+    expect(w.find('[data-test="catalogue-vide"]').text()).toContain('L’école n’a encore aucune matière.')
+    expect(w.findComponent(RouterLinkStub).props('to')).toBe('/admin/matieres')
+    expect(w.findComponent(RouterLinkStub).text()).toBe('Créer une matière')
   })
 
   it('404 sans motif : le texte du front (classe, matière ou enseignant introuvable)', async () => {
@@ -206,7 +222,9 @@ describe('#654 — « Rattacher une matière » (POST /classes/{classe}/matieres
     const w = mount(ProgrammeRattachement, { props: { classeId: 12, programme: [] } })
     await flushPromises()
     expect(w.find('[role="alert"]').text().length).toBeGreaterThan(0)
+    // Une liste en panne n'est pas un catalogue vide, même après un envoi refusé.
     await rattacher(w, {})
     expect(ecritures()).toEqual([])
+    expect(w.find('[data-test="catalogue-vide"]').exists()).toBe(false)
   })
 })

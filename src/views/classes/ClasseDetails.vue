@@ -36,9 +36,9 @@
           <!-- Onglet Matières -->
           <div v-if="activeTab === 'matieres'">
             <!-- #654, #660 : composer, modifier et réduire le programme : école qui tient son catalogue ET personnel de
-                 gestion (admin, coordinateur). -->
-            <ProgrammeGestion v-if="peutComposerProgramme" :classe-id="Number(classeId)" :programme="matieres" @relire="loadClasseDetails" />
-            <ClasseMatieresTab :matieres="matieres" @view-matiere="viewMatiere" />
+                 gestion (admin, coordinateur). #870 : la liste d'abord, les actions sur la ligne, en fenêtre. -->
+            <ProgrammeGestion v-if="peutComposerProgramme" :classe-id="Number(classeId)" :programme="matieres" @relire="relireLaClasse" @view-matiere="viewMatiere" />
+            <ClasseMatieresTab v-else :matieres="matieres" @view-matiere="viewMatiere" />
           </div>
 
           <!-- Onglet Étudiants -->
@@ -95,7 +95,7 @@ import { hasRole, ROLES } from '@/constants/roles'
 const {
   loading, error, canRetry, activeTab, classe, matieres, etudiants, evaluations, rosterVisible,
   emploiTemps, seances, tabs, compteurEvaluations, idEspaceSource, classeId, espaceLocal,
-  loadClasseDetails, loadSeances, viewMatiere, viewEvaluation, goBack,
+  loadClasseDetails, relireLaClasse, loadSeances, viewMatiere, viewEvaluation, goBack,
 } = useClasseDetails()
 
 const auth = useAuthStore()

@@ -17,11 +17,13 @@ export const DONNEES_CATALOGUE = Object.freeze({
   dossier: 'captures/catalogue-654',
 })
 
-// Les libellés des composants (MatiereCreation.vue, ProgrammeRattachement.vue, EnrolmentCodeCard.vue), recopiés : l'outil
+// Les libellés des composants (MatiereCreation.vue, ProgrammeGestion.vue, ProgrammeRattachement.vue, EnrolmentCodeCard.vue),
+// recopiés : l'outil
 // est copié seul en CI. Leur égalité est verrouillée par tests/unit/e2eCatalogue654.test.js.
 export const ETIQUETTES = Object.freeze({
   libelle: 'Libellé', code: 'Code (facultatif)', coefficient: 'Coefficient', credit: 'Crédit', creerMatiere: 'Créer la matière', nouvelleMatiere: 'Nouvelle matière',
-  matiere: 'Matière', enseignant: 'Enseignant', rattacher: 'Rattacher', ouvrir: 'Ouvrir la classe',
+  // #870 : « Ajouter des matières » (à côté du titre) ouvre la fenêtre ; on y ajoute une matière à la fois.
+  matiere: 'Matière', enseignant: 'Enseignant', ajouterMatieres: 'Ajouter des matières', rattacher: 'Ajouter cette matière', ouvrir: 'Ouvrir la classe',
 })
 
 const FORM_MATIERE = 'form.matiere-creation'
@@ -142,6 +144,7 @@ export const ETAPES_CATALOGUE = Object.freeze([
       const carte = page.locator('.code-card').filter({ has: page.getByRole('heading', { name: ctx.donnees.classe, exact: true }) })
       await carte.getByRole('link', { name: ETIQUETTES.ouvrir }).click({ timeout: ATTENTE })
       await page.waitForURL(/\/classes\/local\/\d+/, { timeout: ATTENTE })
+      await bouton(page, ETIQUETTES.ajouterMatieres).click({ timeout: ATTENTE })
       const form = page.locator(FORM_PROGRAMME)
       await form.waitFor({ state: 'visible', timeout: ATTENTE })
       await form.getByLabel(ETIQUETTES.matiere, { exact: true }).selectOption({ label: ctx.donnees.matiere.libelle })
