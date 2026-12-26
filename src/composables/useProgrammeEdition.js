@@ -5,13 +5,16 @@ import { ERROR_MESSAGES } from '@/constants/errorMessages'
 import { toId } from '@/utils/toId'
 
 /**
- * Les actions sur UNE ligne du programme d'une classe (#660 ; #870, recette du 22/12, ENS10 et ENS11) : changer son
- * enseignant, ou la retirer de la classe. La fenêtre de la ligne fait la confirmation : l'ancien et le nouveau nom
- * pour un changement d'enseignant, les effets pour un retrait.
+ * Les actions sur UNE ligne du programme d'une classe (#660 ; #870, recette du 22/12, ENS10 et ENS11 ; #944) : changer
+ * son enseignant, fixer son coefficient dans la classe, ou la retirer de la classe. La fenêtre de la ligne fait la
+ * confirmation : l'ancien et le nouveau nom pour un changement d'enseignant, l'ancien et le nouveau coefficient, les
+ * effets pour un retrait.
  *
  *   - `PATCH /classes/{c}/matieres/{m}` : le nouvel enseignant (« Sans enseignant » : nul). Le coefficient PROPRE à la
- *     classe, que cette vue ne montre plus (ENS12), part tel que la ligne le porte (`coefficient_classe`) : le
+ *     classe, que la liste ne montre plus (ENS12), part tel que la ligne le porte (`coefficient_classe`) : le
  *     changement d'enseignant ne l'efface pas.
+ *   - #944 : `PATCH /classes/{c}/matieres/{m}` avec `coefficient` SEUL (nul : celui de la matière s'applique de
+ *     nouveau) ; l'enseignant n'est pas envoyé, il ne change pas.
  *   - `DELETE` : refusé en 409 `subject_in_use_in_class` tant qu'une leçon, une séance, une évaluation, un quiz ou une
  *     discussion de la classe emploie la matière (le message du catalogue le dit) : rien n'est effacé.
  *
@@ -86,6 +89,16 @@ export function useProgrammeEdition({ classeId, onFait, onIncertaine }) {
     })
   }
 
+  /** #944 : le coefficient de la ligne DANS la classe devient `coefficient` (nul : celui de la matière). */
+  function poserCoefficient(ligne, coefficient) {
+    return ecrire(async () => {
+      await localCatalogueService.poserCoefficientDeClasse(classeId(), Number(ligne.id), coefficient)
+      return coefficient === null
+        ? `« ${ligne.nom} » : le coefficient de la matière s’applique de nouveau dans cette classe.`
+        : `« ${ligne.nom} » : coefficient ${coefficient} dans cette classe.`
+    })
+  }
+
   /** ENS11 : retirer la ligne de la classe ; la matière reste dans l'école. */
   function retirer(ligne) {
     return ecrire(async () => {
@@ -101,5 +114,5 @@ export function useProgrammeEdition({ classeId, onFait, onIncertaine }) {
 
   onMounted(chargerEnseignants)
 
-  return { enseignants, erreur, annonce, occupe, changerEnseignant, retirer, effacer }
+  return { enseignants, erreur, annonce, occupe, changerEnseignant, poserCoefficient, retirer, effacer }
 }
