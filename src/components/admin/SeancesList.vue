@@ -12,6 +12,7 @@
             {{ seance.matiere?.nom || 'Matière inconnue' }}
           </h3>
           <SeanceTypeBadge :type="seance.type_seance" />
+          <SeanceFacultativeBadge :facultative="seance.facultative" />
         </div>
         <span
           :class="['status-badge', `status-${getSeanceStatus(seance)}`]"
@@ -95,6 +96,7 @@ import {
 } from '@heroicons/vue/24/outline'
 import { statutSeance, libelleStatutSeance, finEstimee } from '@/utils/seanceStatut'
 import SeanceTypeBadge from '@/components/seances/SeanceTypeBadge.vue'
+import SeanceFacultativeBadge from '@/components/seances/SeanceFacultativeBadge.vue'
 import SeanceEditAction from '@/components/seances/SeanceEditAction.vue'
 import SeanceAppelAction from '@/components/seances/SeanceAppelAction.vue'
 
