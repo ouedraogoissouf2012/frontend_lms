@@ -204,7 +204,22 @@ export function useJitsiRoom({
     return true
   }
 
-  return { isRecording, isJoined, mount, dispose, on, startRecording, stopRecording, executer }
+  /**
+   * #912 — les participants de la salle principale, tels que l'API les rend. Vérifié contre la version déployée
+   * (`stable/jitsi-meet_11146`, breakout-rooms/functions.ts, `getRoomsInfo`) : `{ rooms: [{ isMainRoom, participants:
+   * [{ id, userContext }] }] }`. `id` est l'identifiant JITSI ; le compte LMS est dans `userContext.id`, que
+   * `presence_identity` recopie du jeton (lms_backend#1925) et qu'un client ne peut pas usurper.
+   *
+   * @returns {Promise<object[]>} vide hors salle
+   */
+  async function participants() {
+    if (!api || typeof api.getRoomsInfo !== 'function') return []
+    const salles = (await api.getRoomsInfo())?.rooms
+    const principale = Array.isArray(salles) ? (salles.find((r) => r?.isMainRoom) ?? salles[0]) : null
+    return Array.isArray(principale?.participants) ? principale.participants.filter(Boolean) : []
+  }
+
+  return { isRecording, isJoined, mount, dispose, on, startRecording, stopRecording, executer, participants }
 }
 
 export { RECORDING_NOT_CONFIRMED_MESSAGE, ROOM_NOT_JOINED_MESSAGE, ROOM_NOT_MOUNTED_MESSAGE }

@@ -21,12 +21,12 @@ function refus(statut, reason) {
   return Object.assign(new Error(`HTTP ${statut}`), { response: { status: statut, data: { success: false, reason } } })
 }
 
-function monter({ pouvantParler = [7], donner = vi.fn().mockResolvedValue({ success: true }) } = {}) {
+function monter({ pouvantParler = [7], donner = vi.fn().mockResolvedValue({ success: true }), salle } = {}) {
   const service = {
     getIntervenantsVisio: vi.fn().mockResolvedValue({ success: true, data: { apprenants: APPRENANTS } }),
     donnerLaParole: donner,
   }
-  const parole = useParoleEnSalle({ getSeanceId: () => 349, pouvantParler: ref(pouvantParler), service })
+  const parole = useParoleEnSalle({ getSeanceId: () => 349, pouvantParler: ref(pouvantParler), service, salle })
   return { parole, service }
 }
 
@@ -114,5 +114,112 @@ describe('useParoleEnSalle — donner la parole (#897)', () => {
     await parole.donner(7)
 
     expect(parole.etats.value[7]).toEqual({ envoi: false, donnee: false, message, refus: true })
+  })
+})
+
+/**
+ * #912 — après la parole consignée (201 ou 200), le client du modérateur ouvre le micro du bon participant : celui dont
+ * l'identité (`userContext.id`, posée par `presence_identity` depuis le jeton, lms_backend#1925) porte le compte de
+ * l'apprenant. `participants[].id` est l'identifiant JITSI, celui que vise `askToUnmute`. Introuvable, la phrase de
+ * repli guide vers la liste des participants de la salle.
+ */
+describe('useParoleEnSalle — le micro de l’apprenant s’ouvre (#912)', () => {
+  const MODERATEUR = { id: 'jitsi-local', userContext: { id: '3', name: 'Enseignant' } }
+  const AWA = { id: 'jitsi-awa', userContext: { id: '7', name: 'Awa Koné' } }
+  const BEN = { id: 'jitsi-ben', userContext: { id: '8', name: 'Ben Traoré' } }
+  const DEMANDE = "Parole donnée. La salle lui demande d'ouvrir son micro."
+  const REPLI = 'Parole donnée. Activez son micro dans la liste des participants de la salle.'
+
+  const salleAvec = (participants) => ({
+    participants: vi.fn().mockResolvedValue(participants),
+    executer: vi.fn(() => true),
+  })
+
+  it('le participant dont l’identité porte le compte reçoit askToUnmute, une seule fois', async () => {
+    const salle = salleAvec([MODERATEUR, BEN, AWA])
+    const { parole } = monter({ salle })
+    await parole.charger()
+
+    await parole.donner(7)
+
+    expect(salle.executer).toHaveBeenCalledTimes(1)
+    expect(salle.executer).toHaveBeenCalledWith('askToUnmute', 'jitsi-awa')
+    expect(parole.etats.value[7]).toEqual({ envoi: false, donnee: true, message: DEMANDE, refus: false })
+  })
+
+  it('l’identifiant Jitsi n’est pas le compte : seul userContext.id relie le participant', async () => {
+    const salle = salleAvec([{ id: '7', userContext: { id: '99' } }])
+    const { parole } = monter({ salle })
+    await parole.charger()
+
+    await parole.donner(7)
+
+    expect(salle.executer).not.toHaveBeenCalled()
+    expect(parole.etats.value[7].message).toBe(REPLI)
+  })
+
+  it('introuvable dans la salle : aucun ordre, la phrase de repli', async () => {
+    const salle = salleAvec([MODERATEUR, BEN])
+    const { parole } = monter({ salle })
+    await parole.charger()
+
+    await parole.donner(7)
+
+    expect(salle.executer).not.toHaveBeenCalled()
+    expect(parole.etats.value[7]).toEqual({ envoi: false, donnee: true, message: REPLI, refus: false })
+  })
+
+  it('la salle illisible : la parole reste donnée, avec la phrase de repli', async () => {
+    const salle = { participants: vi.fn().mockRejectedValue(new Error('iframe')), executer: vi.fn(() => true) }
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { parole } = monter({ salle })
+    await parole.charger()
+
+    await parole.donner(7)
+
+    expect(salle.executer).not.toHaveBeenCalled()
+    expect(parole.etats.value[7]).toEqual({ envoi: false, donnee: true, message: REPLI, refus: false })
+  })
+
+  it('la salle ne répond pas : la phrase de repli après le délai, jamais un bouton bloqué', async () => {
+    vi.useFakeTimers()
+    try {
+      const salle = { participants: vi.fn(() => new Promise(() => {})), executer: vi.fn(() => true) }
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { parole } = monter({ salle })
+      await parole.charger()
+
+      const geste = parole.donner(7)
+      await vi.advanceTimersByTimeAsync(5000)
+      await geste
+
+      expect(salle.executer).not.toHaveBeenCalled()
+      expect(parole.etats.value[7]).toEqual({ envoi: false, donnee: true, message: REPLI, refus: false })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('un ordre qui ne part pas (salle démontée) : la phrase de repli', async () => {
+    const salle = { participants: vi.fn().mockResolvedValue([AWA]), executer: vi.fn(() => false) }
+    const { parole } = monter({ salle })
+    await parole.charger()
+
+    await parole.donner(7)
+
+    expect(parole.etats.value[7].message).toBe(REPLI)
+  })
+
+  it('un refus du serveur : la salle n’est ni lue ni commandée', async () => {
+    const salle = salleAvec([AWA])
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { parole } = monter({ salle, donner: vi.fn().mockRejectedValue(refus(422, 'diffusion_absente')) })
+    await parole.charger()
+
+    await parole.donner(7)
+
+    expect(salle.participants).not.toHaveBeenCalled()
+    expect(salle.executer).not.toHaveBeenCalled()
+    expect(parole.etats.value[7].refus).toBe(true)
   })
 })

@@ -52,6 +52,15 @@ export function createFakeJitsiApi() {
       this.commands.push({ name, args })
     }
 
+    /**
+     * #912 — la forme rendue par l'API déployée (`stable/jitsi-meet_11146`,
+     * breakout-rooms/functions.ts) : `{ rooms: [{ isMainRoom, participants: [{ id, userContext }] }] }`. Un test
+     * pose `roomsInfo` ; sans lui, une salle vide.
+     */
+    getRoomsInfo() {
+      return Promise.resolve(this.roomsInfo ?? { rooms: [] })
+    }
+
     dispose() {
       this.disposed = true
     }
