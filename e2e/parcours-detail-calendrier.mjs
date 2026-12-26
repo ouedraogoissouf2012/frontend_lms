@@ -3,6 +3,7 @@
 // - l'admin, tableau de bord : « Charger le calendrier », un clic sur la séance du jour du jeu → CalendarEventModal ;
 // - le coordinateur, /coordinateur/seances, vue « Calendrier » : un clic sur la séance → EventDetailModal
 //   (useEventDetail, qui lit `extendedProps.data`).
+// Les événements sont visés par les crochets stables du projet (FullCalendar 7 hache ses classes `.fc-*`).
 // Chaque fenêtre est lue (libellé → valeur) : la classe, la matière et l'enseignant doivent y être, et ne pas valoir
 // « … non précisé(e) ». Captures `captures/detail-calendrier/{admin,coordinateur}_{clair,sombre}.png`.
 //
@@ -44,11 +45,20 @@ async function capturer(page, nom) {
 const lireLaFenetre = (page) => page.getByRole('dialog').last().evaluate((d) => Object.fromEntries(
   [...d.querySelectorAll('.detail-label')].map((l) => [l.textContent.trim(), l.nextElementSibling?.textContent.trim() ?? ''])))
 
-/** La séance du jeu dans la case de son jour ; un clic ouvre sa fenêtre, lue. */
+/**
+ * La séance du jeu : FullCalendar 7 hache ses classes `.fc-*` ; les crochets stables sont ceux du projet (#628) :
+ * `event-seance` sur l'événement (option `eventClass`), `lms-jour-aujourdhui` sur la case du jour (`dayCellClass`).
+ * Dans la case du jour si la séance est aujourd'hui (pour le navigateur), sinon la première séance du mois.
+ */
 async function ouvrirLaSeance(page, nom) {
-  const evenement = page.locator(`td[data-date="${seance.date}"] .fc-event`).first()
+  const aujourdhui = await page.evaluate(() => new Date().toLocaleDateString('en-CA'))
+  const portee = seance.date === aujourdhui ? '.lms-jour-aujourdhui .event-seance' : '.event-seance'
+  const evenement = page.locator(portee).first()
   await evenement.waitFor({ timeout: ATTENTE }).catch(() => {})
-  if (!(await evenement.isVisible().catch(() => false))) return { echec: `aucune séance le ${seance.date} dans le calendrier` }
+  if (!(await evenement.isVisible().catch(() => false))) {
+    await capturer(page, `${nom}-sans-seance`)
+    return { echec: `aucune séance (${portee}) dans le calendrier, séance du jeu le ${seance.date}` }
+  }
   await evenement.click()
   await page.getByRole('dialog').last().waitFor({ timeout: ATTENTE }).catch(() => {})
   const lu = await lireLaFenetre(page).catch(() => ({}))
@@ -69,7 +79,7 @@ async function parcourir(navigateur, qui) {
       await page.goto(`${BASE}/coordinateur/seances`, { waitUntil: 'domcontentloaded' })
       await page.getByRole('button', { name: 'Calendrier', exact: true }).click({ timeout: ATTENTE }).catch(() => {})
     }
-    await page.locator('.fc-event').first().waitFor({ timeout: ATTENTE }).catch(() => {})
+    await page.locator('.event-seance').first().waitFor({ timeout: ATTENTE }).catch(() => {})
     return await ouvrirLaSeance(page, qui)
   } catch (erreur) {
     await page.screenshot({ path: join(dossier, `erreur_${qui}.png`), fullPage: true }).catch(() => {})
