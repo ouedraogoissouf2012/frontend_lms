@@ -7,6 +7,8 @@
 // La participation du coordinateur est la plus récente (`joined_at` = maintenant) : à l'ouverture de l'application, la
 // reprise du produit (VisioRoom : `visio/active`, puis le vrai `join`) l'amène dans CETTE salle. Données fictives, comme
 // #897 ; seule la vidéo Jitsi est simulée par le parcours.
+// lms_backend#1926 : la gestion ne modère qu'avec sa Captation. Le coordinateur l'accorde ici : c'est la gestion qui a
+// consenti qui modère sans enregistrer (la gestion sans Captation est l'objet de e2e/gestion-jeton-choisi.php).
 //
 // Usage : php <ce fichier> <dossier du back> <jeu.json> <fichier de sortie json>
 
@@ -62,6 +64,7 @@ $consentir = function (User $u, bool $captation, bool $diffusion) use ($garde): 
         $garde->record($u, $u, $finalite, $accorde, null, ['origine' => 'e2e-903']);
     }
 };
+$consentir($coordinateur, true, false);
 $consentir($apprenants['A'], true, true);
 $consentir($apprenants['B'], true, false);
 

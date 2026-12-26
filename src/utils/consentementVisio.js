@@ -3,8 +3,9 @@
  *
  * L'enseignant est le SEUL rôle qui enregistre : la route `recording/start` exige `visio.enregistrements`, que seul le
  * rôle Enseignant porte (backend `PermissionsDuRole`), et le service exige en plus `isTeacher()`. Il lit donc son bloc ;
- * l'apprenant lit le sien, où chaque case dit ce qu'elle fait pour lui (#897, l'apprenant entendu) ; la gestion et tout
- * autre rôle lisent celui du participant, sans conséquence (aucune règle ne lit leurs cases, lms_backend#1926).
+ * l'apprenant lit le sien, où chaque case dit ce qu'elle fait pour lui (#897, l'apprenant entendu) ; la gestion lit le
+ * sien, où la Captation dit qu'elle décide de son rôle dans la salle (lms_backend#1926) ; tout autre rôle lit celui du
+ * participant, sans conséquence.
  *
  * Le retrait du choix (#899, lms_backend#1918 point 4) : chaque rôle d'un établissement a l'écran « Consentement
  * visio » dans ses Paramètres — l'apprenant, l'enseignant, et la gestion (coordinateur, admin). La fenêtre les y
@@ -14,7 +15,7 @@
  */
 import { hasRole, ROLES } from '@/constants/roles'
 import {
-  BLOC_APPRENANT, BLOC_ENSEIGNANT, BLOC_PARTICIPANT, PORTEE_RETRAIT_ICI, PORTEE_RETRAIT_PARAMETRES,
+  BLOC_APPRENANT, BLOC_ENSEIGNANT, BLOC_GESTION, BLOC_PARTICIPANT, PORTEE_RETRAIT_ICI, PORTEE_RETRAIT_PARAMETRES,
 } from '@/constants/visioConsent'
 
 /** Les rôles dont les Paramètres montent l'écran « Consentement visio » (#899). */
@@ -44,5 +45,16 @@ export function blocDeConsentement(utilisateur) {
 
 function blocDuRole(utilisateur) {
   if (hasRole(utilisateur, ROLES.ENSEIGNANT)) return BLOC_ENSEIGNANT
+  if (estGestion(utilisateur)) return BLOC_GESTION
   return hasRole(utilisateur, ROLES.ETUDIANT) ? BLOC_APPRENANT : BLOC_PARTICIPANT
+}
+
+/**
+ * lms_backend#1926 — la gestion de l'établissement (coordinateur, admin) : sa Captation décide de son rôle dans la salle,
+ * lu par le serveur à l'entrée. Règle UNIQUE : le bloc de la fenêtre et le nouveau `join` de VisioRoom la lisent.
+ * @param {Object|string|null} utilisateur
+ * @returns {boolean}
+ */
+export function estGestion(utilisateur) {
+  return hasRole(utilisateur, [ROLES.COORDINATEUR, ROLES.ADMIN])
 }

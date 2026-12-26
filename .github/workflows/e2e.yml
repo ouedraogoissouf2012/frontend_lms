@@ -597,6 +597,18 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/rappels-ecole.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/jeu-klassci.json" "$PWD/sortie/rappels-ecole-prepare.json"
           en_e2e node "$PWD/outils/parcours-rappels-ecole.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/jeu-klassci.json" "$PWD/sortie/rappels-ecole-prepare.json" "$PWD/sortie"
 
+      # lms_backend#1926 : la gestion entre avec le jeton de SON choix. Le coordinateur participe à une visio EN COURS
+      # fictive, sans Captation ; la reprise du produit (`visio/active`, puis le vrai `join`) ouvre la fenêtre. À 1920, il
+      # coche sa Captation : le jeton monté (lu par l'ESPION de #897) le fait modérateur. À 390, il la décoche : simple
+      # participant. La fenêtre de la gestion dit ce que fait sa Captation. Clair et sombre ; captures.
+      - name: La gestion entre avec le jeton de son choix (#1926, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/gestion-jeton-choisi.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/gestion-jeton-choisi-seance.json"
+          en_e2e node "$PWD/outils/parcours-gestion-jeton-choisi.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/gestion-jeton-choisi-seance.json" "$PWD/sortie"
+
       # #871-b (recette du 22/12) : la fiche de classe, le formulaire Nouvelle séance et la confirmation « Programmer en
       # visio » disent la séance. Le jeu monte une classe dont le programme désigne un formateur, sans grille hebdomadaire,
       # et un TP pour DEMAIN. L'admin, à 1920 puis à 390 : l'onglet « Grille hebdomadaire » et son texte vide, le titre sur
@@ -712,6 +724,7 @@ jobs:
             cat sortie/rappels-preference.md 2>/dev/null || echo "(pas de parcours des rappels de seance)"
             cat sortie/fiche-et-visio.md 2>/dev/null || echo "(pas de parcours de la fiche de classe et de la programmation en visio)"
             cat sortie/rappels-ecole.md 2>/dev/null || echo "(pas de parcours de la carte des rappels de l ecole)"
+            cat sortie/gestion-jeton-choisi.md 2>/dev/null || echo "(pas de parcours du jeton de la gestion)"
             cat sortie/classe-d-abord.md 2>/dev/null || echo "(pas de parcours de la classe d abord dans Nouvelle seance)"
             cat sortie/affectations-enseignant.md 2>/dev/null || echo "(pas de parcours des affectations d un enseignant)"
             cat sortie/actions-utilisateurs.md 2>/dev/null || echo "(pas de parcours des actions du tableau Utilisateurs)"
@@ -815,6 +828,9 @@ jobs:
             sortie/rappels-ecole.json
             sortie/rappels-ecole.md
             sortie/rappels-ecole-prepare.json
+            sortie/gestion-jeton-choisi.json
+            sortie/gestion-jeton-choisi.md
+            sortie/gestion-jeton-choisi-seance.json
             sortie/classe-d-abord.json
             sortie/classe-d-abord.md
             sortie/affectations-enseignant.json

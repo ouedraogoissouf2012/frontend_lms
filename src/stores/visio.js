@@ -145,6 +145,21 @@ export const useVisioStore = defineStore('visio', () => {
   }
 
   /**
+   * lms_backend#1926 — un NOUVEAU `join` pour la séance en cours, avant le montage : son jeton reflète le consentement
+   * que la fenêtre vient de déposer (le serveur lit la Captation de la gestion à l'entrée). La présence est déjà écrite
+   * et `join` la conserve (joined_at inchangé) ; seule la clé de la salle change. Un échec est rendu à l'appelant.
+   */
+  const rafraichirLaCle = async () => {
+    const seanceId = activeSeanceId.value
+    if (!seanceId) return
+    const response = await lmsService.joinVisio(seanceId)
+    if (!response?.success) {
+      throw userError(messageForReason(response?.reason) ?? "Erreur lors de l'enregistrement de la participation")
+    }
+    roomConfig.value = buildRoomConfigFromResponse(response, { displayName: roomConfig.value?.displayName ?? undefined })
+  }
+
+  /**
    * Quitter la visioconférence.
    *
    * Beacon API d'abord : elle garantit l'envoi même si l'onglet se ferme.
@@ -267,6 +282,7 @@ export const useVisioStore = defineStore('visio', () => {
 
     // Actions
     joinVisio,
+    rafraichirLaCle,
     leaveVisio,
     handleRoomLeft,
     registerRoomCommands,
