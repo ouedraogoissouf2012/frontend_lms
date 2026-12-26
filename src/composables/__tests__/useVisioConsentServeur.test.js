@@ -127,4 +127,22 @@ describe('useVisioConsent — persistance serveur (#716)', () => {
     // tout à chaque coupure réseau.
     expect(c.choix.value.captation).toBe(true)
   })
+
+  /**
+   * lms_backend#1926 : la fenêtre de la gestion relit le choix du serveur à l'ouverture. Un choix fait PENDANT cette
+   * relecture fait foi : la réponse, partie avant lui, ne l'écrase pas (sinon « Rejoindre » déposerait l'ancien état).
+   */
+  it('un choix local fait pendant la relecture fait foi : la réponse plus ancienne est ignorée', async () => {
+    vi.spyOn(lmsService, 'saveVisioConsent').mockResolvedValue({ success: true })
+    let repondre
+    vi.spyOn(lmsService, 'getVisioConsent').mockImplementation(() => new Promise((r) => { repondre = r }))
+
+    const c = useVisioConsent()
+    const relecture = c.rafraichirDepuisServeur()
+    await c.enregistrer({ captation: true, diffusion: false, reutilisation: false })
+    repondre({ data: { captation: false, diffusion: false, reutilisation: false } })
+    await relecture
+
+    expect(c.choix.value.captation).toBe(true)
+  })
 })

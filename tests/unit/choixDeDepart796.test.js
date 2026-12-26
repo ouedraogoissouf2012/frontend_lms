@@ -65,6 +65,8 @@ beforeEach(() => {
     registerRoomCommands: vi.fn(),
     handleRoomLeft: vi.fn(),
     joinVisio: vi.fn(),
+    // lms_backend#1926 : la gestion refait un join avant le montage ; ici, la clé reste celle de l'entrée.
+    rafraichirLaCle: vi.fn().mockResolvedValue(undefined),
     leaveVisio: (...a) => h.leaveVisio(...a),
   })
   h.leaveVisio.mockImplementation(async () => { h.store.roomConfig = null; h.store.activeSeanceId = null })

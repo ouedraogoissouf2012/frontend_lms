@@ -48,11 +48,13 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import VisioConsentFields from '@/components/visio/VisioConsentFields.vue'
 import { useNetworkProfile } from '@/composables/useNetworkProfile'
 import { useVisioConsent } from '@/composables/useVisioConsent'
+import { useAuthStore } from '@/stores/auth'
+import { estGestion } from '@/utils/consentementVisio'
 import { VISIO_MODES, megaoctetsParHeure } from '@/constants/visioNetwork'
 
 /**
@@ -80,8 +82,19 @@ const emit = defineEmits(['rejoindre', 'annuler'])
 const profil = useNetworkProfile()
 const consent = useVisioConsent()
 
-function confirmer() {
-  consent.enregistrer(consent.choix.value)
+const gestion = estGestion(useAuthStore().currentUser)
+
+/**
+ * lms_backend#1926 : la gestion ne modère qu'avec sa Captation, lue par le serveur à l'entrée. Sa fenêtre montre donc le
+ * choix du SERVEUR (sans quoi « Rejoindre » déposerait l'état d'un cache vide et retirerait sa Captation), et ce choix
+ * est déposé AVANT de rejoindre : VisioRoom refait alors un `join`, dont le jeton le reflète. Pour les autres rôles, rien
+ * ne change : le dépôt part sans retenir l'entrée.
+ */
+onMounted(() => { if (gestion) void consent.rafraichirDepuisServeur() })
+
+async function confirmer() {
+  const depot = consent.enregistrer(consent.choix.value)
+  if (gestion) await depot
   emit('rejoindre', profil.choisi.value)
 }
 

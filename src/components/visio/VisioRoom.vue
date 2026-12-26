@@ -41,6 +41,7 @@ import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
 import lmsService from '@/services/lms'
 import { useAuthStore } from '@/stores/auth'
 import { isSupradmin } from '@/constants/roles'
+import { estGestion } from '@/utils/consentementVisio'
 import { useVisioStore } from '@/stores/visio'
 import { useJitsiRoom } from '@/composables/useJitsiRoom'
 import { useVisioRecordingMirror } from '@/composables/useVisioRecordingMirror'
@@ -112,7 +113,21 @@ room.on('readyToClose', () => visioStore.handleRoomLeft())
 /** Mode retenu pour la salle en cours. `null` = l'ecran de choix est affiche. */
 const modeChoisi = ref(null)
 
-function demarrer(mode) {
+/**
+ * lms_backend#1926 : la gestion ne modère qu'avec sa Captation, que le serveur lit à l'entrée. Le premier `join` est
+ * parti avant la fenêtre : pour elle, un NOUVEAU `join` (le choix de la fenêtre déjà déposé) rend la clé qui reflète ce
+ * choix, AVANT le montage. Son échec se compense comme celui du montage : la participation est déjà écrite.
+ */
+async function demarrer(mode) {
+  if (estGestion(useAuthStore().currentUser)) {
+    try {
+      await visioStore.rafraichirLaCle()
+    } catch (error) {
+      notifyVisioError(error, "Impossible d'ouvrir la salle de visioconférence")
+      await visioStore.leaveVisio()
+      return
+    }
+  }
   modeChoisi.value = mode
 }
 
