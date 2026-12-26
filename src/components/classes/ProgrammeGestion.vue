@@ -7,7 +7,7 @@
     </div>
     <p class="programme-annonce" role="status" aria-live="polite">{{ annonce }}</p>
 
-    <ClasseMatieresTab :matieres="programme" gerable @view-matiere="$emit('view-matiere', $event)" @changer="ouvrirChangement" @retirer="ouvrirRetrait" />
+    <ClasseMatieresTab :matieres="programme" gerable @view-matiere="$emit('view-matiere', $event)" @changer="ouvrirChangement" @coefficient="ouvrirCoefficient" @retirer="ouvrirRetrait" />
 
     <Modal v-model="ajoutOuvert" title="Ajouter des matières" size="formulaire" class="programme-ajout" @close="fermerAjout">
       <ProgrammeRattachement
@@ -27,6 +27,7 @@
       @confirmer="changer"
       @fermer="fermerChangement"
     />
+    <ProgrammeCoefficient :ligne="enCoefficient" :erreur="erreur" :occupe="occupe" @confirmer="fixerLeCoefficient" @fermer="fermerCoefficient" />
     <ProgrammeRetrait :ligne="enRetrait" :erreur="erreur" :occupe="occupe" @confirmer="retirerLaLigne" @fermer="fermerRetrait" />
   </div>
 </template>
@@ -35,8 +36,9 @@
 /**
  * Le programme d'une classe, côté gestion, dans une école qui tient son catalogue (#654, #660 ; #870, recette du
  * 22/12, ENS09 à ENS12) : « Matières (N) » et « Ajouter des matières », puis la liste ; sur chaque ligne, « Changer
- * d'enseignant » (l'ancien et le nouveau nom avant confirmation) et « Retirer de cette classe » (les effets avant
- * validation), chacun en fenêtre. Une fenêtre fermée rend le focus au bouton qui l'a ouverte.
+ * d'enseignant » (l'ancien et le nouveau nom avant confirmation), « Coefficient dans cette classe » (#944 : le
+ * coefficient appliqué et sa source, l'ancien et le nouveau avant l'enregistrement) et « Retirer de cette classe » (les
+ * effets avant validation), chacun en fenêtre. Une fenêtre fermée rend le focus au bouton qui l'a ouverte.
  *
  * Émet `relire` après toute écriture, faite ou incertaine (la fiche relit son programme), et `view-matiere`.
  */
@@ -44,6 +46,7 @@ import { nextTick, ref } from 'vue'
 import Modal from '@/components/ui/Modal.vue'
 import ClasseMatieresTab from '@/components/classes/ClasseMatieresTab.vue'
 import ProgrammeChangement from '@/components/classes/ProgrammeChangement.vue'
+import ProgrammeCoefficient from '@/components/classes/ProgrammeCoefficient.vue'
 import ProgrammeRattachement from '@/components/classes/ProgrammeRattachement.vue'
 import ProgrammeRetrait from '@/components/classes/ProgrammeRetrait.vue'
 import { useProgrammeEdition } from '@/composables/useProgrammeEdition'
@@ -58,11 +61,12 @@ const emit = defineEmits(['relire', 'view-matiere'])
 const AJOUTER = 'Ajouter des matières'
 const ajoutOuvert = ref(false)
 const enChangement = ref(null)
+const enCoefficient = ref(null)
 const enRetrait = ref(null)
 const boutonAjout = ref(null)
 let declencheur = null
 
-const { enseignants, erreur, annonce, occupe, changerEnseignant, retirer, effacer } = useProgrammeEdition({
+const { enseignants, erreur, annonce, occupe, changerEnseignant, poserCoefficient, retirer, effacer } = useProgrammeEdition({
   classeId: () => props.classeId,
   onFait: () => emit('relire'),
   onIncertaine: () => emit('relire'),
@@ -79,6 +83,7 @@ function ouvrir(fenetre, ligne) {
   fenetre.value = ligne
 }
 const ouvrirChangement = (ligne) => ouvrir(enChangement, ligne)
+const ouvrirCoefficient = (ligne) => ouvrir(enCoefficient, ligne)
 const ouvrirRetrait = (ligne) => ouvrir(enRetrait, ligne)
 
 async function rendreLeFocus() {
@@ -95,6 +100,10 @@ function fermerChangement() {
   enChangement.value = null
   rendreLeFocus()
 }
+function fermerCoefficient() {
+  enCoefficient.value = null
+  rendreLeFocus()
+}
 function fermerRetrait() {
   enRetrait.value = null
   rendreLeFocus()
@@ -102,6 +111,10 @@ function fermerRetrait() {
 
 async function changer(enseignantId) {
   if (await changerEnseignant(enChangement.value, enseignantId)) fermerChangement()
+}
+
+async function fixerLeCoefficient(coefficient) {
+  if (await poserCoefficient(enCoefficient.value, coefficient)) fermerCoefficient()
 }
 
 async function retirerLaLigne() {
