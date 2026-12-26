@@ -685,6 +685,17 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-seance-facultative.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
 
+      # #913 (D1) : l'ouverture d'un chapitre ne se perd jamais, et son temps survit à l'onglet fermé. Sur le jeu de base
+      # (école autonome), l'enseignant 1 crée par l'API deux leçons publiées neuves (A et B ; C). L'apprenant 1 affiche A
+      # puis B après 1 s : chaque ouverture s'écrit (0 s, 200). B lu 8 s, la page masquée puis un pagehide : UNE écriture
+      # du temps, relu sur le serveur. C lu 8 s dans un nouvel onglet, fermé sans masquage : le temps relu sur le serveur.
+      - name: L ouverture d un chapitre ne se perd jamais (#913 D1, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-ouverture-chapitre.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -755,6 +766,7 @@ jobs:
             cat sortie/actions-utilisateurs.md 2>/dev/null || echo "(pas de parcours des actions du tableau Utilisateurs)"
             cat sortie/onglet-matieres.md 2>/dev/null || echo "(pas de parcours de l onglet Matieres)"
             cat sortie/seance-facultative.md 2>/dev/null || echo "(pas de parcours de la seance facultative)"
+            cat sortie/ouverture-chapitre.md 2>/dev/null || echo "(pas de parcours de l ouverture d un chapitre)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -871,6 +883,8 @@ jobs:
             sortie/onglet-matieres-prepare.json
             sortie/seance-facultative.json
             sortie/seance-facultative.md
+            sortie/ouverture-chapitre.json
+            sortie/ouverture-chapitre.md
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/

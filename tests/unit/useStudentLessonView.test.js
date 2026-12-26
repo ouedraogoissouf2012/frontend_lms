@@ -3,8 +3,8 @@
  * progression+quiz), progression globale et navigation chapitres. Services + router mockés.
  */
 import { mount, flushPromises } from '@vue/test-utils'
-import { defineComponent } from 'vue'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { defineComponent, nextTick } from 'vue'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 const push = vi.fn()
 vi.mock('vue-router', () => ({
@@ -28,18 +28,24 @@ vi.mock('@/services/lesson', () => ({
 }))
 vi.mock('@/services/api', () => ({ default: { get: (...a) => apiGet(...a) } }))
 vi.mock('@/services/chapterProgress', () => ({
-  default: { markAsCompleted: (...a) => markAsCompleted(...a), updateTimeSpent: vi.fn() }
+  default: { markAsCompleted: (...a) => markAsCompleted(...a) }
 }))
+// #913 (D1) : l'écriture keepalive du temps d'un chapitre, espionnée.
+const envoyerTemps = vi.fn(() => true)
+vi.mock('@/services/chapterTime', () => ({ envoyerTempsDeChapitre: (...a) => envoyerTemps(...a) }))
 vi.mock('@/composables/useToast', () => ({
   toast: { error: (...a) => toastError(...a), success: vi.fn(), warning: vi.fn() }
 }))
 
 import { useStudentLessonView } from '@/composables/useStudentLessonView'
 
+// Démontés après chaque test : le passage automatique au chapitre suivant (600 ms après une validation) d'un test
+// ne doit pas écrire l'ouverture d'un chapitre pendant le test suivant (#913 D1).
+const montes = []
 async function setup() {
   let api
   const Comp = defineComponent({ setup() { api = useStudentLessonView(); return () => null } })
-  mount(Comp)
+  montes.push(mount(Comp))
   await flushPromises()
   return api
 }
@@ -49,6 +55,10 @@ describe('useStudentLessonView (#H4)', () => {
     getLesson.mockReset(); apiGet.mockReset(); push.mockClear()
     markAsCompleted.mockReset(); toastError.mockClear()
     updateProgress.mockReset(); markComplete.mockReset()
+    envoyerTemps.mockReset(); envoyerTemps.mockImplementation(() => true)
+  })
+  afterEach(() => {
+    while (montes.length) montes.pop().unmount()
   })
 
   it('charge leçon + chapitres par id de route', async () => {
@@ -187,5 +197,41 @@ describe('useStudentLessonView (#H4)', () => {
     const c = await setup()
     expect(c.error.value).toBe('Motif du catalogue')
     expect(c.canRetry.value).toBe(false)
+  })
+
+  // #913 (D1) : l'ouverture d'un chapitre n'est jamais perdue ; le temps d'un chapitre quitté va à CE chapitre.
+  describe('#913 (D1) — ouverture et temps des chapitres', () => {
+    const T0 = new Date('2026-12-26T10:00:00Z').getTime()
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+      vi.setSystemTime(T0)
+      getLesson.mockResolvedValue({ success: true, data: { id: 5 } })
+      apiGet.mockResolvedValue({ success: true, data: [{ id: 1 }, { id: 2 }] })
+    })
+    afterEach(() => { vi.useRealTimers() })
+
+    it('le premier chapitre affiché : son ouverture est écrite (0 s), sans attendre de départ', async () => {
+      await setup()
+      expect(envoyerTemps.mock.calls).toEqual([[1, 0]])
+    })
+
+    it('chapitre suivant après 9 s : les 9 s vont au chapitre QUITTÉ, puis le nouveau s’ouvre', async () => {
+      const c = await setup()
+      vi.setSystemTime(T0 + 9000)
+      c.nextChapter()
+      await nextTick()
+      expect(envoyerTemps.mock.calls).toEqual([[1, 0], [1, 9], [2, 0]])
+    })
+
+    it('la validation porte le temps du segment, qui repart de zéro : rien n’est compté deux fois', async () => {
+      markAsCompleted.mockResolvedValue({ success: true })
+      const c = await setup()
+      vi.setSystemTime(T0 + 11000)
+      await c.markChapterComplete()
+      expect(markAsCompleted).toHaveBeenCalledWith(1, 11)
+      vi.setSystemTime(T0 + 13000)
+      window.dispatchEvent(new Event('pagehide'))
+      expect(envoyerTemps.mock.calls).toEqual([[1, 0]])
+    })
   })
 })
