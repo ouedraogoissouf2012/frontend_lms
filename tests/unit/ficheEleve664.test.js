@@ -222,10 +222,20 @@ describe('front#664 — la fiche s atteint, seulement là où elle s ouvre', () 
     { _uid: 'lms-3', lms_id: 3, name: 'Cora', email: 'cora@e.test', role: 'coordinateur' },
   ]
 
-  it('Utilisateurs : un élève à l id local mène à sa fiche ; sans id local, ou pas un élève, aucun lien', () => {
-    const w = mount(UsersTable, { props: { users: lignes, sortField: 'name', sortAsc: true }, global: { stubs: { RouterLink: LIEN } } })
+  it('Utilisateurs : un élève à l id local mène à sa fiche ; sans id local, ou pas un élève, aucun lien', async () => {
+    // #873 : la fiche est un élément du menu de la ligne (rendu dans <body>) ; chaque menu est ouvert puis refermé.
+    const w = mount(UsersTable, {
+      props: { users: lignes, sortField: 'name', sortAsc: true }, attachTo: document.body, global: { stubs: { RouterLink: LIEN } },
+    })
+    const liens = []
+    for (const bouton of w.findAll('[aria-haspopup="menu"]')) {
+      await bouton.trigger('click')
+      liens.push(...[...document.body.querySelectorAll('[data-test="fiche-eleve"]')].map((a) => a.getAttribute('href')))
+      await bouton.trigger('click')
+    }
+    w.unmount()
 
-    expect(w.findAll('[data-test="fiche-eleve"]').map((a) => a.attributes('href'))).toEqual(['/eleves/42'])
+    expect(liens).toEqual(['/eleves/42'])
   })
 
   it('une classe locale : chaque élève mène à sa fiche ; une classe KLASSCI, aucun lien', () => {
