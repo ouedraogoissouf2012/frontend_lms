@@ -9,6 +9,7 @@ import { useTrackedVisioJoin } from '@/composables/useTrackedVisioJoin'
 import { requireVisioRoomId } from '@/constants/visio'
 import {
   confirmVisioAction,
+  confirmerLaProgrammation,
   notifyVisioError,
   notifyVisioSuccess,
 } from '@/services/visioFeedback'
@@ -37,7 +38,8 @@ export function useVisioActions(props, emit) {
    * Coordinateur: Programmer la visio
    */
   async function programmerVisio() {
-    if (!await confirmVisioAction('Voulez-vous programmer une visioconférence Jitsi pour cette séance ?')) {
+    // #871-b (VIS02/VIS04) : la confirmation montre la séance (titre, classe, créneau, responsable, démarrage).
+    if (!await confirmerLaProgrammation(props.seance)) {
       return
     }
 

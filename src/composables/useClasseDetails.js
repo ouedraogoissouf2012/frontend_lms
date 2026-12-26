@@ -107,7 +107,9 @@ export function useClasseDetails() {
       ? [{ id: 'etudiants', label: 'Étudiants', count: etudiants.value?.length || 0 }]
       : []),
     { id: 'evaluations', label: 'Évaluations', count: evaluations.value?.length || 0 },
-    { id: 'planning', label: 'Planning', count: emploiTemps.value?.length || 0 },
+    // #871-b (SEA04) : l'onglet compte la GRILLE HEBDOMADAIRE (`emploi_temps_semaine`), pas les séances : son nom le
+    // dit, pour qu'un « 0 » ne contredise pas une séance programmée (section « Séances à venir »).
+    { id: 'planning', label: 'Grille hebdomadaire', count: emploiTemps.value?.length || 0 },
     // #683 : sans compteur, le bilan n'est chargé qu'à l'ouverture de l'onglet.
     { id: 'resultats', label: 'Résultats' },
     ...(peutAnnoncer.value ? [{ id: 'annonce', label: 'Annonce' }] : []),
