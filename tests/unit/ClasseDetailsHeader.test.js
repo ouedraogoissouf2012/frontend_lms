@@ -30,6 +30,14 @@ describe('ClasseDetailsHeader (#H9)', () => {
     expect(w.find('.stats-grid-header').exists()).toBe(false)
   })
 
+  // #870 (ENS12) : un seul fil d'Ariane, celui de la barre du haut ; plus de « Dashboard › Gestion de la Classe ».
+  it('aucun second fil d’Ariane, ni anglais', () => {
+    const w = mount(ClasseDetailsHeader, { props: { classe: { nom: '6e A' }, loading: false, matieresCount: 1 } })
+    expect(w.text()).not.toContain('Dashboard')
+    expect(w.text()).not.toContain('Gestion de la Classe')
+    expect(w.find('.breadcrumb').exists()).toBe(false)
+  })
+
   it('emet back au clic sur Retour', async () => {
     const w = mount(ClasseDetailsHeader, { props: { classe: { nom: 'X' }, loading: false } })
     await w.find('.btn-retour').trigger('click')

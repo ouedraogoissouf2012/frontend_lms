@@ -660,6 +660,19 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/actions-utilisateurs.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/actions-utilisateurs-prepare.json"
           en_e2e node "$PWD/outils/parcours-actions-utilisateurs.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/actions-utilisateurs-prepare.json" "$PWD/sortie"
 
+      # #870 (recette du 22/12, ENS09 à ENS12) : l'onglet Matières de la fiche de classe. Le jeu monte DEUX classes sans
+      # matière (une par taille). L'admin, à 1920 puis à 390 : la classe vide le dit, « Matières (0) » et « Ajouter des
+      # matières » ; une matière ajoutée n'est plus proposée ; « Changer d'enseignant » nomme l'ancien et le nouveau, et
+      # « Annuler » n'écrit rien ; « Retirer de cette classe » dit ses effets et retire ; une matière employée (6e A,
+      # Mathématiques) est refusée en 409 et reste. Ni coefficient, ni second fil d'Ariane.
+      - name: L onglet Matieres de la fiche de classe (#870, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/onglet-matieres.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/onglet-matieres-prepare.json"
+          en_e2e node "$PWD/outils/parcours-onglet-matieres.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/onglet-matieres-prepare.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -728,6 +741,7 @@ jobs:
             cat sortie/classe-d-abord.md 2>/dev/null || echo "(pas de parcours de la classe d abord dans Nouvelle seance)"
             cat sortie/affectations-enseignant.md 2>/dev/null || echo "(pas de parcours des affectations d un enseignant)"
             cat sortie/actions-utilisateurs.md 2>/dev/null || echo "(pas de parcours des actions du tableau Utilisateurs)"
+            cat sortie/onglet-matieres.md 2>/dev/null || echo "(pas de parcours de l onglet Matieres)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -839,6 +853,9 @@ jobs:
             sortie/actions-utilisateurs.json
             sortie/actions-utilisateurs.md
             sortie/actions-utilisateurs-prepare.json
+            sortie/onglet-matieres.json
+            sortie/onglet-matieres.md
+            sortie/onglet-matieres-prepare.json
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/

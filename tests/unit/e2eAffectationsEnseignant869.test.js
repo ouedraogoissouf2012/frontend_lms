@@ -111,7 +111,7 @@ describe('#869 — le pas du flux E2E', () => {
   const flux = lire('.github/workflows/e2e.yml')
   const NOM = '- name: Ajouter un enseignant et gerer ses affectations (#869'
 
-  it('joué même si un parcours précédent a rougi, juste avant le relevé #894 ; résumé et sorties gardés', () => {
+  it('joué même si un parcours précédent a rougi, avant le relevé #894 ; résumé et sorties gardés', () => {
     const etape = flux.slice(flux.indexOf(NOM))
     expect(flux.indexOf(NOM)).toBeGreaterThan(-1)
     expect(etape).toMatch(/^- name: Ajouter un enseignant et gerer ses affectations \(#869[^\n]*\n\s+if: \$\{\{ !cancelled\(\) \}\}/)

@@ -1,12 +1,18 @@
 <template>
   <form class="programme-rattachement" novalidate @submit.prevent="rattacher">
-    <h3>Rattacher une matière</h3>
-    <p class="programme-aide">
-      Rattacher une matière déjà au programme remplace son enseignant.
-    </p>
+    <p class="programme-aide">Les matières déjà au programme de la classe ne sont pas proposées.</p>
     <!-- Régions présentes dès le montage : une région ajoutée plus tard n'est pas annoncée. -->
     <p class="programme-erreur" role="alert">{{ erreur }}</p>
     <p class="programme-annonce" role="status" aria-live="polite">{{ annonce }}</p>
+
+    <!-- #870 (ENS09) : un catalogue vide se dit, avec le chemin pour le remplir ; tout déjà au programme aussi. -->
+    <p v-if="charge && !matieres.length" class="programme-aide" data-test="catalogue-vide">
+      L’école n’a encore aucune matière.
+      <RouterLink to="/admin/matieres">Créer une matière</RouterLink>
+    </p>
+    <p v-else-if="charge && matieres.length && !ajoutables.length" class="programme-aide" data-test="tout-au-programme">
+      Toutes les matières de l’école sont déjà au programme de cette classe.
+    </p>
 
     <div class="programme-champs">
       <div class="programme-champ">
@@ -20,7 +26,7 @@
           :aria-describedby="`${id('matiere')}-erreur`"
         >
           <option value="" disabled>Choisir une matière</option>
-          <option v-for="m in matieres" :key="m.id" :value="m.id">{{ m.nom }}</option>
+          <option v-for="m in ajoutables" :key="m.id" :value="m.id">{{ m.nom }}</option>
         </select>
         <p :id="`${id('matiere')}-erreur`" class="programme-champ-erreur">{{ erreurs.matiere }}</p>
       </div>
@@ -41,57 +47,72 @@
       </div>
     </div>
 
-    <!-- aria-disabled, pas disabled : le bouton cliqué garde le focus clavier. -->
-    <button type="submit" class="programme-btn" :aria-disabled="occupe ? 'true' : 'false'">{{ BOUTON }}</button>
+    <!-- aria-disabled, pas disabled : le bouton cliqué garde le focus clavier. #870 : la fenêtre reste ouverte après
+         un ajout, pour en ajouter une autre ; « Fermer » la referme. -->
+    <div class="programme-actions">
+      <button type="button" class="programme-btn" data-test="fermer-ajout" @click="$emit('fermer')">Fermer</button>
+      <button type="submit" class="programme-btn programme-btn--principal" :aria-disabled="occupe ? 'true' : 'false'">{{ BOUTON }}</button>
+    </div>
   </form>
 </template>
 
 <script setup>
 /**
- * « Rattacher une matière » (#654) : compose le programme d'une classe, `POST /classes/{classe}/matieres`. La logique
- * vit dans useProgrammeRattachement. Émet `rattachee` et `incertaine` : dans les deux cas, la fiche est relue. Les
- * libellés sont recopiés par l'outil E2E (e2e/parcours-catalogue.mjs).
+ * « Ajouter des matières » (#654 ; #870, recette du 22/12, ENS09 et ENS10) : compose le programme d'une classe,
+ * `POST /classes/{classe}/matieres`, dans la fenêtre ouverte par la fiche. La logique vit dans useProgrammeRattachement.
+ * Les matières DÉJÀ au programme ne sont pas proposées : les rattacher de nouveau remplaçait leur enseignant sans le
+ * dire ; changer d'enseignant est une action de la ligne, confirmée (ProgrammeChangement). Émet `rattachee`,
+ * `incertaine` (la fiche est relue) et `fermer`. Les libellés sont recopiés par l'outil E2E (e2e/parcours-catalogue.mjs).
  */
-import { useId } from 'vue'
+import { computed, onMounted, useId } from 'vue'
+import { RouterLink } from 'vue-router'
 import { useProgrammeRattachement } from '@/composables/useProgrammeRattachement'
+import { toId } from '@/utils/toId'
 
 const props = defineProps({
   classeId: { type: Number, required: true },
-  // Le programme affiché par la fiche : sert à dire « enseignant remplacé » plutôt que « rattachée ».
+  // Le programme affiché par la fiche : ses matières ne sont pas proposées.
   programme: { type: Array, default: () => [] },
 })
-const emit = defineEmits(['rattachee', 'incertaine'])
+const emit = defineEmits(['rattachee', 'incertaine', 'fermer'])
 
 const ETIQUETTE_MATIERE = 'Matière'
 const ETIQUETTE_ENSEIGNANT = 'Enseignant'
-const BOUTON = 'Rattacher'
+const BOUTON = 'Ajouter cette matière'
 
 // Un id utilisable en sélecteur CSS, quel que soit le préfixe de useId.
 const base = `programme-${useId().replace(/[^\w-]/g, '-')}`
 const id = (nom) => `${base}-${nom}`
 
-const { matieres, enseignants, saisie, erreurs, erreur, annonce, occupe, rattacher } = useProgrammeRattachement({
+const { matieres, enseignants, saisie, erreurs, erreur, annonce, occupe, charge, rattacher } = useProgrammeRattachement({
   classeId: () => props.classeId,
   programme: () => props.programme,
   onRattachee: () => emit('rattachee'),
   onIncertaine: () => emit('incertaine'),
 })
+
+const ajoutables = computed(() => matieres.value.filter((m) => !props.programme.some((p) => toId(p?.id) === m.id)))
+
+onMounted(() => document.getElementById(id('matiere'))?.focus())
 </script>
 
 <style scoped>
 .programme-rattachement {
   display: grid;
   gap: var(--spacing-sm);
-  background: var(--card-bg);
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-lg);
-  padding: var(--spacing-lg);
-  margin-bottom: var(--spacing-lg);
 }
 
-.programme-rattachement h3 {
-  margin: 0;
-  color: var(--text-primary);
+.programme-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+}
+
+.programme-btn.programme-btn--principal {
+  border: none;
+  background: var(--primary-color);
+  color: var(--white);
 }
 
 .programme-aide,
@@ -124,6 +145,7 @@ const { matieres, enseignants, saisie, erreurs, erreur, annonce, occupe, rattach
 .programme-champ {
   display: grid;
   gap: var(--spacing-sm);
+  min-width: 0;
 }
 
 .programme-champ label {
@@ -132,6 +154,8 @@ const { matieres, enseignants, saisie, erreurs, erreur, annonce, occupe, rattach
 }
 
 .programme-champ select {
+  box-sizing: border-box;
+  inline-size: 100%;
   padding: var(--spacing-sm);
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
@@ -140,7 +164,6 @@ const { matieres, enseignants, saisie, erreurs, erreur, annonce, occupe, rattach
 }
 
 .programme-btn {
-  justify-self: start;
   padding: var(--spacing-sm) var(--spacing-md);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-primary);

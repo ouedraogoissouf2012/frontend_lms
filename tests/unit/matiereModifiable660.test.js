@@ -19,11 +19,9 @@ import { ERROR_MESSAGES } from '@/constants/errorMessages'
 import MatiereCreation from '@/components/admin/MatiereCreation.vue'
 import MatiereModification from '@/components/admin/MatiereModification.vue'
 import MatieresTable from '@/components/admin/MatieresTable.vue'
-import ProgrammeEdition from '@/components/classes/ProgrammeEdition.vue'
+import ProgrammeGestion from '@/components/classes/ProgrammeGestion.vue'
 import ClasseMatieresTab from '@/components/classes/ClasseMatieresTab.vue'
 
-const confirmer = vi.fn()
-vi.mock('@/composables/useConfirm', () => ({ useConfirm: () => ({ confirm: (...a) => confirmer(...a) }) }))
 
 let adaptateurOrigine
 let requetes
@@ -52,7 +50,6 @@ beforeEach(() => {
   setActivePinia(createPinia())
   adaptateurOrigine = api.defaults.adapter
   requetes = []
-  confirmer.mockReset()
 })
 afterEach(() => {
   api.defaults.adapter = adaptateurOrigine
@@ -145,96 +142,160 @@ describe('#660 — le tableau des matières', () => {
 })
 
 // ─────────────────────────────────────────────── Le programme d'une classe ───────────────────────────────────────────────
+// #870 (recette du 22/12, ENS10 à ENS12) : les actions sur la LIGNE, chacune en fenêtre, confirmée ; le coefficient de
+// classe n'est plus affiché, mais un changement d'enseignant le garde tel quel.
 
 const PROGRAMME = [
   { id: 5, nom: 'Maths fictive', coefficient: 2, coefficient_classe: 4, enseignants: [{ id: 31, nom: 'Awa Fictive' }] },
   { id: 6, nom: 'SVT fictive', coefficient: 3, coefficient_classe: null, enseignants: [] },
 ]
 const ENSEIGNANTS = { success: true, data: [{ id: 31, nom: 'Awa Fictive' }, { id: 32, nom: 'Issa Fictif' }] }
-const LIGNE = `patch ${endpoints.catalogue.ligneProgramme(12, 5)}`
+const LIGNE = (m) => `patch ${endpoints.catalogue.ligneProgramme(12, m)}`
 const RETIRER = `delete ${endpoints.catalogue.ligneProgramme(12, 5)}`
+const ACTIONS = { changer: '[data-test="changer-enseignant"]', retirer: '[data-test="retirer-de-la-classe"]' }
 
-async function monterEdition(routes, choix = '5') {
+async function monterGestion(routes = {}) {
   servir({ [`get ${endpoints.lms.enseignants}`]: [200, ENSEIGNANTS], ...routes })
-  const w = mount(ProgrammeEdition, { props: { classeId: 12, programme: PROGRAMME } })
+  const w = mount(ProgrammeGestion, { props: { classeId: 12, programme: PROGRAMME }, attachTo: document.body })
   await flushPromises()
-  if (choix) await champ(w, 'choix').setValue(choix)
   return w
 }
+const dialogue = () => document.querySelector('[role="dialog"]')
+const titre = () => document.getElementById(dialogue()?.getAttribute('aria-labelledby'))?.textContent
+async function cliquer(el) {
+  el.click()
+  await flushPromises()
+}
+async function ouvrir(w, action, ligne) {
+  const bouton = w.findAll(ACTIONS[action])[ligne].element
+  bouton.focus()
+  await cliquer(bouton)
+  return bouton
+}
+async function choisir(valeur) {
+  const choix = document.querySelector('[data-champ="nouvel-enseignant"]')
+  choix.value = valeur
+  choix.dispatchEvent(new Event('change'))
+  await flushPromises()
+}
+const recap = () => document.querySelector('[data-test="recapitulatif"]')?.textContent.trim() ?? ''
+async function confirmerLaFenetre() {
+  dialogue().querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }))
+  await flushPromises()
+}
 
-describe('#660 — modifier ou retirer une matière du programme', () => {
-  it('le choix préremplit l’enseignant désigné et le coefficient de classe ; vide pour une ligne sans', async () => {
-    const w = await monterEdition({})
-    expect(champ(w, 'enseignant').element.value).toBe('31')
-    expect(champ(w, 'coefficient').element.value).toBe('4')
-    await champ(w, 'choix').setValue('6')
-    expect(champ(w, 'enseignant').element.value).toBe('')
-    expect(champ(w, 'coefficient').element.value).toBe('')
-    expect(description(w, 'coefficient')).toContain('le coefficient de la matière (3)')
-  })
+afterEach(() => {
+  document.body.innerHTML = ''
+  document.body.style.overflow = ''
+})
 
-  it('enregistrer envoie l’enseignant et le coefficient ; un coefficient vide part nul', async () => {
-    const w = await monterEdition({ [LIGNE]: [200, { success: true, data: { classe_id: 12, matiere_id: 5, enseignant_id: 32, coefficient: null } }] })
-    await champ(w, 'enseignant').setValue('32')
-    await champ(w, 'coefficient').setValue('')
-    await w.find('form').trigger('submit')
+describe('#870 — « Matières (N) » et « Ajouter des matières »', () => {
+  it('le titre compte les lignes ; le bouton ouvre la fenêtre d’ajout', async () => {
+    servir({ [`get ${endpoints.lms.enseignants}`]: [200, ENSEIGNANTS], [`get ${endpoints.admin.matieres}`]: [200, { success: true, data: { matieres: [] } }] })
+    const w = mount(ProgrammeGestion, { props: { classeId: 12, programme: PROGRAMME }, attachTo: document.body, global: { stubs: { RouterLink: true } } })
     await flushPromises()
-    expect(ecritures()).toEqual([{ cle: LIGNE, corps: { enseignant_id: 32, coefficient: null } }])
-    expect(w.find('[role="status"]').text()).toContain('Maths fictive')
-    expect(w.emitted('fait')).toHaveLength(1)
-  })
-
-  it('un coefficient hors bornes est refusé SANS appel réseau', async () => {
-    const w = await monterEdition({})
-    await champ(w, 'coefficient').setValue('25')
-    await w.find('form').trigger('submit')
-    await flushPromises()
-    expect(ecritures()).toEqual([])
-    expect(description(w, 'coefficient')).toContain(ERROR_MESSAGES.programmeCoefficientIllisible)
-  })
-
-  it('retirer demande confirmation, puis envoie DELETE', async () => {
-    confirmer.mockResolvedValue(true)
-    const w = await monterEdition({ [RETIRER]: [200, { success: true, data: null, message: 'ok' }] })
-    await w.findAll('button').find((b) => b.text() === 'Retirer de la classe').trigger('click')
-    await flushPromises()
-    expect(confirmer.mock.calls[0][0].variant).toBe('danger')
-    expect(ecritures()).toEqual([{ cle: RETIRER, corps: undefined }])
-    expect(w.emitted('fait')).toHaveLength(1)
-  })
-
-  it('sans confirmation, rien ne part', async () => {
-    confirmer.mockResolvedValue(false)
-    const w = await monterEdition({ [RETIRER]: [200, { success: true }] })
-    await w.findAll('button').find((b) => b.text() === 'Retirer de la classe').trigger('click')
-    await flushPromises()
-    expect(ecritures()).toEqual([])
-  })
-
-  it('une matière employée dans la classe (409) : le motif du catalogue, jamais le texte du serveur', async () => {
-    confirmer.mockResolvedValue(true)
-    const w = await monterEdition({ [RETIRER]: [409, { success: false, message: 'Texte serveur, jamais affiché', reason: 'subject_in_use_in_class' }] })
-    await w.findAll('button').find((b) => b.text() === 'Retirer de la classe').trigger('click')
-    await flushPromises()
-    expect(w.find('[role="alert"]').text()).toBe(ERROR_MESSAGES.programmeMatiereEmployee)
-    expect(w.emitted('fait')).toBeUndefined()
-  })
-
-  it('sans réponse : incertain, dit, et la fiche doit être relue', async () => {
-    const w = await monterEdition({ [LIGNE]: [null] })
-    await w.find('form').trigger('submit')
-    await flushPromises()
-    expect(w.find('[role="alert"]').text()).toContain(ERROR_MESSAGES.programmeModificationIncertaine)
-    expect(w.emitted('incertaine')).toHaveLength(1)
+    expect(w.find('.programme-titre').text()).toBe('Matières (2)')
+    await cliquer(w.find('[data-test="ajouter-matieres"]').element)
+    expect(titre()).toBe('Ajouter des matières')
+    await cliquer(document.querySelector('[data-test="fermer-ajout"]'))
+    expect(dialogue()).toBe(null)
+    expect(document.activeElement).toBe(w.find('[data-test="ajouter-matieres"]').element)
+    w.unmount()
   })
 })
 
-describe('#660 — l’onglet Matières de la fiche', () => {
-  it('un coefficient propre à la classe est affiché, et celui de la matière qu’il remplace est dit', () => {
+describe('#870 — ENS10 : « Changer d’enseignant », l’ancien et le nouveau nom avant confirmation', () => {
+  it('Awa → Issa : la phrase nomme les deux ; le PATCH garde le coefficient de classe', async () => {
+    const w = await monterGestion({ [LIGNE(5)]: [200, { success: true, data: { classe_id: 12, matiere_id: 5, enseignant_id: 32, coefficient: 4 } }] })
+    await ouvrir(w, 'changer', 0)
+    expect(titre()).toBe('Changer d’enseignant : Maths fictive')
+    expect(document.querySelector('[data-test="enseignant-actuel"]').textContent).toBe('Enseignant actuel : Awa Fictive')
+    const offerts = [...document.querySelectorAll('[data-champ="nouvel-enseignant"] option:not([disabled])')].map((o) => o.textContent)
+    expect(offerts).toEqual(['Issa Fictif', 'Sans enseignant'])
+    await choisir('32')
+    expect(recap()).toBe('Awa Fictive sera remplacé par Issa Fictif pour « Maths fictive » dans cette classe.')
+    await confirmerLaFenetre()
+    expect(ecritures()).toEqual([{ cle: LIGNE(5), corps: { enseignant_id: 32, coefficient: 4 } }])
+    expect(w.emitted('relire')).toHaveLength(1)
+    expect(dialogue()).toBe(null)
+    expect(w.find('[role="status"]').text()).toBe('« Maths fictive » : désormais assurée par Issa Fictif.')
+    w.unmount()
+  })
+
+  it('sans enseignant au départ : « Awa Fictive assurera … » ; un coefficient de classe nul reste nul', async () => {
+    const w = await monterGestion({ [LIGNE(6)]: [200, { success: true, data: { classe_id: 12, matiere_id: 6, enseignant_id: 31, coefficient: null } }] })
+    await ouvrir(w, 'changer', 1)
+    expect(document.querySelector('[data-test="enseignant-actuel"]').textContent).toBe('Enseignant actuel : aucun')
+    await choisir('31')
+    expect(recap()).toBe('Awa Fictive assurera « SVT fictive » dans cette classe.')
+    await confirmerLaFenetre()
+    expect(ecritures()).toEqual([{ cle: LIGNE(6), corps: { enseignant_id: 31, coefficient: null } }])
+    w.unmount()
+  })
+
+  it('« Sans enseignant » : la phrase le dit, `enseignant_id` nul', async () => {
+    const w = await monterGestion({ [LIGNE(5)]: [200, { success: true, data: { classe_id: 12, matiere_id: 5, enseignant_id: null, coefficient: 4 } }] })
+    await ouvrir(w, 'changer', 0)
+    await choisir('sans')
+    expect(recap()).toBe('Awa Fictive n’assurera plus « Maths fictive » dans cette classe, qui restera sans enseignant.')
+    await confirmerLaFenetre()
+    expect(ecritures()[0].corps).toEqual({ enseignant_id: null, coefficient: 4 })
+    w.unmount()
+  })
+
+  it('rien de choisi : rien ne part ; « Annuler » ferme et rend le focus à la ligne', async () => {
+    const w = await monterGestion()
+    const bouton = await ouvrir(w, 'changer', 0)
+    expect(document.querySelector('[data-test="confirmer-changement"]').getAttribute('aria-disabled')).toBe('true')
+    await confirmerLaFenetre()
+    expect(ecritures()).toEqual([])
+    await cliquer([...dialogue().querySelectorAll('button')].find((b) => b.textContent === 'Annuler'))
+    expect(dialogue()).toBe(null)
+    expect(document.activeElement).toBe(bouton)
+    w.unmount()
+  })
+
+  it('sans réponse : incertain, dit dans la fenêtre, la fiche est relue', async () => {
+    const w = await monterGestion({ [LIGNE(5)]: [null] })
+    await ouvrir(w, 'changer', 0)
+    await choisir('32')
+    await confirmerLaFenetre()
+    expect(dialogue().querySelector('[role="alert"]').textContent).toContain(ERROR_MESSAGES.programmeModificationIncertaine)
+    expect(w.emitted('relire')).toHaveLength(1)
+    w.unmount()
+  })
+})
+
+describe('#870 — ENS11 : « Retirer de cette classe », les effets avant validation', () => {
+  it('la fenêtre dit les effets ; le focus va sur « Annuler » ; confirmer envoie DELETE', async () => {
+    const w = await monterGestion({ [RETIRER]: [200, { success: true, data: null, message: 'ok' }] })
+    await ouvrir(w, 'retirer', 0)
+    expect(titre()).toBe('Retirer de cette classe : Maths fictive')
+    const effets = document.querySelector('[data-test="effets-du-retrait"]').textContent.replace(/\s+/g, ' ')
+    expect(effets).toContain('la matière reste dans l’école')
+    expect(effets).toContain('Aucune séance ni aucune note n’est effacée')
+    expect(document.activeElement.textContent).toBe('Annuler')
+    await confirmerLaFenetre()
+    expect(ecritures()).toEqual([{ cle: RETIRER, corps: undefined }])
+    expect(w.emitted('relire')).toHaveLength(1)
+    expect(dialogue()).toBe(null)
+    w.unmount()
+  })
+
+  it('une matière employée dans la classe (409) : le motif du catalogue, la fenêtre reste, rien n’est relu', async () => {
+    const w = await monterGestion({ [RETIRER]: [409, { success: false, message: 'Texte serveur, jamais affiché', reason: 'subject_in_use_in_class' }] })
+    await ouvrir(w, 'retirer', 0)
+    await confirmerLaFenetre()
+    expect(dialogue().querySelector('[role="alert"]').textContent).toBe(ERROR_MESSAGES.programmeMatiereEmployee)
+    expect(w.emitted('relire')).toBeUndefined()
+    w.unmount()
+  })
+})
+
+describe('#870 — ENS12 : l’onglet Matières de la fiche', () => {
+  it('le coefficient n’est plus affiché, ni celui de la classe ni celui de la matière', () => {
     const w = mount(ClasseMatieresTab, { props: { matieres: PROGRAMME } })
-    const lignes = w.findAll('tbody tr')
-    expect(lignes[0].text()).toContain('4')
-    expect(lignes[0].text()).toContain('propre à la classe (matière : 2)')
-    expect(lignes[1].text()).not.toContain('propre à la classe')
+    expect(w.findAll('th').map((th) => th.text())).not.toContain('Coefficient')
+    expect(w.text()).not.toContain('propre à la classe')
   })
 })
