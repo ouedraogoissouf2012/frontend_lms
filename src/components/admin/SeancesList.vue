@@ -49,17 +49,18 @@
       </div>
 
       <div class="seance-footer">
-        <button
-          v-if="seance.visio_enabled"
-          @click="$emit('view-details', seance)"
+        <!-- #871 : la fiche de la séance, par un LIEN (souris, clavier), visio programmée ou non : « Détails » ne
+             faisait rien, et une séance sans visio ne s'ouvrait pas d'ici. -->
+        <router-link
+          :to="`/seances/${seance.id}`"
           class="action-btn primary"
-          title="Voir les détails de la séance"
+          title="Ouvrir la fiche de la séance"
         >
           <EyeIcon class="w-4 h-4" />
           Détails
-        </button>
+        </router-link>
         <button
-          v-else
+          v-if="!seance.visio_enabled"
           @click="$emit('enable-visio', seance)"
           class="action-btn secondary"
           title="Activer la visioconférence"
@@ -82,7 +83,7 @@ import { formatDateLong, formatTime as fmtTime } from '@/utils/formatters'
 /**
  * Grille des cartes de séances d'AdminSeances (#G1 ≤300). Présentation pure :
  * reçoit la liste `seances` en prop, calcule le statut/les libellés et formate
- * date/heure pour l'affichage, et émet `view-details` / `enable-visio`.
+ * date/heure pour l'affichage, et émet `enable-visio` ; « Détails » est un lien vers la fiche (#871).
  */
 import {
   CalendarIcon,
@@ -104,7 +105,7 @@ defineProps({
 })
 
 // `updated` : une séance modifiée (lms_backend#1121), la séance relue.
-defineEmits(['view-details', 'enable-visio', 'updated'])
+defineEmits(['enable-visio', 'updated'])
 
 // Lecture honnête : la règle partagée (visio d'abord ; jamais « Terminée » sur une fin estimée).
 function getSeanceStatus(seance) {
@@ -251,6 +252,7 @@ function formatTime(dateString) {
   align-items: center;
   justify-content: center;
   gap: var(--spacing-sm);
+  text-decoration: none;
 }
 
 .action-btn.primary {

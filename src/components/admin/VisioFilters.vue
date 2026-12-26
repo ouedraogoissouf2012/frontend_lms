@@ -1,13 +1,11 @@
 <template>
   <div class="filters-card">
     <div class="filters-grid">
+      <!-- #871 (VIS01) : le serveur lit d'aujourd'hui à aujourd'hui + N jours ; « Aujourd'hui » vaut 0 jour. -->
       <div class="filter-group">
-        <label class="filter-label">Période</label>
-        <select v-model="days" @change="$emit('reload')" class="filter-select">
-          <option value="1">Aujourd'hui</option>
-          <option value="7">7 derniers jours</option>
-          <option value="14">14 derniers jours</option>
-          <option value="30">30 derniers jours</option>
+        <label class="filter-label" for="dates-des-visios">Dates des visios</label>
+        <select id="dates-des-visios" v-model="days" @change="$emit('reload')" class="filter-select">
+          <option v-for="c in DATES_DES_VISIOS" :key="c.valeur" :value="c.valeur">{{ c.libelle }}</option>
         </select>
       </div>
 
@@ -32,10 +30,14 @@
         />
       </div>
     </div>
+    <!-- #871 (VIS01) : les bornes que le serveur a lues (`meta`), jamais déduites du choix. -->
+    <p v-if="phrase" class="filter-bornes">{{ phrase }}</p>
   </div>
 </template>
 
 <script setup>
+import { computed } from 'vue'
+import { DATES_DES_VISIOS, phraseDesBornes } from '@/utils/datesAVenir'
 /**
  * Barre de filtres d'AdminVisio (#G1 ≤300). Période + statut + recherche en v-model
  * (defineModel) ; émet `reload` au changement de période et `filter` sur statut/recherche
@@ -44,6 +46,12 @@
 const days = defineModel('days', { type: String, default: '7' })
 const status = defineModel('status', { type: String, default: '' })
 const search = defineModel('search', { type: String, default: '' })
+
+const props = defineProps({
+  // #871 : `{ date_debut, date_fin }` de `meta`, ou null.
+  bornes: { type: Object, default: null },
+})
+const phrase = computed(() => phraseDesBornes(props.bornes, 'Visios'))
 
 defineEmits(['reload', 'filter'])
 </script>
@@ -101,6 +109,12 @@ defineEmits(['reload', 'filter'])
   outline: none;
   border-color: var(--primary-color);
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.filter-bornes {
+  margin: var(--spacing-md) 0 0;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
 }
 
 /* Responsive */

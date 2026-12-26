@@ -12,7 +12,9 @@ const PAGES_MAX = 20
  *
  * - Les périodes de l'école sont lues UNE fois, toutes les pages ; la période marquée `en_cours` (lms#1651) est le
  *   choix par défaut. Sans elle, `TOUTES` : rien n'est inventé.
- * - Une classe est retenue par sa période (`periode: {id, libelle} | null`, lms#1785) ; une séance, par sa classe.
+ * - Une classe est retenue par sa période (`periode: {id, libelle} | null`, lms#1785) ; une séance, par sa classe,
+ *   lue où le serveur la met : `classe.id` (SeanceCalendarProjection). #871 : lire un `classe_id` absent de la carte
+ *   vidait l'écran Séances dès qu'une période était « en cours ».
  * - Sans période lisible (école sans période, ou refus), `periodes` reste vide, le sélecteur se cache, et tout est
  *   retenu : un écran n'est jamais vidé par un filtre qu'on ne voit pas.
  */
@@ -42,13 +44,13 @@ export function useFiltreDePeriode() {
   }
 
   /**
-   * @param {Array<{ classe_id?: ?number }>} seances
+   * @param {Array<{ classe?: ?{ id?: ?number } }>} seances les cartes de `GET /lms/seances/upcoming`
    * @param {Array<{ id: number, periode?: ?{ id: number } }>} classes
    */
   function seancesRetenues(seances, classes) {
     if (choix.value === TOUTES) return seances
     const deLaPeriode = new Set(classes.filter(classeRetenue).map((c) => c.id))
-    return seances.filter((s) => deLaPeriode.has(s.classe_id))
+    return seances.filter((s) => deLaPeriode.has(s.classe?.id))
   }
 
   return { periodes, choix, charger, classeRetenue, seancesRetenues }

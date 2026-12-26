@@ -540,6 +540,35 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-tiroir-mobile.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
 
+      # #903 : le coordinateur modère sans enregistrer. Il participe déjà à une visio EN COURS fictive de l'enseignant 1 ;
+      # la reprise du produit (`visio/active`, puis le vrai `join`) l'amène dans la salle simulée de #897 (ESPION de l'API
+      # IFrame, aucun serveur Jitsi), qui émet le démarrage de l'enregistrement : `join` le dit modérateur sans droit
+      # d'enregistrer, il applique la politique, voit « Donner la parole », et n'a pas « Enregistrer le cours ». 1920 et
+      # 390, clair et sombre ; captures.
+      - name: Le coordinateur modere sans enregistrer (#903, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/moderateur-explicite.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/moderateur-explicite-seance.json"
+          en_e2e node "$PWD/outils/parcours-moderateur-explicite.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/moderateur-explicite-seance.json" "$PWD/sortie"
+
+      # #871 (recette du 22/12) : les séances et les visios à venir se retrouvent. Le jeu monte une Période « en cours »,
+      # sa classe, un TP et une visio pour DEMAIN. L'admin, à 1920 puis à 390 : la carte du TP sur « Séances », le filtre
+      # des dates (« À venir », « N prochains jours », bornes de `meta`), les noms des filtres, la séance créée masquée par
+      # un filtre ouverte par un lien ; sur « Visioconférences » : la carte, « Détails » (souris, clavier), la liste vide.
+      # La marque « en cours » posée par le jeu est retirée après le parcours, même rouge.
+      - name: Les seances et les visios a venir se retrouvent (#871, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/seances-a-venir.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/seances-a-venir-prepare.json"
+          rc=0
+          en_e2e node "$PWD/outils/parcours-seances-a-venir.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/seances-a-venir-prepare.json" "$PWD/sortie" || rc=$?
+          en_e2e php "$PWD/mesure/e2e/seances-a-venir.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/seances-a-venir-prepare.json" defaire
+          exit "$rc"
+
       # #871-b (recette du 22/12) : la fiche de classe, le formulaire Nouvelle séance et la confirmation « Programmer en
       # visio » disent la séance. Le jeu monte une classe dont le programme désigne un formateur, sans grille hebdomadaire,
       # et un TP pour DEMAIN. L'admin, à 1920 puis à 390 : l'onglet « Grille hebdomadaire » et son texte vide, le titre sur
@@ -612,6 +641,8 @@ jobs:
             cat sortie/contraste-demarrer.md 2>/dev/null || echo "(pas de parcours du contraste du refus de demarrage)"
             cat sortie/consentement-parametres.md 2>/dev/null || echo "(pas de parcours du consentement dans les parametres)"
             cat sortie/tiroir-mobile.md 2>/dev/null || echo "(pas de parcours du tiroir et de l en-tete du telephone)"
+            cat sortie/moderateur-explicite.md 2>/dev/null || echo "(pas de parcours du coordinateur moderateur)"
+            cat sortie/seances-a-venir.md 2>/dev/null || echo "(pas de parcours des seances et visios a venir)"
             cat sortie/fiche-et-visio.md 2>/dev/null || echo "(pas de parcours de la fiche de classe et de la programmation en visio)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -699,6 +730,12 @@ jobs:
             sortie/consentement-parametres-prepare.json
             sortie/tiroir-mobile.json
             sortie/tiroir-mobile.md
+            sortie/moderateur-explicite.json
+            sortie/moderateur-explicite.md
+            sortie/moderateur-explicite-seance.json
+            sortie/seances-a-venir.json
+            sortie/seances-a-venir.md
+            sortie/seances-a-venir-prepare.json
             sortie/fiche-et-visio.json
             sortie/fiche-et-visio.md
             sortie/fiche-et-visio-prepare.json

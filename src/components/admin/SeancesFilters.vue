@@ -1,14 +1,11 @@
 <template>
   <div class="filters-card">
     <div class="filters-grid">
+      <!-- #871 (SEA03, SEA05) : le serveur lit d'aujourd'hui à aujourd'hui + N jours ; les choix le disent. -->
       <div class="filter-group">
-        <label class="filter-label">Période</label>
-        <select v-model="days" @change="$emit('change')" class="filter-select">
-          <option value="7">7 derniers jours</option>
-          <option value="14">14 derniers jours</option>
-          <option value="30">30 derniers jours</option>
-          <option value="60">60 derniers jours</option>
-          <option value="90">90 derniers jours</option>
+        <label class="filter-label" for="dates-des-seances">Dates des séances</label>
+        <select id="dates-des-seances" v-model="days" @change="$emit('change')" class="filter-select">
+          <option v-for="c in DATES_DES_SEANCES" :key="c.valeur" :value="c.valeur">{{ c.libelle }}</option>
         </select>
       </div>
 
@@ -50,15 +47,20 @@
         </select>
       </div>
     </div>
+    <!-- #871 (SEA03) : les bornes que le serveur a lues (`meta`), jamais déduites du choix. -->
+    <p v-if="phrase" class="filter-bornes">{{ phrase }}</p>
   </div>
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { TYPES_DE_SEANCE } from '@/constants/typesDeSeance'
+import { DATES_DES_SEANCES, phraseDesBornes } from '@/utils/datesAVenir'
 
 /**
- * Barre de filtres d'AdminSeances (#G1 ≤300). Période / enseignant / classe / statut
- * en v-model (defineModel) ; les listes enseignants & classes sont des props ;
+ * Barre de filtres d'AdminSeances (#G1 ≤300). Dates / enseignant / classe / statut
+ * en v-model (defineModel) ; les listes enseignants & classes sont des props ; `bornes`, celles
+ * que le serveur a lues (#871) ;
  * émet `change` à chaque modification pour déclencher le rechargement. Aucun appel API.
  */
 const days = defineModel('days', { default: '30' })
@@ -68,10 +70,13 @@ const status = defineModel('status', { default: '' })
 // #675 (lms_backend#1668) : le type, envoyé au serveur (`type`).
 const type = defineModel('type', { default: '' })
 
-defineProps({
+const props = defineProps({
   teachers: { type: Array, default: () => [] },
   classes: { type: Array, default: () => [] },
+  // #871 : `{ date_debut, date_fin }` de `meta`, ou null.
+  bornes: { type: Object, default: null },
 })
+const phrase = computed(() => phraseDesBornes(props.bornes, 'Séances'))
 
 defineEmits(['change'])
 </script>
@@ -123,6 +128,12 @@ defineEmits(['change'])
   outline: none;
   border-color: var(--primary-color);
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.filter-bornes {
+  margin: var(--spacing-md) 0 0;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
 }
 
 /* Responsive */
