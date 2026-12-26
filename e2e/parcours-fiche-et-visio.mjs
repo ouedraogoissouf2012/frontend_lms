@@ -32,6 +32,9 @@ const prepare = JSON.parse(readFileSync(fichierPrepare, 'utf8'))
 const dossier = join(sortie, 'captures', 'fiche-et-visio')
 mkdirSync(dossier, { recursive: true })
 const ATTENTE = 15000
+// Une fenêtre s'ouvre en 0,3 s (opacité, échelle : Modal.vue) : capturée plus tôt, elle paraît translucide. Les
+// transitions sont menées à leur fin avant chaque capture ; les constats, eux, lisent le DOM.
+const CAPTURE = Object.freeze({ fullPage: true, animations: 'disabled' })
 
 const attendreRendu = (page) => page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {})
 const visible = (loc) => loc.waitFor({ state: 'visible', timeout: ATTENTE }).then(() => true, () => false)
@@ -54,7 +57,7 @@ async function lireLaFiche(page, taille, lectures) {
   }
   const carte = page.locator('.space-y-4 > div').filter({ hasText: prepare.matiere_libelle }).first()
   lectures.carteTitre = await texteDe(carte.locator('h3'))
-  await page.screenshot({ path: join(dossier, `fiche_${taille.nom}.png`), fullPage: true })
+  await page.screenshot({ path: join(dossier, `fiche_${taille.nom}.png`), ...CAPTURE })
 }
 
 /** 2. Nouvelle séance : le responsable proposé pour le couple, la fin prévue d'un début à 10 h. Rien n'est créé. */
@@ -80,7 +83,7 @@ async function lireLeFormulaire(page, taille, lectures) {
   lectures.responsable = await texteDe(responsable)
   const champFin = fenetre.getByLabel('Fin (facultative)', { exact: true }).locator('xpath=..')
   lectures.finPrevue = await texteDe(champFin.locator('.form-hint').first())
-  await page.screenshot({ path: join(dossier, `formulaire_${taille.nom}.png`), fullPage: true })
+  await page.screenshot({ path: join(dossier, `formulaire_${taille.nom}.png`), ...CAPTURE })
   await fenetre.getByRole('button', { name: 'Annuler' }).click()
 }
 
@@ -102,7 +105,7 @@ async function lireLaConfirmation(page, taille, lectures) {
   const dialogue = page.locator('.modal-container').last()
   await dialogue.getByText('Programmer en visio').first().waitFor({ timeout: ATTENTE }).catch(() => {})
   lectures.confirmation = await texteDe(dialogue)
-  await page.screenshot({ path: join(dossier, `confirmation_${taille.nom}.png`), fullPage: true })
+  await page.screenshot({ path: join(dossier, `confirmation_${taille.nom}.png`), ...CAPTURE })
   await dialogue.getByRole('button', { name: 'Annuler' }).click()
   await attendreRendu(page)
   page.off('request', compter)
