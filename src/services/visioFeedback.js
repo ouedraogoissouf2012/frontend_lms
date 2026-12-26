@@ -1,7 +1,6 @@
 import { confirmDialog } from '@/services/confirmDialog'
 import { toast } from '@/composables/useToast'
 import { displayMessage } from '@/services/displayMessage'
-import { detailsDeProgrammation } from '@/utils/programmationVisio'
 
 /**
  * Le message d'un toast de visio : le SENS, jamais un texte venu d'ailleurs (D0).
@@ -39,23 +38,5 @@ export function confirmVisioAction(message, options = {}) {
     confirmLabel: options.confirmLabel || 'Confirmer',
     cancelLabel: options.cancelLabel || 'Annuler',
     variant: options.variant || 'primary',
-  })
-}
-
-/**
- * #871-b (VIS02/VIS04) : « Programmer en visio » montre la séance qu'elle programme (titre, classe, créneau,
- * responsable, qui pourra démarrer), au lieu d'une question sans objet. Un seul texte pour tous les sites qui
- * programment une visio.
- * @param {Object} seance la carte de la séance
- * @returns {Promise<boolean>}
- */
-export function confirmerLaProgrammation(seance) {
-  return confirmDialog({
-    title: 'Programmer en visio',
-    message: 'Une visioconférence sera programmée pour cette séance.',
-    details: detailsDeProgrammation(seance),
-    confirmLabel: 'Programmer en visio',
-    cancelLabel: 'Annuler',
-    variant: 'primary',
   })
 }

@@ -28,11 +28,6 @@
             </select>
             <p v-if="erreurs.classe" class="field-error">{{ erreurs.classe }}</p>
           </div>
-          <!-- #871-b (SEA01) : le responsable que le serveur retiendra, dit avant la création ; il ne se choisit pas ici. -->
-          <div class="form-champ" data-test="responsable-prevu">
-            <span class="form-label">Enseignant responsable</span>
-            <p class="form-static" aria-live="polite">{{ responsablePrevu }}</p>
-          </div>
           <div class="form-champ">
             <label class="form-label" for="seance-titre">Titre</label>
             <input id="seance-titre" v-model="form.titre" name="titre" type="text" class="form-input" maxlength="255" />
@@ -54,8 +49,7 @@
           <div class="form-champ">
             <label class="form-label" for="seance-fin">Fin (facultative)</label>
             <input id="seance-fin" v-model="form.fin" name="fin" type="datetime-local" class="form-input" />
-            <!-- #871-b (SEA07) : la fin dite à l'heure, jamais « début + 2 h ». -->
-            <p class="form-hint" data-test="fin-prevue" aria-live="polite">{{ finPrevue }}</p>
+            <p class="form-hint">Sans fin, elle est estimée (début + 2 h) et dite comme telle.</p>
             <p v-if="erreurs.fin" class="field-error">{{ erreurs.fin }}</p>
           </div>
         </FormGrid>
@@ -85,14 +79,12 @@
  * `created` (la séance) part au retour à la liste, quelle qu'en soit la voie (« Terminer », la salle ouverte, ou la
  * fenêtre fermée : la séance existe). L'écran recharge alors sa liste, dont le cache a été purgé, et la met en évidence.
  */
-import { ref, toRef, computed, onMounted } from 'vue'
+import { ref, toRef, onMounted } from 'vue'
 import Modal from '@/components/ui/Modal.vue'
 import FormGrid from '@/components/ui/FormGrid.vue'
 import SeanceConflits from '@/components/seances/SeanceConflits.vue'
 import SeanceCreeeSuite from '@/components/seances/SeanceCreeeSuite.vue'
 import { useSeanceCreate } from '@/composables/useSeanceCreate'
-import { useResponsablePrevu } from '@/composables/useResponsablePrevu'
-import { texteFinPrevue } from '@/utils/finPrevue'
 import { TYPES_DE_SEANCE } from '@/constants/typesDeSeance'
 
 const props = defineProps({
@@ -107,9 +99,6 @@ const {
   disponible, matieresLocales, classesDisponibles, form, erreurs, erreur, canRetry, envoi, conflits, peutForcer,
   chargerCatalogue, creer, creerQuandMeme, reinitialiser,
 } = useSeanceCreate(props.matieres !== null ? { matieres: toRef(props, 'matieres') } : {})
-
-const { texte: responsablePrevu } = useResponsablePrevu(form)
-const finPrevue = computed(() => texteFinPrevue(form))
 
 onMounted(chargerCatalogue)
 
@@ -187,11 +176,6 @@ async function soumettreQuandMeme() {
   border-radius: 0.5rem;
   background: var(--bg-primary);
   color: var(--text-primary);
-}
-
-.form-static {
-  margin: 0;
-  color: var(--text-secondary);
 }
 
 .form-hint {

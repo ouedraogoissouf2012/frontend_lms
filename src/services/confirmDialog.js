@@ -14,24 +14,9 @@ const variants = {
   danger: { background: 'var(--red-600, #dc2626)', color: 'white' },
 }
 
-/**
- * #871-b (VIS02/VIS04) : `details`, facultatif, montre ce que l'on confirme (libellé, valeur) sous le message, en
- * liste de définitions. Sans lui, la fenêtre ne change pas.
- * @param {?Array<{ libelle: string, valeur: string }>} details
- * @returns {?import('vue').VNode}
- */
-function listeDesDetails(details) {
-  if (!Array.isArray(details) || details.length === 0) return null
-  return h('dl', { class: 'confirm-details', style: { margin: '0.75rem 0 0' } }, details.flatMap((d) => [
-    h('dt', { style: { fontWeight: '600', marginTop: '0.5rem' } }, d.libelle),
-    h('dd', { style: { margin: 0 } }, d.valeur),
-  ]))
-}
-
 export function confirmDialog({
   title = 'Confirmation',
   message,
-  details = null,
   confirmLabel = 'Confirmer',
   cancelLabel = 'Annuler',
   variant = 'primary',
@@ -75,10 +60,7 @@ export function confirmDialog({
             onClose: () => close(false),
           },
           {
-            default: () => [
-              h('p', { style: { margin: 0, lineHeight: '1.6' } }, message || ''),
-              listeDesDetails(details),
-            ],
+            default: () => h('p', { style: { margin: 0, lineHeight: '1.6' } }, message || ''),
             footer: () => [
               h('button', {
                 type: 'button',

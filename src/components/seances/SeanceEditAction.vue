@@ -41,8 +41,7 @@
           <div class="form-champ">
             <label class="form-label" :for="`seance-edit-fin-${seance.id}`">Fin (facultative)</label>
             <input :id="`seance-edit-fin-${seance.id}`" v-model="form.fin" name="fin" type="datetime-local" class="form-input" />
-            <!-- #871-b (SEA07) : la fin dite à l'heure, jamais « début + 2 h ». -->
-            <p class="form-hint" data-test="fin-prevue" aria-live="polite">{{ finPrevue }}</p>
+            <p class="form-hint">Sans fin, elle est estimée (début + 2 h) et dite comme telle.</p>
             <p v-if="erreurs.fin" class="field-error">{{ erreurs.fin }}</p>
           </div>
         </FormGrid>
@@ -74,13 +73,12 @@
  * Logique dans `useSeanceEdit`. Émet `updated` (la séance relue) : l'écran recharge sa liste, dont le cache a été
  * purgé.
  */
-import { ref, toRef, computed } from 'vue'
+import { ref, toRef } from 'vue'
 import Modal from '@/components/ui/Modal.vue'
 import FormGrid from '@/components/ui/FormGrid.vue'
 import SeanceConflits from '@/components/seances/SeanceConflits.vue'
 import { useSeanceEdit } from '@/composables/useSeanceEdit'
 import { TYPES_DE_SEANCE } from '@/constants/typesDeSeance'
-import { texteFinPrevue } from '@/utils/finPrevue'
 
 const props = defineProps({
   seance: { type: Object, required: true }
@@ -92,7 +90,6 @@ const {
   form, erreurs, erreur, canRetry, envoi, conflits, peutForcer, matiereNom, classesDisponibles,
   ouvrir, modifier, modifierQuandMeme,
 } = useSeanceEdit(toRef(props, 'seance'))
-const finPrevue = computed(() => texteFinPrevue(form))
 
 async function ouvrirFenetre() {
   ouvert.value = true

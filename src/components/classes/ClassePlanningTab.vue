@@ -41,10 +41,8 @@
         </tbody>
       </table>
     </div>
-    <!-- #871-b (SEA04) : sans grille, le dire, et renvoyer aux séances programmées (ponctuelles comprises). -->
     <div v-else class="text-center py-12 text-gray-500">
-      <p>Aucune grille hebdomadaire créée.</p>
-      <p>Les séances programmées sont listées sous « Séances à venir ».</p>
+      <p>Aucun planning disponible pour cette semaine</p>
     </div>
   </div>
 </template>
