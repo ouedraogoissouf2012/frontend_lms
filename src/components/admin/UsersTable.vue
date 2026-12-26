@@ -5,11 +5,11 @@
     <table class="users-table table-en-cartes table-en-cartes--tri" role="table">
       <thead role="rowgroup">
         <tr role="row">
-          <th @click="$emit('sort', 'name')" class="sortable" role="columnheader">
+          <th @click="$emit('sort', 'name')" class="sortable col-nom" role="columnheader">
             Nom
             <i v-if="sortField === 'name'" :class="sortAsc ? 'fa fa-sort-up' : 'fa fa-sort-down'"></i>
           </th>
-          <th @click="$emit('sort', 'email')" class="sortable" role="columnheader">
+          <th @click="$emit('sort', 'email')" class="sortable col-email" role="columnheader">
             Adresse e-mail
             <i v-if="sortField === 'email'" :class="sortAsc ? 'fa fa-sort-up' : 'fa fa-sort-down'"></i>
           </th>
@@ -45,21 +45,14 @@
           </td>
           <td class="user-classe" role="cell" data-libelle="Classe">{{ user.classe_nom || '-' }}</td>
           <td class="user-statut" role="cell" data-libelle="Statut" data-test="statut-activation">{{ statutDActivation(user) }}</td>
-          <td role="cell">
-            <button class="action-btn" @click.stop="$emit('select', user)">
-              <i class="fa fa-eye"></i>
-            </button>
-            <!-- front#664 : la fiche d'un élève, par son id LOCAL ; sans id local, elle ne s'ouvre pas. -->
-            <router-link
-              v-if="user.role === 'etudiant' && user.lms_id"
-              :to="`/eleves/${user.lms_id}`"
-              class="action-btn action-fiche"
-              data-test="fiche-eleve"
-              :aria-label="`Fiche de ${user.name}`"
-              @click.stop
-            >
-              <i class="fa fa-id-card-o" aria-hidden="true"></i>
-            </router-link>
+          <!-- #873 : UN menu de ligne, qui nomme son compte ; il s'ouvre hors du tableau et reste dans l'écran. -->
+          <td class="user-actions" role="cell">
+            <MenuDeLigne
+              class="action-btn"
+              :libelle="`Actions pour ${user.name}`"
+              :elements="actionsDe(user)"
+              @choisir="(cle) => cle === 'voir' && $emit('select', user)"
+            />
           </td>
         </tr>
       </tbody>
@@ -94,6 +87,19 @@
  */
 import { getInitials } from '@/utils/formatters'
 import { getRoleLabel } from '@/utils/userRoles'
+import { isStudent } from '@/constants/roles'
+import MenuDeLigne from '@/components/ui/MenuDeLigne.vue'
+
+/**
+ * #873 : les éléments du menu de la ligne. « Voir le compte » ouvre sa fiche (UserDetailModal) ; front#664 : la fiche
+ * de l'apprenant, par son id LOCAL — sans id local, elle ne s'ouvre pas, l'élément n'est pas offert.
+ */
+const actionsDe = (user) => [
+  { cle: 'voir', libelle: 'Voir le compte', icone: 'fa-eye' },
+  ...(isStudent(user) && user.lms_id
+    ? [{ cle: 'fiche', libelle: 'Fiche de l’apprenant', icone: 'fa-id-card-o', vers: `/eleves/${user.lms_id}`, test: 'fiche-eleve' }]
+    : []),
+]
 
 /** #788 : le statut d'activation d'un compte ; « — » quand il n'est pas mesuré (jamais « Actif » par défaut). */
 const statutDActivation = (user) => {
@@ -205,20 +211,32 @@ const enEvidence = (user) => props.courrielEnEvidence !== '' && String(user.emai
   flex-shrink: 0;
 }
 
+/* #873 : un nom ou une adresse longs passent à la ligne au lieu de pousser « Actions » hors du cadre ; `anywhere`
+   (et non `break-word`) compte dans la largeur minimale de la colonne. */
 .user-name {
   font-weight: 500;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .user-email {
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* Hors téléphone (en cartes : mobile/_table-en-cartes.css) : le nom et l'adresse ont la place d'abord (largeurs
+   préférées, jamais imposées : `anywhere` les laisse se réduire), la colonne des actions se réduit à son bouton. */
+@media (min-width: 769px) {
+  .col-nom { width: 30%; }
+  .col-email { width: 28%; }
+  .user-actions { width: 1%; white-space: nowrap; }
 }
 
 .user-classe {
   color: var(--text-secondary);
 }
 
-.action-btn {
+/* Le bouton est la racine de MenuDeLigne (plusieurs racines : la portée de ce composant ne s'y pose pas) : `:deep`. */
+.user-actions :deep(.action-btn) {
   padding: 6px 10px;
   background: transparent;
   border: 1px solid var(--border-primary);
@@ -228,15 +246,16 @@ const enEvidence = (user) => props.courrielEnEvidence !== '' && String(user.emai
   transition: all var(--transition-fast);
 }
 
-.action-fiche {
-  display: inline-block;
-  margin-left: 0.375rem;
-}
-
-.action-btn:hover {
+.user-actions :deep(.action-btn:hover),
+.user-actions :deep(.action-btn[aria-expanded='true']) {
   background: var(--hover-bg);
   color: var(--primary-color);
   border-color: var(--primary-color);
+}
+
+.user-actions :deep(.action-btn:focus-visible) {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 2px;
 }
 
 .pagination {
