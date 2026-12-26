@@ -1,10 +1,13 @@
 import { ref, computed } from 'vue'
 import { estPannePassagere } from '@/utils/pannePassagere'
 import klassciService from '@/services/klassci'
+import { listComptesLocaux } from '@/services/adminUsers'
+import { ROLES } from '@/constants/roles'
+import { toId } from '@/utils/toId'
 import { invalidateEntity } from '@/services/cache'
 import { useCachedResource } from '@/composables/useCachedResource'
 // #28 : logique métier pure extraite (testée dans tests/unit/enseignants.test.js)
-import { computeEnseignantsStats } from '@/utils/enseignants'
+import { compterComptesActives, computeEnseignantsStats } from '@/utils/enseignants'
 
 const asArray = (value, keys = []) => {
   if (Array.isArray(value)) return value
@@ -32,6 +35,22 @@ const asObjectArray = (value, keys = []) =>
   asArray(value, keys).filter(item => item && typeof item === 'object')
 
 /**
+ * #869 (ENS07) : le statut d'activation de chaque compte, dans une école créée depuis le LMS, où la ligne d'un
+ * enseignant porte son id LOCAL (`users.id`) : il est lu sur les comptes de l'école (`GET /admin/users?role=…`,
+ * comme la page des utilisateurs, #788). Un échec n'efface rien : le statut reste non mesuré (`null`).
+ */
+async function avecStatutDActivation(enseignants) {
+  let comptes
+  try {
+    comptes = await listComptesLocaux({ role: ROLES.ENSEIGNANT })
+  } catch {
+    return enseignants.map((e) => ({ ...e, activation_en_attente: null }))
+  }
+  const parId = new Map(comptes.filter((c) => typeof c?.activation_en_attente === 'boolean').map((c) => [toId(c.id), c.activation_en_attente]))
+  return enseignants.map((e) => ({ ...e, activation_en_attente: parId.get(toId(e.id)) ?? null }))
+}
+
+/**
  * Récupère les enseignants KLASSCI : endpoint enrichi (matières/classes), avec
  * repli sur l'endpoint simple si l'enrichi échoue ou répond `success:false`.
  * Renvoie TOUJOURS un tableau d'objets normalisé. Rejette seulement si le repli
@@ -44,7 +63,9 @@ async function fetchEnseignants() {
     const response = await klassciService.getLmsEnseignants({ with_details: true })
     if (response?.success && hasArrayPayload(response.data, ['enseignants'])) {
       // Lecture honnête : l'origine est gardée (meta.source) pour DIRE ce que la source locale ne suit pas.
-      return { enseignants: asObjectArray(response.data, ['enseignants']), sourceLocale: response.meta?.source === 'lms_local' }
+      const sourceLocale = response.meta?.source === 'lms_local'
+      const enseignants = asObjectArray(response.data, ['enseignants'])
+      return { enseignants: sourceLocale ? await avecStatutDActivation(enseignants) : enseignants, sourceLocale }
     }
   } catch (error) {
     // Enrichi indisponible (503…) → repli ci-dessous ; son échec est gardé.
@@ -83,7 +104,8 @@ export function useAdminEnseignants() {
   const nbEnseignants = computed(() => (mesure.value ? enseignants.value.length : null))
   const totalMatieres = computed(() => (mesure.value ? stats.value.totalMatieres : null))
   const totalClasses = computed(() => (mesure.value ? stats.value.totalClasses : null))
-  const enseignantsActifs = computed(() => (mesure.value ? stats.value.actifs : null))
+  const enseignantsAffectes = computed(() => (mesure.value ? stats.value.affectes : null))
+  const comptesActives = computed(() => (mesure.value ? compterComptesActives(enseignants.value) : null))
 
   /**
    * Rechargement. `forceReload` invalide TOUTES les clés « enseignants »
@@ -105,7 +127,7 @@ export function useAdminEnseignants() {
 
   return {
     enseignants, loading, error, canRetry, sourceLocale, selectedEnseignant,
-    nbEnseignants, totalMatieres, totalClasses, enseignantsActifs,
+    nbEnseignants, totalMatieres, totalClasses, enseignantsAffectes, comptesActives,
     loadEnseignants, selectEnseignant, closeModal,
   }
 }

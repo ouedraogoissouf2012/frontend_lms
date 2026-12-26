@@ -61,19 +61,33 @@ export function getEnseignantClassesLabel(enseignant) {
 }
 
 /**
- * Statistiques globales d'une liste d'enseignants.
+ * Statistiques globales d'une liste d'enseignants. #869 (ENS07) : `affectes` compte les enseignants qui ont au moins
+ * une matière ou une classe — ce que « Actifs » comptait sous un nom trompeur : un compte en attente d'activation
+ * peut être affecté.
  * @param {Array<Object>} enseignants
- * @returns {{ totalMatieres:number, totalClasses:number, actifs:number }}
+ * @returns {{ totalMatieres:number, totalClasses:number, affectes:number }}
  */
 export function computeEnseignantsStats(enseignants) {
   const list = asObjectArray(enseignants)
   return {
     totalMatieres: list.reduce((sum, ens) => sum + asObjectArray(ens?.matieres).length, 0),
     totalClasses: list.reduce((sum, ens) => sum + getEnseignantClassesCount(ens), 0),
-    actifs: list.filter((ens) =>
+    affectes: list.filter((ens) =>
       asObjectArray(ens?.matieres).length > 0 || asObjectArray(ens?.classes).length > 0
     ).length
   }
+}
+
+/**
+ * #869 (ENS07) : les comptes ACTIVÉS (`activation_en_attente === false`). `null` — non mesuré, rendu « — » — dès qu'un
+ * enseignant de la liste n'a pas de statut lu : un compte partiel passerait pour un fait.
+ * @param {Array<Object>} enseignants
+ * @returns {number|null}
+ */
+export function compterComptesActives(enseignants) {
+  const list = asObjectArray(enseignants)
+  if (list.some((ens) => typeof ens.activation_en_attente !== 'boolean')) return null
+  return list.filter((ens) => ens.activation_en_attente === false).length
 }
 
 /**

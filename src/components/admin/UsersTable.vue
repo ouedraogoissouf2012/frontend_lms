@@ -10,7 +10,7 @@
             <i v-if="sortField === 'name'" :class="sortAsc ? 'fa fa-sort-up' : 'fa fa-sort-down'"></i>
           </th>
           <th @click="$emit('sort', 'email')" class="sortable col-email" role="columnheader">
-            Email
+            Adresse e-mail
             <i v-if="sortField === 'email'" :class="sortAsc ? 'fa fa-sort-up' : 'fa fa-sort-down'"></i>
           </th>
           <th @click="$emit('sort', 'role')" class="sortable" role="columnheader">
@@ -39,7 +39,7 @@
               <span class="user-name">{{ user.name }}</span>
             </div>
           </td>
-          <td class="user-email" role="cell" data-libelle="Email">{{ user.email || 'Non disponible' }}</td>
+          <td class="user-email" role="cell" data-libelle="Adresse e-mail">{{ user.email || 'Non disponible' }}</td>
           <td role="cell" data-libelle="Rôle">
             <span class="role-badge" :class="'role-' + user.role">{{ getRoleLabel(user.role) }}</span>
           </td>

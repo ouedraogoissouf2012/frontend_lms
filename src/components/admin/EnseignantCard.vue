@@ -1,5 +1,5 @@
 <template>
-  <div class="enseignant-card" @click="$emit('view', enseignant)">
+  <div class="enseignant-card" :class="{ 'carte-en-evidence': enEvidence }" @click="$emit('view', enseignant)">
     <!-- Avatar & Header -->
     <div class="enseignant-header">
       <div class="enseignant-avatar">
@@ -7,24 +7,24 @@
       </div>
       <div class="enseignant-info">
         <h3 class="enseignant-name">{{ enseignant.nom }} {{ enseignant.prenom }}</h3>
-        <p class="enseignant-email">{{ enseignant.email || 'Email non disponible' }}</p>
+        <p class="enseignant-email">{{ enseignant.email || 'Adresse e-mail non disponible' }}</p>
       </div>
     </div>
 
     <!-- Enseignant Details -->
     <div class="enseignant-details">
-      <!-- Matières -->
-      <div class="detail-row">
-        <i class="fa fa-bars detail-icon"></i>
-        <span class="detail-label">Matières:</span>
-        <span class="detail-value">{{ (enseignant.matieres?.length || 0) }}</span>
+      <!-- #869 (ENS08) : les affectations dites UNE fois, accordées (« 3 matières · 1 classe »). -->
+      <div class="detail-row" data-test="resume-affectations">
+        <i class="fa fa-book detail-icon" aria-hidden="true"></i>
+        <span class="detail-label">Affectations</span>
+        <span class="detail-value">{{ resumeDesAffectations(enseignant) }}</span>
       </div>
 
-      <!-- Classes -->
-      <div class="detail-row">
-        <i class="fa fa-th-large detail-icon"></i>
-        <span class="detail-label">Classes:</span>
-        <span class="detail-value">{{ getEnseignantClassesCount(enseignant) }}</span>
+      <!-- #869 (ENS07) : le COMPTE (invitation activée ou non) n'est pas l'affectation. Non mesuré : rien n'est dit. -->
+      <div v-if="statutDuCompte" class="detail-row" data-test="statut-compte">
+        <i class="fa fa-envelope detail-icon" aria-hidden="true"></i>
+        <span class="detail-label">Compte</span>
+        <span class="tag" :class="statutDuCompte.classe">{{ statutDuCompte.texte }}</span>
       </div>
 
       <!-- Téléphone -->
@@ -37,21 +37,16 @@
 
     </div>
 
-    <!-- Tags -->
-    <div class="enseignant-tags">
-      <span v-if="enseignant.matieres?.length > 0" class="tag tag-matiere">
-        {{ enseignant.matieres.length }} matière{{ enseignant.matieres.length > 1 ? 's' : '' }}
-      </span>
-      <span v-if="getEnseignantClassesCount(enseignant) > 0" class="tag tag-classe">
-        {{ getEnseignantClassesCount(enseignant) }} classe{{ getEnseignantClassesCount(enseignant) > 1 ? 's' : '' }}
-      </span>
+    <!-- #869 (ENS08) : « Gérer les affectations » près de « Voir détails » ; il n'ouvre pas la fiche. -->
+    <div class="carte-actions">
+      <button type="button" class="view-details-btn">
+        <span>Voir détails</span>
+        <span class="arrow" aria-hidden="true">→</span>
+      </button>
+      <button v-if="gerable" type="button" class="carte-affecter" data-test="gerer-affectations" @click.stop="$emit('affecter', enseignant)">
+        Gérer les affectations
+      </button>
     </div>
-
-    <!-- View Details Button -->
-    <button class="view-details-btn">
-      <span>Voir détails</span>
-      <span class="arrow">→</span>
-    </button>
   </div>
 </template>
 
@@ -60,14 +55,27 @@
  * Carte d'un enseignant dans la grille AdminEnseignants (#G1 ≤300). Présentation
  * pure : reçoit l'enseignant en prop, émet `view` au clic. Les comptages utilisent
  * la logique métier pure (#28) ; le formatage des initiales vient de formatters.
+ *
+ * #869 : le résumé des affectations (une fois), le statut du COMPTE (`activation_en_attente`, null = non mesuré), et
+ * « Gérer les affectations » (`gerable`), qui émet `affecter`. `enEvidence` : le compte qu'on vient de créer.
  */
+import { computed } from 'vue'
 import { getInitials } from '@/utils/formatters'
-import { getEnseignantClassesCount } from '@/utils/enseignants'
+import { resumeDesAffectations } from '@/utils/affectations'
 
-defineProps({
+const props = defineProps({
   enseignant: { type: Object, required: true },
+  gerable: { type: Boolean, default: false },
+  enEvidence: { type: Boolean, default: false },
 })
-defineEmits(['view'])
+defineEmits(['view', 'affecter'])
+
+const statutDuCompte = computed(() => {
+  const attente = props.enseignant.activation_en_attente
+  if (attente === true) return { texte: 'Invitation en attente d’activation', classe: 'tag-attente' }
+  if (attente === false) return { texte: 'Compte activé', classe: 'tag-active' }
+  return null
+})
 </script>
 
 <style scoped lang="scss">
@@ -168,13 +176,9 @@ defineEmits(['view'])
   flex: 1;
 }
 
-/* Tags */
-.enseignant-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-sm);
-  padding-top: var(--spacing-sm);
-  border-top: 1px solid var(--border-primary);
+.carte-en-evidence {
+  outline: 3px solid var(--primary-color);
+  outline-offset: 2px;
 }
 
 .tag {
@@ -184,24 +188,37 @@ defineEmits(['view'])
   font-weight: 500;
 }
 
-.tag-matiere {
-  background: var(--sky-100);
-  color: var(--sky-700);
+.tag-attente {
+  background: var(--warning-bg);
+  color: var(--warning-text);
 }
 
-:global(.dark) .tag-matiere {
-  background: rgba(14, 165, 233, 0.2);
-  color: var(--sky-300);
+.tag-active {
+  background: var(--success-bg);
+  color: var(--success-text);
 }
 
-.tag-classe {
-  background: var(--emerald-50);
-  color: var(--emerald-700);
+.carte-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-sm);
+  padding-top: var(--spacing-sm);
+  border-top: 1px solid var(--border-primary);
 }
 
-:global(.dark) .tag-classe {
-  background: rgba(34, 197, 94, 0.2);
-  color: var(--success-border);
+.carte-actions > button {
+  flex: 1;
+}
+
+.carte-affecter {
+  padding: var(--spacing-md);
+  border: 1px solid var(--primary-color);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--primary-color);
+  font-weight: 600;
+  cursor: pointer;
 }
 
 /* View Details Button */
@@ -217,7 +234,6 @@ defineEmits(['view'])
   font-weight: 500;
   cursor: pointer;
   transition: all var(--transition-fast);
-  margin-top: var(--spacing-sm);
 }
 
 .view-details-btn:hover {
