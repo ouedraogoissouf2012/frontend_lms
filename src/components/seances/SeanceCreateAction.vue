@@ -63,7 +63,7 @@
           <!-- #913 : la séance facultative ; l'apprenant la voit marquée « Facultatif ». -->
           <div class="form-champ">
             <label class="form-case" for="seance-facultative">
-              <input id="seance-facultative" name="facultative" type="checkbox" />
+              <input id="seance-facultative" v-model="form.facultative" name="facultative" type="checkbox" />
               Séance facultative
             </label>
             <p class="form-hint">Les apprenants la verront marquée « Facultatif ».</p>
