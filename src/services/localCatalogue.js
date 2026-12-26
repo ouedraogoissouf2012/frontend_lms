@@ -16,6 +16,8 @@ import { invalidResponseError } from './errorHandler'
  *   - #869 : retirer un enseignant d'une matière d'une classe, `PATCH /classes/{c}/matieres/{m}` avec `enseignant_id`
  *     SEUL (UpdateClasseMatiereRequest : un champ absent ne change pas). Le coefficient de la classe est gardé, la
  *     matière reste au programme, ses séances et ses présences aussi.
+ *   - #944 : poser, changer ou retirer le coefficient PROPRE à la classe, `PATCH /classes/{c}/matieres/{m}` avec
+ *     `coefficient` SEUL (1..20 ; nul : celui de la matière s'applique). L'enseignant de la ligne, absent, est gardé.
  */
 const ouNul = (valeur) => {
   const propre = String(valeur ?? '').trim()
@@ -59,6 +61,16 @@ export const localCatalogueService = {
   async designerEnseignant(classeId, matiereId, enseignantId) {
     const response = await api.patch(endpoints.catalogue.ligneProgramme(classeId, matiereId), { enseignant_id: enseignantId ?? null })
     if (response?.success !== true || response.data?.matiere_id !== matiereId) throw invalidResponseError('PATCH enseignant sans ligne relisible', response)
+    return response
+  },
+
+  async poserCoefficientDeClasse(classeId, matiereId, coefficient) {
+    const voulu = coefficient ?? null
+    const response = await api.patch(endpoints.catalogue.ligneProgramme(classeId, matiereId), { coefficient: voulu })
+    // La ligne RELUE doit porter le coefficient écrit : sinon, rien ne dit ce qui s'applique désormais.
+    if (response?.success !== true || response.data?.matiere_id !== matiereId || (response.data?.coefficient ?? null) !== voulu) {
+      throw invalidResponseError('PATCH coefficient de classe sans ligne relisible', response)
+    }
     return response
   },
 

@@ -1,5 +1,6 @@
 // #870 : les fenêtres d'une ligne du programme d'une classe (changer d'enseignant, retirer de la classe, ajouter des
-// matières). Une source pour les trois ; les couleurs passent par les variables de thème : clair et sombre.
+// matières ; #944 : le coefficient dans la classe). Une source pour toutes ; les couleurs passent par les variables de
+// thème : clair et sombre.
 
 .ligne-form {
   display: grid;
@@ -35,12 +36,23 @@
   color: var(--text-primary);
 }
 
-.ligne-champ select {
+.ligne-champ select,
+.ligne-champ input {
   padding: var(--spacing-sm);
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
   background: var(--bg-secondary);
   color: var(--text-primary);
+}
+
+.ligne-champ input[aria-invalid='true'] {
+  border-color: var(--color-danger, var(--border-primary));
+}
+
+.ligne-aide {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
 }
 
 .ligne-actions {
