@@ -1,6 +1,6 @@
 /**
  * Test du composable useAdminEnseignants (#G1 ≤300) : chargement depuis l'endpoint
- * enrichi, agrégation des statistiques (matières/classes/actifs) et sélection pour
+ * enrichi, agrégation des statistiques (matières/classes/affectés) et sélection pour
  * la modale. Services KLASSCI + cache mockés.
  */
 import { mount, flushPromises } from '@vue/test-utils'
@@ -71,11 +71,11 @@ describe('useAdminEnseignants (#G1)', () => {
     expect(e.error.value).toBe(null)
   })
 
-  it('agrège les statistiques (matières, classes, actifs)', async () => {
+  it('agrège les statistiques (matières, classes, affectés)', async () => {
     const e = await setup()
     expect(e.totalMatieres.value).toBe(1)
     expect(e.totalClasses.value).toBe(2)
-    expect(e.enseignantsActifs.value).toBe(1)
+    expect(e.enseignantsAffectes.value).toBe(1)
   })
 
   it('select/closeModal pilotent selectedEnseignant', async () => {
@@ -95,7 +95,7 @@ describe('useAdminEnseignants (#G1)', () => {
     expect(e.enseignants.value).toEqual([])
     expect(e.totalMatieres.value).toBe(0)
     expect(e.totalClasses.value).toBe(0)
-    expect(e.enseignantsActifs.value).toBe(0)
+    expect(e.enseignantsAffectes.value).toBe(0)
   })
 
   it('accepte une enveloppe enseignants et ignore les éléments invalides (#13)', async () => {
@@ -114,6 +114,6 @@ describe('useAdminEnseignants (#G1)', () => {
     expect(e.enseignants.value).toHaveLength(1)
     expect(e.totalMatieres.value).toBe(1)
     expect(e.totalClasses.value).toBe(1)
-    expect(e.enseignantsActifs.value).toBe(1)
+    expect(e.enseignantsAffectes.value).toBe(1)
   })
 })

@@ -1,31 +1,10 @@
 <template>
   <div class="stats-grid">
-    <div class="stat-card">
-      <i class="fa fa-user stat-icon"></i>
+    <div v-for="c in cartes" :key="c.cle" class="stat-card" :data-compteur="c.cle">
+      <i class="fa stat-icon" :class="c.icone" aria-hidden="true"></i>
       <div class="stat-details">
-        <span class="stat-value"><CountValue :value="enseignants" /></span>
-        <span class="stat-label">Enseignants</span>
-      </div>
-    </div>
-    <div class="stat-card">
-      <i class="fa fa-book stat-icon"></i>
-      <div class="stat-details">
-        <span class="stat-value"><CountValue :value="totalMatieres" /></span>
-        <span class="stat-label">Matières Assignées</span>
-      </div>
-    </div>
-    <div class="stat-card">
-      <i class="fa fa-building stat-icon"></i>
-      <div class="stat-details">
-        <span class="stat-value"><CountValue :value="totalClasses" /></span>
-        <span class="stat-label">Classes Assignées</span>
-      </div>
-    </div>
-    <div class="stat-card">
-      <i class="fa fa-sun-o stat-icon"></i>
-      <div class="stat-details">
-        <span class="stat-value"><CountValue :value="actifs" /></span>
-        <span class="stat-label">Actifs</span>
+        <span class="stat-value"><CountValue :value="c.valeur" /></span>
+        <span class="stat-label">{{ accorder(c.valeur, c.singulier, c.pluriel) }}</span>
       </div>
     </div>
   </div>
@@ -33,17 +12,35 @@
 
 <script setup>
 /**
- * Cartes de statistiques d'AdminEnseignants (#G1 ≤300). Présentation pure : 4 compteurs.
+ * Cartes de statistiques d'AdminEnseignants (#G1 ≤300). Présentation pure.
  * `null` = non mesuré (liste jamais chargée) : rendu « — », jamais 0.
+ *
+ * #869 (recette du 22/12) : chaque libellé s'accorde à son nombre (ENS08 : « 1 enseignant », « 1 classe assignée ») ;
+ * « Actifs » devient « Affectés » — ce qu'il compte : les enseignants qui ont au moins une matière ou une classe — et
+ * le COMPTE se compte à part, « Comptes activés » (ENS07), là seulement où l'activation est suivie (`suiviDesComptes`).
  */
+import { computed } from 'vue'
 import CountValue from '@/components/common/CountValue.vue'
+import { accorder } from '@/utils/affectations'
 
-defineProps({
+const props = defineProps({
   enseignants: { type: Number, default: null },
   totalMatieres: { type: Number, default: null },
   totalClasses: { type: Number, default: null },
-  actifs: { type: Number, default: null },
+  affectes: { type: Number, default: null },
+  comptesActives: { type: Number, default: null },
+  suiviDesComptes: { type: Boolean, default: false },
 })
+
+const cartes = computed(() => [
+  { cle: 'enseignants', icone: 'fa-user', valeur: props.enseignants, singulier: 'Enseignant', pluriel: 'Enseignants' },
+  { cle: 'matieres', icone: 'fa-book', valeur: props.totalMatieres, singulier: 'Matière assignée', pluriel: 'Matières assignées' },
+  { cle: 'classes', icone: 'fa-building', valeur: props.totalClasses, singulier: 'Classe assignée', pluriel: 'Classes assignées' },
+  { cle: 'affectes', icone: 'fa-sun-o', valeur: props.affectes, singulier: 'Affecté', pluriel: 'Affectés' },
+  ...(props.suiviDesComptes
+    ? [{ cle: 'comptes-actives', icone: 'fa-check-circle', valeur: props.comptesActives, singulier: 'Compte activé', pluriel: 'Comptes activés' }]
+    : []),
+])
 </script>
 
 <style scoped lang="scss">

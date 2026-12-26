@@ -5,7 +5,7 @@
       <input
         v-model="search"
         type="text"
-        placeholder="Rechercher par nom, email ou matricule…"
+        placeholder="Rechercher par nom, adresse e-mail ou matricule…"
         class="search-input"
       />
     </div>

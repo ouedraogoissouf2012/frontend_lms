@@ -236,6 +236,8 @@ export const ERROR_MESSAGES = Object.freeze({
   programmeCoefficientIllisible: 'Indiquez un coefficient entier, de 1 à 20, ou laissez vide pour celui de la matière.',
   programmeMatiereEmployee: 'Des leçons, séances, évaluations, quiz ou discussions de cette classe emploient cette matière : elle ne peut pas en être retirée.',
   programmeModificationIncertaine: 'La modification n’a pas pu être confirmée : la fiche est relue, vérifiez le programme.',
+  // #869 : les affectations d'un enseignant (couples matière, classe), validées ensemble.
+  affectationIncertaine: 'L’enregistrement n’a pas pu être confirmé : la liste est relue, et valider de nouveau ne crée aucun doublon.',
   // #678 : le calendrier de l'année (lms_backend#1671).
   calendrierAucunEvenement: 'Aucun événement ce mois-ci.',
   calendrierTitreRequis: 'Indiquez le titre de l’événement.',
