@@ -6,19 +6,30 @@
         <div class="header-content">
           <h1 class="page-title">Gestion des Enseignants</h1>
           <p class="page-subtitle">Liste complète des enseignants et leurs affectations</p>
-          <p v-if="sourceLocale" class="page-subtitle">Heures, taux et séances : non suivis par le LMS.</p>
+          <!-- #869 (ENS04) : ce que cette page ne suit pas, et où se lit ce qui est suivi. -->
+          <p v-if="sourceLocale" class="page-subtitle" data-test="ce-qui-est-suivi">
+            Les heures prévues et le taux de réalisation par matière ne sont pas suivis dans cette école. Les heures faites
+            en visio se lisent dans <RouterLink to="/admin/heures-enseignants">Heures des enseignants</RouterLink>, les
+            séances programmées dans <RouterLink :to="cheminDesSeances">Séances</RouterLink>.
+          </p>
         </div>
-        <button @click="loadEnseignants(true)" class="refresh-btn" :disabled="loading">
-          <i class="fa fa-refresh btn-icon"></i>
-          <span class="btn-text">Actualiser</span>
-        </button>
+        <!-- #869 (ENS01) : pas `.header-actions`, que la règle mobile globale empile et étire (comme #787). -->
+        <div class="enseignants-actions">
+          <BaseButton v-if="auth.peutInscrireLocalement" data-test="ajouter-enseignant" @click="ouvrirAjout">{{ AJOUTER }}</BaseButton>
+          <button @click="loadEnseignants(true)" class="refresh-btn" :disabled="loading">
+            <i class="fa fa-refresh btn-icon"></i>
+            <span class="btn-text">Actualiser</span>
+          </button>
+        </div>
       </div>
 
       <EnseignantsStatsCards
         :enseignants="nbEnseignants"
         :total-matieres="totalMatieres"
         :total-classes="totalClasses"
-        :actifs="enseignantsActifs"
+        :affectes="enseignantsAffectes"
+        :comptes-actives="comptesActives"
+        :suivi-des-comptes="sourceLocale"
       />
 
       <!-- Loading State -->
@@ -36,7 +47,9 @@
       <div v-else-if="enseignants.length === 0" class="empty-state">
         <i class="fa fa-user empty-icon"></i>
         <h3 class="empty-title">Aucun Enseignant</h3>
-        <p class="empty-message">Aucun enseignant n'a été trouvé dans le système.</p>
+        <p v-if="auth.peutInscrireLocalement" class="empty-message">Ajoutez le premier : il recevra une invitation par e-mail.</p>
+        <p v-else class="empty-message">Aucun enseignant n'a été trouvé dans le système.</p>
+        <BaseButton v-if="auth.peutInscrireLocalement" class="empty-action" data-test="ajouter-premier-enseignant" @click="ouvrirAjout">{{ AJOUTER }}</BaseButton>
       </div>
 
       <!-- #673 : filtres statut et spécialité, sur la valeur rendue (comme le filtre serveur). -->
@@ -64,12 +77,17 @@
             v-for="enseignant in enseignantsFiltres"
             :key="enseignant.id"
             :enseignant="enseignant"
+            :gerable="gerable"
+            :en-evidence="enEvidence(enseignant)"
             @view="selectEnseignant"
+            @affecter="ouvrirAffectations"
           />
         </div>
       </div>
 
-      <EnseignantDetailModal :enseignant="selectedEnseignant" @close="closeModal" />
+      <EnseignantDetailModal :enseignant="selectedEnseignant" @close="closeModal" @affecter="ouvrirAffectations" />
+      <EnseignantAjout :ouvert="ajoutOuvert" @cree="apresCreation" @incertain="loadEnseignants(true)" @affecter="affecterLeCompte" @fermer="fermerAjout" />
+      <EnseignantAffectations :enseignant="enAffectation" :enseignants="enseignants" @enregistre="loadEnseignants(true)" @fermer="fermerAffectations" />
     </div>
   </DashboardLayout>
 </template>
@@ -85,15 +103,34 @@ import ContentLoader from '@/components/common/ContentLoader.vue'
 import EnseignantsStatsCards from '@/components/admin/EnseignantsStatsCards.vue'
 import EnseignantCard from '@/components/admin/EnseignantCard.vue'
 import EnseignantDetailModal from '@/components/admin/EnseignantDetailModal.vue'
+import EnseignantAjout from '@/components/admin/EnseignantAjout.vue'
+import EnseignantAffectations from '@/components/admin/EnseignantAffectations.vue'
+import BaseButton from '@/components/ui/BaseButton.vue'
 import { useAdminEnseignants } from '@/composables/useAdminEnseignants'
+import { useGestionDesEnseignants } from '@/composables/useGestionDesEnseignants'
+import { capaciteAccordee } from '@/composables/useNavigation'
+import { useAuthStore } from '@/stores/auth'
+import { ROLES } from '@/constants/roles'
 import { computed, ref } from 'vue'
 import { filtrerEnseignants, specialitesDe } from '@/utils/enseignants'
 
 const {
   enseignants, loading, error, canRetry, sourceLocale, selectedEnseignant,
-  nbEnseignants, totalMatieres, totalClasses, enseignantsActifs,
+  nbEnseignants, totalMatieres, totalClasses, enseignantsAffectes, comptesActives,
   loadEnseignants, selectEnseignant, closeModal,
 } = useAdminEnseignants()
+
+// #869 : ajouter un enseignant (ENS01, ENS03) et gérer ses affectations (ENS05, ENS06). Les affectations s'écrivent au
+// programme des classes : la porte du serveur est `peutGererCatalogueLocal` (comme la fiche, #673).
+const AJOUTER = 'Ajouter un enseignant'
+const auth = useAuthStore()
+const gerable = computed(() => capaciteAccordee('peutGererCatalogueLocal'))
+const cheminDesSeances = computed(() => (auth.user?.role === ROLES.COORDINATEUR ? '/coordinateur/seances' : '/admin/seances'))
+const {
+  ajoutOuvert, enAffectation, courrielEnEvidence, ouvrirAjout, fermerAjout, apresCreation, affecterLeCompte,
+  ouvrirAffectations, fermerAffectations,
+} = useGestionDesEnseignants({ enseignants, recharger: () => loadEnseignants(true), fermerFiche: closeModal })
+const enEvidence = (e) => courrielEnEvidence.value !== '' && String(e?.email ?? '').toLowerCase() === courrielEnEvidence.value
 
 // #673 : filtrés sur la liste chargée, dont les compteurs restent ceux de TOUTE l'école.
 const filtreStatut = ref('')
@@ -114,6 +151,10 @@ const enseignantsFiltres = computed(() => filtrerEnseignants(enseignants.value, 
 .btn-icon {
   font-size: 1.25rem;
 }
+
+/* #869 : « Ajouter un enseignant » à côté d'« Actualiser », sur une ligne, aux deux tailles. */
+.enseignants-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); }
+.empty-action { margin-top: var(--spacing-lg); }
 
 /* Error State */
 .error-state {
@@ -218,6 +259,15 @@ const enseignantsFiltres = computed(() => filtrerEnseignants(enseignants.value, 
     grid-template-columns: 1fr;
   }
 }
+
+/* #869 : au téléphone, « Actualiser » garde son nom (lecteur d'écran) mais montre son icône seule : les deux boutons
+   tiennent sur une ligne. */
+@media (max-width: 480px) {
+  .enseignants-actions .btn-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* #869 (ENS04) : les écrans qui mesurent se voient comme des liens. */
+[data-test='ce-qui-est-suivi'] a { color: var(--primary-color); text-decoration: underline; }
 .enseignants-filtres {
   display: grid;
   gap: var(--spacing-md);

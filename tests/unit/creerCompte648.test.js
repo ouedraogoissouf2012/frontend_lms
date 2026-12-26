@@ -107,11 +107,11 @@ describe('#648 — contrôle local, sans appel réseau', () => {
 })
 
 describe('#788 — aucun mot de passe choisi pour autrui', () => {
-  it('le formulaire n’a AUCUN champ de mot de passe, et son aide dit que le lien part par courriel', () => {
+  it('le formulaire n’a AUCUN champ de mot de passe, et son aide dit que le lien part par e-mail (#869)', () => {
     const w = mount(CompteCreation, AVEC_LIEN)
     expect(w.findAll('input[type="password"]')).toHaveLength(0)
     expect(w.findAll('[data-champ]').map((c) => c.attributes('data-champ'))).toEqual(['nom', 'courriel', 'role'])
-    expect(w.text()).toContain('reçoit par courriel un lien')
+    expect(w.text()).toContain('reçoit par e-mail une invitation : un lien pour activer son compte')
     expect(w.text()).not.toContain('mot de passe initial')
   })
 })
