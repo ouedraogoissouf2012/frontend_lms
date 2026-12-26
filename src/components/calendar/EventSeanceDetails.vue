@@ -6,7 +6,11 @@
       </svg>
       <div>
         <p class="detail-label">Matière</p>
-        <p class="detail-value">{{ eventData.matiere?.nom || eventData.matiere_nom || VALEUR_ABSENTE.matiere }}</p>
+        <p class="detail-value">
+          {{ eventData.matiere?.nom || eventData.matiere_nom || VALEUR_ABSENTE.matiere }}
+          <!-- #913 : la séance facultative le dit à l'apprenant, à côté de la matière. -->
+          <SeanceFacultativeBadge :facultative="eventData.facultative" />
+        </p>
       </div>
     </div>
 
@@ -91,6 +95,7 @@
  * valeurs déjà formatées (date, plage horaire, libellé statut visio). CSS verbatim.
  */
 import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
+import SeanceFacultativeBadge from '@/components/seances/SeanceFacultativeBadge.vue'
 defineProps({
   eventData: { type: Object, required: true },
   formattedDate: { type: String, default: VALEUR_ABSENTE.dateNonFixee },

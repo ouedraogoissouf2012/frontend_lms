@@ -15,6 +15,8 @@
               {{ titre || seance.matiere?.nom || 'Séance' }}
             </h1>
             <p v-if="titre && seance.matiere?.nom" class="text-sm text-gray-600" data-test="seance-matiere">{{ seance.matiere.nom }}</p>
+            <!-- #913 : la séance facultative le dit, sous son titre. -->
+            <SeanceFacultativeBadge :facultative="seance.facultative" />
           </div>
         </div>
 
@@ -68,6 +70,7 @@
 <script setup>
 import { formatDateWeekday, formatTime as fmtTime } from '@/utils/formatters'
 import { computed } from 'vue'
+import SeanceFacultativeBadge from '@/components/seances/SeanceFacultativeBadge.vue'
 import { finEstimee } from '@/utils/seanceStatut'
 /**
  * En-tête de SeanceDetails (#H6 ≤300) : retour, titre matière, grille
