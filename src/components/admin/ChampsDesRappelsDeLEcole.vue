@@ -103,6 +103,12 @@ defineProps({ verrouille: { type: Boolean, default: true } })
   font-weight: 400;
 }
 
+/* Le fuseau, hors du groupe : désactivé (le coordinateur consulte), il doit se voir désactivé comme le groupe. */
+.champs > .champ > .champ-liste:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .champ-case {
   display: flex;
   align-items: center;
