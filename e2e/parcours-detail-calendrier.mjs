@@ -52,7 +52,10 @@ const lireLaFenetre = (page) => page.getByRole('dialog').last().evaluate((d) => 
  * sous le haut de la case : le premier de la semaine en cours (3e mesure : la boîte de la case ne couvre pas ses
  * événements). La séance du jeu n'est pas aujourd'hui (passage de minuit) : le premier `event-seance` du mois.
  */
-async function trouverLaSeance(page) {
+async function trouverLaSeance(page, vueDuJour) {
+  // 4e mesure : en vue Mois, la case du jour de l'admin ne montre que « +29 en plus » ; en vue Jour, toutes ses
+  // séances sont des barres visibles.
+  if (vueDuJour) return page.locator('.event-seance:visible').first()
   const aujourdhui = await page.evaluate(() => new Date().toLocaleDateString('en-CA'))
   const evenements = page.locator('.event-seance')
   await evenements.first().waitFor({ timeout: ATTENTE }).catch(() => {})
@@ -70,7 +73,7 @@ async function trouverLaSeance(page) {
 }
 
 async function ouvrirLaSeance(page, nom) {
-  const evenement = await trouverLaSeance(page)
+  const evenement = await trouverLaSeance(page, nom === 'admin')
   if (!evenement || !(await evenement.isVisible().catch(() => false))) {
     const compte = await page.evaluate(() => ['.event-seance', '.event-item', '.lms-jour-aujourdhui']
       .map((s) => `${s} : ${document.querySelectorAll(s).length}`).join(', '))
@@ -93,6 +96,7 @@ async function parcourir(navigateur, qui) {
     if (qui === 'admin') {
       await page.locator('.calendar-load').first().waitFor({ timeout: ATTENTE }).catch(() => {})
       await page.locator('.calendar-load').first().click().catch(() => {})
+      await page.getByRole('button', { name: 'Jour', exact: true }).click({ timeout: ATTENTE }).catch(() => {})
     } else {
       await page.goto(`${BASE}/coordinateur/seances`, { waitUntil: 'domcontentloaded' })
       // Le glyphe Font Awesome (`::before`) entre dans le nom accessible : la bascule est visée par son texte.
