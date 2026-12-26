@@ -48,8 +48,9 @@ const lireLaFenetre = (page) => page.getByRole('dialog').last().evaluate((d) => 
 /**
  * La séance du jeu : FullCalendar 7 hache ses classes `.fc-*` et ne pose pas ses événements DANS la case du jour ;
  * les crochets stables sont ceux du projet (#628) : `event-seance` (option `eventClass`) et `lms-jour-aujourdhui`
- * (`dayCellClass`). L'événement visé est le premier `event-seance` dont le CENTRE tombe dans la boîte de la case du
- * jour ; la séance du jeu n'est pas aujourd'hui (passage de minuit) : le premier `event-seance` du mois.
+ * (`dayCellClass`). L'événement visé est, dans la COLONNE du jour (centre entre les bords de la case), le plus haut
+ * sous le haut de la case : le premier de la semaine en cours (3e mesure : la boîte de la case ne couvre pas ses
+ * événements). La séance du jeu n'est pas aujourd'hui (passage de minuit) : le premier `event-seance` du mois.
  */
 async function trouverLaSeance(page) {
   const aujourdhui = await page.evaluate(() => new Date().toLocaleDateString('en-CA'))
@@ -59,12 +60,13 @@ async function trouverLaSeance(page) {
   const jour = page.locator('.lms-jour-aujourdhui').first()
   await jour.scrollIntoViewIfNeeded().catch(() => {})
   const c = await jour.boundingBox().catch(() => null)
+  let choisi = null
   for (let i = 0; c && i < await evenements.count(); i += 1) {
     const b = await evenements.nth(i).boundingBox().catch(() => null)
     const [x, y] = b ? [b.x + b.width / 2, b.y + b.height / 2] : [-1, -1]
-    if (x >= c.x && x <= c.x + c.width && y >= c.y && y <= c.y + c.height) return evenements.nth(i)
+    if (x >= c.x && x <= c.x + c.width && y >= c.y && (!choisi || y < choisi.y)) choisi = { i, y }
   }
-  return null
+  return choisi ? evenements.nth(choisi.i) : null
 }
 
 async function ouvrirLaSeance(page, nom) {
