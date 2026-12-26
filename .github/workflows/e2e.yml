@@ -610,6 +610,18 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/fiche-et-visio.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/fiche-et-visio-prepare.json"
           en_e2e node "$PWD/outils/parcours-fiche-et-visio.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/fiche-et-visio-prepare.json" "$PWD/sortie"
 
+      # #871-c (recette du 22/12, SEA06) : Nouvelle séance commence par la classe ; « Sans classe » n'est qu'un choix
+      # explicite. Sur le jeu de base, l'admin, à 1920 puis à 390 : l'ordre des champs, la classe active et rien de
+      # choisi d'office ; « Créer la séance » sans classe, refusé sous la classe ; la première classe du jeu ne laisse
+      # que les matières de son programme (catalogue `GET /proxy/matieres`) ; « Sans classe » choisi, toutes les
+      # matières. Toute requête de création est comptée et coupée : rien n'est créé.
+      - name: Nouvelle seance commence par la classe (#871-c, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-classe-d-abord.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -674,6 +686,7 @@ jobs:
             cat sortie/rappels-preference.md 2>/dev/null || echo "(pas de parcours des rappels de seance)"
             cat sortie/fiche-et-visio.md 2>/dev/null || echo "(pas de parcours de la fiche de classe et de la programmation en visio)"
             cat sortie/rappels-ecole.md 2>/dev/null || echo "(pas de parcours de la carte des rappels de l ecole)"
+            cat sortie/classe-d-abord.md 2>/dev/null || echo "(pas de parcours de la classe d abord dans Nouvelle seance)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -774,6 +787,8 @@ jobs:
             sortie/rappels-ecole.json
             sortie/rappels-ecole.md
             sortie/rappels-ecole-prepare.json
+            sortie/classe-d-abord.json
+            sortie/classe-d-abord.md
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/
