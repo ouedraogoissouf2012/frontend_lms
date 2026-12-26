@@ -27,6 +27,7 @@
       :seance-id="visioStore.activeSeanceId"
       :phrases="consignes.phrases.value"
       :pouvant-parler="consignes.apprenantsPouvantParler.value"
+      :salle="salle"
     />
     <div ref="container" class="visio-room__frame"></div>
   </div>
@@ -96,6 +97,9 @@ const consignes = useConsignesDeCaptation({
   getSeanceId: () => visioStore.activeSeanceId,
   estModerateur: () => visioStore.roomConfig?.estModerateur === true,
 })
+
+// #912 : ce que le panneau « Donner la parole » demande à la salle — ses participants, et l'ordre `askToUnmute`.
+const salle = { participants: room.participants, executer: room.executer }
 
 // L'observation est posée AVANT le montage : un enregistrement déjà en cours à l'entrée doit être reflété, pas manqué.
 room.on('recordingStatusChanged', (payload) => {
