@@ -91,10 +91,19 @@ describe('useAdminSeances (#G1)', () => {
     expect(getClasses).toHaveBeenCalledTimes(1)
   })
 
-  it('viewSeanceDetails et enableVisio sont exposées et sûres à appeler', async () => {
+  // #871 : « Détails » est un lien de la carte ; plus de fonction vide exposée.
+  it('enableVisio est exposée et sûre à appeler ; aucun « Détails » inerte', async () => {
     const s = await setup()
-    expect(() => s.viewSeanceDetails({ id: 1 })).not.toThrow()
+    expect(s.viewSeanceDetails).toBeUndefined()
     expect(() => s.enableVisio({ id: 1 })).not.toThrow()
+  })
+
+  // #871 (SEA03) : les bornes lues par le serveur, telles quelles, pour les dire sous le filtre des dates.
+  it('expose les bornes de `meta` ; sans `meta`, rien', async () => {
+    getSeances.mockResolvedValue({ success: true, data: [], meta: { date_debut: '2026-12-25', date_fin: '2027-01-24', total_seances: 0 } })
+    expect((await setup()).bornes.value).toEqual({ date_debut: '2026-12-25', date_fin: '2027-01-24' })
+    getSeances.mockResolvedValue({ success: true, data: [] })
+    expect((await setup()).bornes.value).toBe(null)
   })
 
   // #315 — clé de cache scopée par `days` (correction du service croisé 30↔7)
