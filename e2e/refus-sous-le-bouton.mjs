@@ -7,6 +7,8 @@ export const FICHE_OUVERTE = 'fiche de la séance ouverte'
 export const AUCUN_TOAST = 'aucun toast'
 export const MOTIF_LU = 'motif lu'
 export const AUCUN_MOTIF = 'aucun motif sous le bouton'
+export const SEANCE_RELUE = 'séance relue : « Rejoindre la visio » proposé'
+export const FICHE_RELUE = 'fiche relue : « Rejoindre le cours » proposé'
 
 const propre = (texte) => String(texte ?? '').replace(/\s+/g, ' ').trim()
 
@@ -29,6 +31,27 @@ export function lectureDesToasts(textes) {
 }
 
 /**
+ * #906 — les boutons du pied de la fenêtre, après un démarrage RÉUSSI suivi d'une entrée coupée : la fenêtre a relu la
+ * séance, désormais en direct. « Rejoindre la visio » y est proposé pour réessayer, et plus aucun « Démarrer… ».
+ * @param {string[]} boutons les textes des boutons du pied de la fenêtre
+ */
+export const lectureDeLaSeance = (boutons) => lectureRelue(boutons, 'Rejoindre la visio', SEANCE_RELUE)
+
+/**
+ * #906 — au téléphone, les boutons de la fiche de la séance après le même geste : la fiche a relu la séance, en direct.
+ * « Rejoindre le cours » y est proposé, et plus aucun « Démarrer… ».
+ * @param {string[]} boutons les textes des boutons de la fiche
+ */
+export const lectureDeLaFicheRelue = (boutons) => lectureRelue(boutons, 'Rejoindre le cours', FICHE_RELUE)
+
+function lectureRelue(boutons, rejoindre, relue) {
+  const lus = (boutons ?? []).map(propre).filter(Boolean)
+  const propose = lus.includes(rejoindre)
+  const demarrer = lus.some((b) => b.startsWith('Démarrer'))
+  return propose && !demarrer ? relue : `boutons : ${lus.join(' | ') || '(aucun)'}`
+}
+
+/**
  * Ce que l'écran doit montrer, par taille.
  * - grand : le calendrier (FullCalendar), la fenêtre de l'événement, « Démarrer la visio » coupé à l'entrée (`join`) ;
  * - téléphone : la liste du calendrier ouvre la fiche de la séance (#861), « Démarrer le cours » coupé à l'entrée.
@@ -41,11 +64,13 @@ export function constatsRefus(taille) {
       { libelle: 'calendrier : l’entrée coupée laisse la fenêtre de l’événement ouverte', ou: 'fenetre', attendu: FENETRE_OUVERTE, exact: true },
       { libelle: 'calendrier : le motif sous le bouton de démarrage, dans la fenêtre', ...motif },
       { libelle: 'calendrier : aucun toast', ...toast },
+      { libelle: 'calendrier : après le démarrage, la fenêtre relit la séance (#906)', ou: 'seance', attendu: SEANCE_RELUE, exact: true },
     ]
     : [
       { libelle: 'calendrier au téléphone : la séance touchée ouvre sa fiche', ou: 'fiche', attendu: FICHE_OUVERTE, exact: true },
       { libelle: 'calendrier au téléphone : le motif sous « Démarrer le cours »', ...motif },
       { libelle: 'calendrier au téléphone : aucun toast', ...toast },
+      { libelle: 'calendrier au téléphone : après le démarrage, la fiche relit la séance (#906)', ou: 'seance', attendu: FICHE_RELUE, exact: true },
     ]
 }
 
