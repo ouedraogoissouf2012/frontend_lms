@@ -16,7 +16,8 @@ const ROLE_LABELS = {
 
 /**
  * Couche données des paramètres enseignant (#H11 ≤300) : utilisateur courant,
- * préférences de notifications (persistées localStorage), ouverture de la modale
+ * « notifications par email » (persistée localStorage, front#920 ; les rappels de
+ * séance sont sur le serveur, useRappelsDeSeance, front#914), ouverture de la modale
  * de changement de mot de passe, déconnexion. La vue ne fait plus que câbler. Le
  * changement lui-même vit dans MonMotDePasseModal / useMonMotDePasse (#674).
  */
@@ -25,7 +26,6 @@ export function useTeacherSettings() {
 
   const user = ref(null)
   const emailNotifications = ref(true)
-  const seanceReminders = ref(true)
   const showPasswordModal = ref(false)
 
   function getRoleLabel(role) {
@@ -35,7 +35,6 @@ export function useTeacherSettings() {
   function savePreferences() {
     const preferences = {
       emailNotifications: emailNotifications.value,
-      seanceReminders: seanceReminders.value
     }
     localStorage.setItem(STORAGE_KEYS.TEACHER_PREFERENCES, JSON.stringify(preferences))
     console.log('[SETTINGS] Préférences sauvegardées:', preferences)
@@ -47,7 +46,6 @@ export function useTeacherSettings() {
     if (saved) {
       const preferences = JSON.parse(saved)
       emailNotifications.value = preferences.emailNotifications ?? true
-      seanceReminders.value = preferences.seanceReminders ?? true
     }
   }
 
@@ -65,7 +63,7 @@ export function useTeacherSettings() {
   })
 
   return {
-    user, emailNotifications, seanceReminders, showPasswordModal,
+    user, emailNotifications, showPasswordModal,
     getRoleLabel, savePreferences, loadPreferences, logout,
   }
 }

@@ -24,6 +24,7 @@ import { endpointsCalendrier } from './endpointsCalendrier.js'
 import { endpointsEmploiDuTemps } from './endpointsEmploiDuTemps.js'
 import { endpointsProfilEnseignant } from './endpointsProfilEnseignant.js'
 import { endpointsEleves } from './endpointsEleves.js'
+import { endpointsNotifications } from './endpointsNotifications.js'
 
 // Préfixes de frontière (#26) — source unique, évite la dérive proxy/lms.
 const KLASSCI = '/proxy'
@@ -266,15 +267,8 @@ export const endpoints = {
     restore: (chapterId) => `/chapters/${chapterId}/restore`,
   },
 
-  notifications: {
-    list: '/notifications',
-    unreadCount: '/notifications/unread-count',
-    recent: '/notifications/recent',
-    markAsRead: (id) => `/notifications/${id}/mark-as-read`,
-    markAllAsRead: '/notifications/mark-all-as-read',
-    delete: (id) => `/notifications/${id}`,
-    deleteReadAll: '/notifications/read/all',
-  },
+  // La cloche et les préférences de notification (endpointsNotifications.js, sortis pour la garde de taille).
+  ...endpointsNotifications,
 
   knowledgeChecks: {
     list: '/knowledge-checks',

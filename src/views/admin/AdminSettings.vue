@@ -21,6 +21,7 @@
         <SettingsNotifications
           v-model:email-notifications="emailNotifications"
           v-model:system-alerts="systemAlerts"
+          :avec-rappels="hasRole(user, ROLES.COORDINATEUR)"
           @save="savePreferences"
         />
 
@@ -64,6 +65,7 @@ import MonProfilForm from '@/components/compte/MonProfilForm.vue'
 import VisioConsentSettings from '@/components/visio/VisioConsentSettings.vue'
 import { useAdminSettings } from '@/composables/useAdminSettings'
 import { aUnEcranDeConsentement } from '@/utils/consentementVisio'
+import { hasRole, ROLES } from '@/constants/roles'
 
 const {
   user,
