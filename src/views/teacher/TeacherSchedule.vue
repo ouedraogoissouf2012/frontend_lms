@@ -53,7 +53,8 @@ async function handleEventAction({ type, data }) {
     case 'startVisio':
       // #906 : le calendrier est relu après CHAQUE démarrage tenté, comme « Mes séances » : un démarrage réussi suivi
       // d'une entrée refusée doit montrer la séance en direct ; la fenêtre restée ouverte relit alors son événement.
-      if (await entree.demarrer(data)) await calendarRef.value?.refreshEvents?.()
+      await entree.demarrer(data)
+      await calendarRef.value?.refreshEvents?.()
       break
 
     case 'activateVisio':
