@@ -83,11 +83,11 @@ describe('SEA07 — les deux formulaires le disent, en direct', () => {
 })
 
 describe('SEA01 — Nouvelle séance : « Enseignant responsable », proposé à partir de la classe et de la matière', () => {
-  it('le libellé est là, et la consigne tant que la matière n’est pas choisie', async () => {
+  it('le libellé est là, et la consigne tant que la classe n’est pas choisie (#871-c : la classe d’abord)', async () => {
     const w = monterCreation()
     await ouvrir(w)
     expect(responsable(w).text()).toContain('Enseignant responsable')
-    expect(responsable(w).text()).toContain('Choisissez la matière et la classe.')
+    expect(responsable(w).text()).toContain('Choisissez la classe et la matière.')
     expect(m.details).not.toHaveBeenCalled()
   })
 
@@ -111,9 +111,10 @@ describe('SEA01 — Nouvelle séance : « Enseignant responsable », proposé à
     expect(responsable(w).text()).toContain('la séance restera à la gestion')
   })
 
-  it('sans classe : aucun responsable, sans lecture', async () => {
+  it('« Sans classe » choisi (#871-c : un choix explicite) : aucun responsable, sans lecture', async () => {
     const w = monterCreation()
     await ouvrir(w)
+    await w.find('select[name="classe"]').setValue('sans-classe')
     await w.find('select[name="matiere"]').setValue('5')
     await flushPromises()
     expect(responsable(w).text()).toContain('Sans classe, aucun enseignant n’est désigné : la séance restera à la gestion.')
