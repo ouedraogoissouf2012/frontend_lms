@@ -25,6 +25,7 @@ import { endpointsEmploiDuTemps } from './endpointsEmploiDuTemps.js'
 import { endpointsProfilEnseignant } from './endpointsProfilEnseignant.js'
 import { endpointsEleves } from './endpointsEleves.js'
 import { endpointsNotifications } from './endpointsNotifications.js'
+import { endpointsReglagesDeLEcole } from './endpointsReglagesDeLEcole.js'
 
 // Préfixes de frontière (#26) — source unique, évite la dérive proxy/lms.
 const KLASSCI = '/proxy'
@@ -269,6 +270,8 @@ export const endpoints = {
 
   // La cloche et les préférences de notification (endpointsNotifications.js, sortis pour la garde de taille).
   ...endpointsNotifications,
+  // lms_backend#1936 : les rappels de séance et le fuseau de l'école (endpointsReglagesDeLEcole.js).
+  ...endpointsReglagesDeLEcole,
 
   knowledgeChecks: {
     list: '/knowledge-checks',
