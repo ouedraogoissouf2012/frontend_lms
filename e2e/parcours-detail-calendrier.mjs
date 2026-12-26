@@ -46,18 +46,34 @@ const lireLaFenetre = (page) => page.getByRole('dialog').last().evaluate((d) => 
   [...d.querySelectorAll('.detail-label')].map((l) => [l.textContent.trim(), l.nextElementSibling?.textContent.trim() ?? ''])))
 
 /**
- * La séance du jeu : FullCalendar 7 hache ses classes `.fc-*` ; les crochets stables sont ceux du projet (#628) :
- * `event-seance` sur l'événement (option `eventClass`), `lms-jour-aujourdhui` sur la case du jour (`dayCellClass`).
- * Dans la case du jour si la séance est aujourd'hui (pour le navigateur), sinon la première séance du mois.
+ * La séance du jeu : FullCalendar 7 hache ses classes `.fc-*` et ne pose pas ses événements DANS la case du jour ;
+ * les crochets stables sont ceux du projet (#628) : `event-seance` (option `eventClass`) et `lms-jour-aujourdhui`
+ * (`dayCellClass`). L'événement visé est le premier `event-seance` dont le CENTRE tombe dans la boîte de la case du
+ * jour ; la séance du jeu n'est pas aujourd'hui (passage de minuit) : le premier `event-seance` du mois.
  */
-async function ouvrirLaSeance(page, nom) {
+async function trouverLaSeance(page) {
   const aujourdhui = await page.evaluate(() => new Date().toLocaleDateString('en-CA'))
-  const portee = seance.date === aujourdhui ? '.lms-jour-aujourdhui .event-seance' : '.event-seance'
-  const evenement = page.locator(portee).first()
-  await evenement.waitFor({ timeout: ATTENTE }).catch(() => {})
-  if (!(await evenement.isVisible().catch(() => false))) {
+  const evenements = page.locator('.event-seance')
+  await evenements.first().waitFor({ timeout: ATTENTE }).catch(() => {})
+  if (seance.date !== aujourdhui) return evenements.first()
+  const jour = page.locator('.lms-jour-aujourdhui').first()
+  await jour.scrollIntoViewIfNeeded().catch(() => {})
+  const c = await jour.boundingBox().catch(() => null)
+  for (let i = 0; c && i < await evenements.count(); i += 1) {
+    const b = await evenements.nth(i).boundingBox().catch(() => null)
+    const [x, y] = b ? [b.x + b.width / 2, b.y + b.height / 2] : [-1, -1]
+    if (x >= c.x && x <= c.x + c.width && y >= c.y && y <= c.y + c.height) return evenements.nth(i)
+  }
+  return null
+}
+
+async function ouvrirLaSeance(page, nom) {
+  const evenement = await trouverLaSeance(page)
+  if (!evenement || !(await evenement.isVisible().catch(() => false))) {
+    const compte = await page.evaluate(() => ['.event-seance', '.event-item', '.lms-jour-aujourdhui']
+      .map((s) => `${s} : ${document.querySelectorAll(s).length}`).join(', '))
     await capturer(page, `${nom}-sans-seance`)
-    return { echec: `aucune séance (${portee}) dans le calendrier, séance du jeu le ${seance.date}` }
+    return { echec: `aucune séance dans la case du jour (${compte}), séance du jeu le ${seance.date}` }
   }
   await evenement.click()
   await page.getByRole('dialog').last().waitFor({ timeout: ATTENTE }).catch(() => {})
@@ -77,7 +93,8 @@ async function parcourir(navigateur, qui) {
       await page.locator('.calendar-load').first().click().catch(() => {})
     } else {
       await page.goto(`${BASE}/coordinateur/seances`, { waitUntil: 'domcontentloaded' })
-      await page.getByRole('button', { name: 'Calendrier', exact: true }).click({ timeout: ATTENTE }).catch(() => {})
+      // Le glyphe Font Awesome (`::before`) entre dans le nom accessible : la bascule est visée par son texte.
+      await page.locator('.view-toggle .toggle-btn', { hasText: 'Calendrier' }).click({ timeout: ATTENTE }).catch(() => {})
     }
     await page.locator('.event-seance').first().waitFor({ timeout: ATTENTE }).catch(() => {})
     return await ouvrirLaSeance(page, qui)
