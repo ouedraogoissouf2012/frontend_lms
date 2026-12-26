@@ -1,0 +1,115 @@
+// #877 — la fenêtre de détail d'une séance ouverte depuis un calendrier, à l'écran. Le jeu (e2e/detail-calendrier.php)
+// monte une séance dans 2 h, copie de la séance modèle (classe, matière, enseignant). Deux calendriers, deux fenêtres :
+// - l'admin, tableau de bord : « Charger le calendrier », un clic sur la séance du jour du jeu → CalendarEventModal ;
+// - le coordinateur, /coordinateur/seances, vue « Calendrier » : un clic sur la séance → EventDetailModal
+//   (useEventDetail, qui lit `extendedProps.data`).
+// Chaque fenêtre est lue (libellé → valeur) : la classe, la matière et l'enseignant doivent y être, et ne pas valoir
+// « … non précisé(e) ». Captures `captures/detail-calendrier/{admin,coordinateur}_{clair,sombre}.png`.
+//
+// Usage : node e2e/parcours-detail-calendrier.mjs <jeu.json> <detail-calendrier-prepare.json> <dossier de sortie>
+import { chromium } from 'playwright'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { connecter } from './connexion.mjs'
+
+const [fichierJeu, fichierPrepare, sortie] = process.argv.slice(2)
+if (!fichierJeu || !fichierPrepare || !sortie) {
+  console.error('usage : parcours-detail-calendrier.mjs <jeu.json> <detail-calendrier-prepare.json> <sortie>')
+  process.exit(2)
+}
+const BASE = 'http://127.0.0.1:4173'
+const jeu = JSON.parse(readFileSync(fichierJeu, 'utf8'))
+const seance = JSON.parse(readFileSync(fichierPrepare, 'utf8'))
+const dossier = join(sortie, 'captures', 'detail-calendrier')
+mkdirSync(dossier, { recursive: true })
+const ATTENTE = 20000
+const ABSENTES = ['Classe non précisée', 'Matière non précisée', 'Enseignant non précisé', 'Non précisé']
+const CHAMPS = ['Classe', 'Matière', 'Enseignant']
+
+const basculer = (page, sombre) => page.evaluate((s) => {
+  document.documentElement.classList.toggle('dark', s)
+  document.documentElement.setAttribute('data-theme', s ? 'dark' : 'light')
+}, sombre)
+
+async function capturer(page, nom) {
+  for (const [theme, sombre] of [['clair', false], ['sombre', true]]) {
+    await basculer(page, sombre)
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: join(dossier, `${nom}_${theme}.png`) })
+  }
+  await basculer(page, false)
+}
+
+/** La fenêtre ouverte, lue libellé → valeur (`.detail-label` suivi de `.detail-value`). */
+const lireLaFenetre = (page) => page.getByRole('dialog').last().evaluate((d) => Object.fromEntries(
+  [...d.querySelectorAll('.detail-label')].map((l) => [l.textContent.trim(), l.nextElementSibling?.textContent.trim() ?? ''])))
+
+/** La séance du jeu dans la case de son jour ; un clic ouvre sa fenêtre, lue. */
+async function ouvrirLaSeance(page, nom) {
+  const evenement = page.locator(`td[data-date="${seance.date}"] .fc-event`).first()
+  await evenement.waitFor({ timeout: ATTENTE }).catch(() => {})
+  if (!(await evenement.isVisible().catch(() => false))) return { echec: `aucune séance le ${seance.date} dans le calendrier` }
+  await evenement.click()
+  await page.getByRole('dialog').last().waitFor({ timeout: ATTENTE }).catch(() => {})
+  const lu = await lireLaFenetre(page).catch(() => ({}))
+  await capturer(page, nom)
+  return { lu }
+}
+
+async function parcourir(navigateur, qui) {
+  const contexte = await navigateur.newContext({ viewport: { width: 1920, height: 1080 } })
+  const page = await contexte.newPage()
+  try {
+    const { connecte, alerte } = await connecter(page, BASE, jeu.comptes[qui], process.env.E2E_MOT_DE_PASSE)
+    if (!connecte) return { echec: `connexion refusée : ${alerte}` }
+    if (qui === 'admin') {
+      await page.locator('.calendar-load').first().waitFor({ timeout: ATTENTE }).catch(() => {})
+      await page.locator('.calendar-load').first().click().catch(() => {})
+    } else {
+      await page.goto(`${BASE}/coordinateur/seances`, { waitUntil: 'domcontentloaded' })
+      await page.getByRole('button', { name: 'Calendrier', exact: true }).click({ timeout: ATTENTE }).catch(() => {})
+    }
+    await page.locator('.fc-event').first().waitFor({ timeout: ATTENTE }).catch(() => {})
+    return await ouvrirLaSeance(page, qui)
+  } catch (erreur) {
+    await page.screenshot({ path: join(dossier, `erreur_${qui}.png`), fullPage: true }).catch(() => {})
+    return { echec: `erreur du parcours : ${String(erreur?.message ?? erreur).split('\n').slice(0, 6).join(' | ').slice(0, 800)}` }
+  } finally {
+    await contexte.close()
+  }
+}
+
+/** Un champ est dit si son libellé est dans la fenêtre et que sa valeur n'est ni vide ni « … non précisé(e) ». */
+const dit = (lu, champ) => typeof lu?.[champ] === 'string' && lu[champ] !== '' && !ABSENTES.includes(lu[champ])
+
+const navigateur = await chromium.launch()
+const resultats = []
+try {
+  for (const qui of ['admin', 'coordinateur']) resultats.push({ qui, ...(await parcourir(navigateur, qui)) })
+} finally {
+  await navigateur.close()
+}
+
+const lignes = ['### La fenêtre de détail d’une séance depuis un calendrier (#877)', '', `Séance du jeu : ${seance.date}, ${seance.plage}.`, '']
+let vert = resultats.length === 2
+for (const r of resultats) {
+  lignes.push(`#### ${r.qui}`)
+  if (r.echec) {
+    vert = false
+    lignes.push(`- ROUGE : ${r.echec}`)
+  } else {
+    for (const champ of CHAMPS) {
+      const ok = dit(r.lu, champ)
+      if (!ok) vert = false
+      lignes.push(`- ${ok ? 'VERT' : 'ROUGE'} : ${champ} dit — lu : « ${r.lu?.[champ] ?? '(libellé absent)'} »`)
+    }
+    lignes.push(`- lu en entier : ${JSON.stringify(r.lu)}`)
+  }
+  lignes.push('')
+}
+lignes.push(`Captures : \`captures/detail-calendrier/{admin,coordinateur}_{clair,sombre}.png\`. Verdict : ${vert ? 'VERT' : 'ROUGE'}.`)
+const markdown = `${lignes.join('\n')}\n`
+writeFileSync(join(sortie, 'detail-calendrier.json'), JSON.stringify({ seance, resultats }, null, 2))
+writeFileSync(join(sortie, 'detail-calendrier.md'), markdown)
+console.log(markdown)
+process.exit(vert ? 0 : 1)
