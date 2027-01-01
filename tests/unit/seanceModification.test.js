@@ -14,10 +14,17 @@ const m = vi.hoisted(() => ({
   updateSeance: vi.fn(), fetchTeacherMatieres: vi.fn(), clearCache: vi.fn(), clearCacheByPrefix: vi.fn(),
   role: { valeur: 'enseignant' },
 }))
-vi.mock('@/services/lmsSeances', () => ({ lmsSeancesService: { updateSeance: (...a) => m.updateSeance(...a) } }))
+vi.mock('@/services/lmsSeances', () => ({
+  lmsSeancesService: {
+    updateSeance: (...a) => m.updateSeance(...a),
+    // #871 : la gestion lit les éligibles du couple ; aucun ici, le responsable actuel reste (aucun responsable_id).
+    getResponsablesEligibles: async () => ({ eligibles: [], proposeId: null }),
+  },
+}))
 vi.mock('@/services/teacherReferentials', () => ({ fetchTeacherMatieres: (...a) => m.fetchTeacherMatieres(...a) }))
 vi.mock('@/services/cache', () => ({ clearCache: (...a) => m.clearCache(...a), clearCacheByPrefix: (...a) => m.clearCacheByPrefix(...a) }))
 vi.mock('@/services/api', () => ({ auth: { getUser: () => ({ id: 1, role: m.role.valeur }) } }))
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { role: m.role.valeur } }) }))
 
 import SeanceEditAction from '@/components/seances/SeanceEditAction.vue'
 import SeanceCard from '@/components/seances/SeanceCard.vue'

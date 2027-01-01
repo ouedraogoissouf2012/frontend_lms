@@ -12,6 +12,8 @@ const m = vi.hoisted(() => ({
 }))
 vi.mock('@/services/lmsSeances', () => ({ lmsSeancesService: { createSeance: (...a) => m.createSeance(...a) } }))
 vi.mock('@/services/teacherReferentials', () => ({ fetchTeacherMatieres: (...a) => m.fetchTeacherMatieres(...a) }))
+// #871 : le responsable ne se choisit que par la gestion ; ici un enseignant, la charge n'en porte pas.
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { role: 'enseignant' } }) }))
 vi.mock('@/services/cache', () => ({
   clearCache: (...a) => m.clearCache(...a), clearCacheByPrefix: (...a) => m.clearCacheByPrefix(...a),
 }))
