@@ -52,7 +52,11 @@
               :valide="valides.includes(champ.cle)"
               @update:model-value="modifier(champ.cle, $event)"
               @quitter="quitter(champ.cle)"
-            />
+            >
+              <template v-if="champ.cle === 'telephone_demandeur'" #avant>
+                <IndicatifPays :id="`${champ.cle}-indicatif`" :model-value="valeurs.pays_telephone" @update:model-value="choisirPays" />
+              </template>
+            </ChampDemande>
           </div>
 
           <button
@@ -93,12 +97,13 @@ import AtoutsEcole from '@/components/ouvrirEcole/AtoutsEcole.vue'
 import BandeauOuvrirEcole from '@/components/ouvrirEcole/BandeauOuvrirEcole.vue'
 import ChampDemande from '@/components/ouvrirEcole/ChampDemande.vue'
 import DemandeEnvoyee from '@/components/ouvrirEcole/DemandeEnvoyee.vue'
+import IndicatifPays from '@/components/ouvrirEcole/IndicatifPays.vue'
 import PanneauOuvrirEcole from '@/components/ouvrirEcole/PanneauOuvrirEcole.vue'
 import ResumeDesErreurs from '@/components/ouvrirEcole/ResumeDesErreurs.vue'
 
 const {
   valeurs, erreurs, aCorriger, valides, erreurGenerale, facultatifsOuverts, envoyee, loading,
-  modifier, quitter, basculerFacultatifs, envoyer,
+  modifier, choisirPays, quitter, basculerFacultatifs, envoyer,
 } = useDemandeEcole()
 
 const exiges = CHAMPS.filter((c) => !c.facultatif)

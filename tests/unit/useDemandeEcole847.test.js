@@ -119,7 +119,7 @@ describe('#847 — useDemandeEcole : l’envoi', () => {
     remplir(d, { ...VALIDE, telephone_demandeur: '+225 07 00 00 00' })
     await d.envoyer()
     d.modifier('telephone_demandeur', '1'.repeat(41))
-    expect(d.erreurs.value.telephone_demandeur).toBe('40 caractères au plus.')
+    expect(d.erreurs.value.telephone_demandeur).toBe('40 caractères au plus, indicatif compris.')
     d.modifier('telephone_demandeur', '+225 07 00 00 01')
     expect(d.erreurs.value.telephone_demandeur).toBeUndefined()
   })

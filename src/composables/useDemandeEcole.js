@@ -1,6 +1,7 @@
 import { computed, reactive, ref } from 'vue'
 import { useSchoolRequest } from '@/composables/useSchoolRequest'
 import { CHAMPS, chargeUtile, erreursDuServeur, validerChamp, validerLeFormulaire } from '@/utils/demandeEcole'
+import { PAYS_PAR_DEFAUT, paysDuNumero, remplacerIndicatif } from '@/utils/indicatifsPays'
 
 const FACULTATIFS = new Set(CHAMPS.filter((c) => c.facultatif).map((c) => c.cle))
 
@@ -11,13 +12,16 @@ const FACULTATIFS = new Set(CHAMPS.filter((c) => c.facultatif).map((c) => c.cle)
  * chaque frappe. Une 422 du serveur est rattachée à son champ, et s'efface dès que ce champ change. Une erreur sur un
  * champ facultatif ouvre la partie facultative, pour que le champ accusé soit visible.
  *
+ * #865 T53 : le pays de l'indicatif du téléphone (`pays_telephone`, « CI » par défaut) est rangé avec les valeurs ; un
+ * indicatif saisi en tête du numéro le fait suivre, et choisir un pays remplace l'indicatif saisi.
+ *
  * L'envoi passe par useSchoolRequest (le service et le message d'échec du front) ; ce composable n'appelle jamais le
  * réseau lui-même.
  */
 export function useDemandeEcole() {
   const { loading, error, fieldErrors, submit } = useSchoolRequest()
 
-  const valeurs = reactive(Object.fromEntries(CHAMPS.map((c) => [c.cle, ''])))
+  const valeurs = reactive({ ...Object.fromEntries(CHAMPS.map((c) => [c.cle, ''])), pays_telephone: PAYS_PAR_DEFAUT })
   const quittes = reactive({})
   const serveur = reactive({})
   const envoiRefuse = ref(false)
@@ -31,7 +35,7 @@ export function useDemandeEcole() {
   const erreurs = computed(() => {
     const out = {}
     for (const { cle } of CHAMPS) {
-      const message = serveur[cle] ?? (juge(cle) ? validerChamp(cle, valeurs[cle]) : null)
+      const message = serveur[cle] ?? (juge(cle) ? validerChamp(cle, valeurs[cle], valeurs) : null)
       if (message) out[cle] = message
     }
     return out
@@ -50,6 +54,12 @@ export function useDemandeEcole() {
   function modifier(cle, valeur) {
     valeurs[cle] = valeur
     delete serveur[cle]
+    if (cle === 'telephone_demandeur') valeurs.pays_telephone = paysDuNumero(valeur, valeurs.pays_telephone) ?? valeurs.pays_telephone
+  }
+
+  function choisirPays(code) {
+    valeurs.pays_telephone = code
+    modifier('telephone_demandeur', remplacerIndicatif(valeurs.telephone_demandeur, code))
   }
 
   function quitter(cle) {
@@ -112,6 +122,7 @@ export function useDemandeEcole() {
     envoyee,
     loading,
     modifier,
+    choisirPays,
     quitter,
     basculerFacultatifs,
     envoyer,
