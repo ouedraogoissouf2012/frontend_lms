@@ -182,8 +182,9 @@ async function etats(page, taille, lectures) {
   await simuler(page, VIDE, UNE_ARCHIVEE)
   await ouvrirLesSessions(page)
   await page.waitForTimeout(500)
-  const texteArchivees = await texte(page.locator('.empty-state, .admin-institutions-container > p').filter({ hasText: /archivées/ }))
-  lectures.etats.archiveesMasquees = /archivées sont masquées/.test(texteArchivees) && !(await texte(vide)).includes('Aucune session pour le moment')
+  // Le message de #611, où qu'il soit (l'écran d'avant le pose en <p> ; la case « Voir les … archivées » n'est PAS lui).
+  const masquees = page.locator('.empty-state, .admin-institutions-container > p').filter({ hasText: /archivées sont masquées/ })
+  lectures.etats.archiveesMasquees = (await visible(masquees.first(), ATTENTE)) && !(await texte(vide)).includes('Aucune session pour le moment')
   await capturer(page, 'etat-archivees-masquees', taille)
   await page.unrouteAll({ behavior: 'wait' })
 
