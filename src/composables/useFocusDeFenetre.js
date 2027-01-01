@@ -81,11 +81,7 @@ export function useFocusDeFenetre({ visible, conteneur, surEchap }) {
     if (rang === -1) return
     pile.splice(rang, 1)
     document.removeEventListener('keydown', surTouche)
-    const cible = ouvreur
     ouvreur = null
-    const actif = document.activeElement
-    const focusPerdu = !actif || actif === document.body || Boolean(conteneur.value?.contains(actif))
-    if (focusPerdu && cible?.isConnected) cible.focus()
   }
 
   watch(visible, (ouverte, avant) => {
