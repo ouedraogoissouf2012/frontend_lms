@@ -44,10 +44,13 @@ defineEmits(['select'])
   border-bottom: 1px solid var(--border-primary);
 }
 
+/* #913 (F5a) : au téléphone, les onglets qui ne tiennent plus défilent DANS la barre, jamais la page (#870). */
 .tabs-nav {
   display: flex;
   margin: 0;
   padding: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .tab-button,
