@@ -37,6 +37,7 @@ const ATTENTE = 15000
 const COURT = 5000
 
 const chemin = (url) => new URL(url).pathname
+const CHAMP = '[data-test="responsable-prevu"]'
 const estEligibles = (r) => r.request().method() === 'GET' && chemin(r.url()).endsWith('/lms/seances/responsables-eligibles')
 // Une lecture DEMANDÉE par l'écran se compte à sa requête : une réponse servie par le cache n'émet pas toujours `response`.
 const estLectureDemandee = (q) => q.method() === 'GET' && chemin(q.url()).endsWith('/lms/seances/responsables-eligibles')
@@ -50,7 +51,9 @@ const basculer = (page, sombre) => page.evaluate((s) => {
   document.documentElement.classList.toggle('dark', s)
   document.documentElement.setAttribute('data-theme', s ? 'dark' : 'light')
 }, sombre)
-async function capturer(page, etape, compte, taille) {
+/** La page en clair puis en sombre ; `cible` (le champ, ou les conflits) est d'abord amenée dans la fenêtre, qui défile. */
+async function capturer(page, etape, compte, taille, cible = null) {
+  if (cible) await cible.scrollIntoViewIfNeeded({ timeout: COURT }).catch(() => {})
   for (const [theme, sombre] of [['clair', false], ['sombre', true]]) {
     await basculer(page, sombre)
     await page.waitForTimeout(300)
@@ -133,7 +136,7 @@ async function creer(page, compte, taille, lectures) {
   const choix = choixDuCompte(compte, prepare)
   if (champ) await fenetre.locator('select[name="responsable"]').selectOption({ label: choix === prepare.invite ? `${choix.nom} ${MARQUE_INVITATION}` : choix.nom })
   await remplir(fenetre, `Séance responsable ${compte} ${taille.nom} E2E`, prepare.creneaux[compte][taille.nom])
-  await capturer(page, 'creation', compte, taille)
+  await capturer(page, 'creation', compte, taille, fenetre.locator(CHAMP))
   const envoi = page.waitForResponse(estEnvoi('POST'), { timeout: ATTENTE }).catch(() => null)
   await fenetre.getByRole('button', { name: 'Créer la séance' }).click()
   lectures.creation = await lireLEnvoi(await envoi)
@@ -166,7 +169,7 @@ async function modifier(page, compte, taille, lectures) {
   const fenetre = await ouvrirLaModification(page)
   if (!fenetre) return `carte du TP ${prepare.seance.id} absente de « Séances »`
   lectures.modification = await lireLeChamp(fenetre)
-  await capturer(page, 'modification', compte, taille)
+  await capturer(page, 'modification', compte, taille, fenetre.locator(CHAMP))
   const champ = fenetre.locator('select[name="responsable"]')
   if (!lectures.modification) return null
   await champ.selectOption({ label: `${prepare.invite.nom} ${MARQUE_INVITATION}` })
@@ -176,13 +179,13 @@ async function modifier(page, compte, taille, lectures) {
     message: await texteDe(fenetre.locator('.form-error')),
     conflits: await texteDe(fenetre.locator('.seance-conflits')),
   }
-  await capturer(page, 'conflit', compte, taille)
+  await capturer(page, 'conflit', compte, taille, fenetre.locator('.seance-conflits'))
   await champ.selectOption({ label: LIBELLE_AUCUN })
   lectures.aucun = await enregistrer(page, fenetre)
 
   const rouverte = await ouvrirLaModification(page)
   const actuel = rouverte ? await lireLeChamp(rouverte) : null
-  await capturer(page, 'actuel', compte, taille)
+  await capturer(page, 'actuel', compte, taille, rouverte?.locator(CHAMP))
   if (!actuel) return null
   await rouverte.locator('select[name="responsable"]').selectOption({ label: prepare.formateur.nom })
   lectures.retour = { choisi: actuel.choisi, ...(await enregistrer(page, rouverte)) }
@@ -213,7 +216,7 @@ async function refuser(page, compte, taille, lectures) {
       champ: await texteDe(fenetre.locator('[data-test="responsable-prevu"] .field-error')),
       relectures,
     }
-    await capturer(page, 'refus', compte, taille)
+    await capturer(page, 'refus', compte, taille, fenetre.locator(CHAMP))
     await fenetre.getByRole('button', { name: 'Annuler' }).click()
   } finally {
     await page.unrouteAll({ behavior: 'ignoreErrors' })
