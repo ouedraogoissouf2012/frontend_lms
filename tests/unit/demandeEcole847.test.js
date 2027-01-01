@@ -100,10 +100,13 @@ describe('#847 — validerChamp : chaque borne du serveur', () => {
     expect(validerChamp('email_demandeur', `${x(183)}@ecole.ci`)).toBe('191 caractères au plus.')
   })
 
-  it('téléphone : facultatif, 40 caractères au plus', () => {
+  // #865 T53 : les 40 caractères du serveur comptent l'indicatif envoyé devant le numéro (« +225 » par défaut).
+  it('téléphone : facultatif, 40 caractères au plus, indicatif compris', () => {
     expect(validerChamp('telephone_demandeur', '')).toBeNull()
-    expect(validerChamp('telephone_demandeur', x(40, '1'))).toBeNull()
-    expect(validerChamp('telephone_demandeur', x(41, '1'))).toBe('40 caractères au plus.')
+    expect(validerChamp('telephone_demandeur', x(35, '1'))).toBeNull()
+    expect(validerChamp('telephone_demandeur', x(36, '1'))).toBe('40 caractères au plus, indicatif compris.')
+    expect(validerChamp('telephone_demandeur', `+${x(39, '1')}`)).toBeNull()
+    expect(validerChamp('telephone_demandeur', `+${x(40, '1')}`)).toBe('40 caractères au plus, indicatif compris.')
   })
 
   it('une clé inconnue est une erreur de programmation, jamais un champ réputé valide', () => {
