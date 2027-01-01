@@ -146,7 +146,7 @@ describe('#913 F3 — le pas du flux E2E', () => {
     const releve = flux.indexOf('- name: Connexions par minute contre le limiteur (#894)')
     expect(debut).toBeGreaterThan(-1)
     expect(debut).toBeLessThan(releve)
-    // Un pas peut suivre avant le relevé (#871-d) ; le pas se lit jusqu'au suivant (modèle de #871-b et #913).
+    // Un pas peut suivre avant le relevé (#921-a, modèle de #871-b) ; le pas se lit jusqu'au suivant.
     const suivant = flux.indexOf('- name: ', debut + NOM.length)
     expect(suivant).toBeLessThanOrEqual(releve)
     const etape = flux.slice(debut, suivant)
