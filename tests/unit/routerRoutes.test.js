@@ -47,7 +47,7 @@ const EXPECTED_PATHS = [
   '/teacher/import', '/teacher/classes', '/teacher/stats', '/teacher/profile', '/teacher/visio-list',
   '/teacher/settings', '/teacher/heures', '/teacher/evaluations/:id/corrections', '/teacher/disponibilites',
   // student
-  '/student', '/student/dashboard', '/student/courses', '/student/lessons/:id',
+  '/student', '/student/dashboard', '/student/courses', '/student/classes/:id', '/student/lessons/:id',
   '/student/evaluations-list', '/student/grades', '/student/visio-list', '/student/settings',
   '/student/schedule', '/student/seances', '/student/rejoindre', '/student/emargement', '/student/absences',
   // shared
@@ -101,6 +101,9 @@ describe('router routes (#H12) — parité de l\'assemblage', () => {
     expect(byPath['/admin/enrolment-codes'].meta.capacite).toBe('peutInscrireLocalement')
     expect(byPath['/student/rejoindre'].meta.roles).toEqual(['etudiant'])
     expect(byPath['/student/rejoindre'].meta.capacite).toBe('peutInscrireLocalement')
+    // #913 (F3) : la fiche de classe de l'apprenant.
+    expect(byPath['/student/classes/:id'].meta.roles).toEqual(['etudiant'])
+    expect(byPath['/student/classes/:id'].name).toBe('student-classe-fiche')
   })
 
   it('conserve les routes lazy (component = factory) et les redirects', () => {

@@ -15,36 +15,39 @@
       @input="emit('update:modelValue', $event.target.value)"
       @blur="emit('quitter')"
     />
-    <div v-else class="relative">
-      <input
-        :id="champ.cle"
-        :name="champ.cle"
-        :value="modelValue"
-        :type="champ.type"
-        :autocomplete="champ.autocomplete"
-        :placeholder="champ.placeholder"
-        :aria-invalid="erreur ? 'true' : null"
-        :aria-describedby="decritPar"
-        class="box-border block h-12 w-full rounded-[10px] bg-white text-base text-slate-900 placeholder:text-slate-500 focus:outline-none lg:h-[46px] lg:text-[15px]"
-        :class="[bordure, { 'pr-10': valide }]"
-        @input="emit('update:modelValue', $event.target.value)"
-        @blur="emit('quitter')"
-      >
-      <svg
-        v-if="valide"
-        aria-hidden="true"
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.4"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-green-700"
-      >
-        <path d="M20 6L9 17l-5-5" />
-      </svg>
+    <div v-else class="flex gap-2">
+      <slot name="avant" />
+      <div class="relative min-w-0 flex-1">
+        <input
+          :id="champ.cle"
+          :name="champ.cle"
+          :value="modelValue"
+          :type="champ.type"
+          :autocomplete="champ.autocomplete"
+          :placeholder="champ.placeholder"
+          :aria-invalid="erreur ? 'true' : null"
+          :aria-describedby="decritPar"
+          class="box-border block h-12 w-full rounded-[10px] bg-white text-base text-slate-900 placeholder:text-slate-500 focus:outline-none lg:h-[46px] lg:text-[15px]"
+          :class="[bordure, { 'pr-10': valide }]"
+          @input="emit('update:modelValue', $event.target.value)"
+          @blur="emit('quitter')"
+        >
+        <svg
+          v-if="valide"
+          aria-hidden="true"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-green-700"
+        >
+          <path d="M20 6L9 17l-5-5" />
+        </svg>
+      </div>
     </div>
     <div v-if="erreur || compteur" class="flex justify-between gap-3 text-[13px] leading-[18px]">
       <span v-if="erreur" :id="idErreur" class="flex gap-1.5 text-red-700">
@@ -63,7 +66,8 @@
 <script setup>
 // #847 — un champ de la demande d'ouverture, selon la maquette « Proposition 2 » : libellé, saisie, aide ou erreur.
 // Le champ en erreur porte aria-invalid ; aria-describedby désigne le message d'erreur (qui remplace l'aide), sinon
-// l'aide. Les formations prévues comptent leurs caractères jusqu'au minimum du serveur.
+// l'aide. Les formations prévues comptent leurs caractères jusqu'au minimum du serveur. Le créneau « avant » range un
+// contrôle devant la saisie, sur la même ligne (#865 T53 : l'indicatif du téléphone).
 import { computed } from 'vue'
 import { MIN_FORMATIONS, longueur } from '@/utils/demandeEcole'
 
