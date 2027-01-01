@@ -219,8 +219,10 @@ describe('#867-a CL12 — « Classes et codes d’inscription » : la liste d’
     expect(codes.effacerFiltres).toHaveBeenCalledTimes(1)
   })
 
-  it('erreur de chargement : « Réessayer » relit la page', async () => {
-    doubler({ classes: ref([]), total: ref(null), error: ref('Service indisponible.') })
+  it('erreur de chargement : « Réessayer » relit la page, sur une panne passagère seulement', async () => {
+    doubler({ classes: ref([]), total: ref(null), error: ref('Accès refusé.'), peutReessayer: ref(false) })
+    expect(boutons(monter(AdminEnrolmentCodes), 'Réessayer')).toHaveLength(0)
+    doubler({ classes: ref([]), total: ref(null), error: ref('Service indisponible.'), peutReessayer: ref(true) })
     const w = monter(AdminEnrolmentCodes)
     expect(w.find('.empty-state').exists()).toBe(false)
     await boutons(w, 'Réessayer')[0].trigger('click')

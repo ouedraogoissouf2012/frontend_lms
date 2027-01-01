@@ -4,11 +4,16 @@
       <!-- Header -->
       <div class="welcome-header">
         <i class="fa fa-home welcome-icon"></i>
-        <div>
+        <div class="welcome-texte">
           <h1 class="page-title">Gestion des Classes</h1>
           <p class="page-subtitle">Gérez toutes les classes de l'établissement</p>
         </div>
+        <!-- #867-a (CL01) : une école AUTONOME crée ses classes ici, dans une fenêtre sur la liste ; reliée à KLASSCI,
+             elle n'en crée aucune (ses classes viennent de KLASSCI). -->
+        <button v-if="peutCreer" ref="boutonNouvelle" type="button" class="btn-nouvelle" @click="ouvrir">Nouvelle classe</button>
       </div>
+      <ClasseCreeeAnnonce :classe="classeCreee" />
+      <NouvelleClasseFenetre v-if="peutCreer" v-model="fenetreOuverte" @creee="surCreee" @incertaine="refreshInBackground" />
 
       <!-- Statistics -->
       <ClassesStatsCards v-if="!loading && !error" :stats="stats" />
@@ -53,23 +58,14 @@
         />
       </div>
 
-      <!-- Empty state -->
-      <div v-else class="empty-state">
-        <span class="empty-icon">☹</span>
-        <h3 class="empty-title">Aucune classe trouvée</h3>
-        <p class="empty-message">
-          {{ filters.filiere_id || filters.niveau_id || filters.statut || choix !== TOUTES
-            ? 'Aucune classe ne correspond à vos filtres'
-            : 'Aucune classe disponible dans le système' }}
-        </p>
-        <button
-          v-if="filters.filiere_id || filters.niveau_id || filters.statut"
-          @click="resetFilters"
-          class="btn-empty"
-        >
-          Réinitialiser les filtres
-        </button>
-      </div>
+      <!-- #867-a (CL05) : l'école sans classe et l'absence de résultat pour ces filtres sont deux états distincts. -->
+      <ClassesEtatVide
+        v-else
+        :etat="classes.length === 0 ? 'sans-classe' : 'aucun-resultat'"
+        :peut-creer="peutCreer"
+        @creer="ouvrir"
+        @effacer="effacerLesFiltres"
+      />
     </div>
   </DashboardLayout>
 </template>
@@ -86,20 +82,36 @@ import ClassesStatsCards from '@/components/admin/ClassesStatsCards.vue'
 import ClassesFilters from '@/components/admin/ClassesFilters.vue'
 import ContentLoader from '@/components/common/ContentLoader.vue'
 import FiltreDePeriode from '@/components/admin/FiltreDePeriode.vue'
+import NouvelleClasseFenetre from '@/components/admin/NouvelleClasseFenetre.vue'
+import ClasseCreeeAnnonce from '@/components/admin/ClasseCreeeAnnonce.vue'
+import ClassesEtatVide from '@/components/admin/ClassesEtatVide.vue'
 import { computed, onMounted } from 'vue'
 import { useAdminClasses } from '@/composables/useAdminClasses'
 import { TOUTES, useFiltreDePeriode } from '@/composables/useFiltreDePeriode'
+import { useNouvelleClasse } from '@/composables/useNouvelleClasse'
+import { useAuthStore } from '@/stores/auth'
 
 const {
-  filieres, niveaux, loading, error, canRetry, filters,
+  classes, filieres, niveaux, loading, error, canRetry, filters,
   filteredClasses, stats,
-  loadClasses, applyFilters, resetFilters, viewClasseDetails,
+  loadClasses, refreshInBackground, applyFilters, resetFilters, viewClasseDetails,
 } = useAdminClasses()
+
+// #867-a (CL01) : « Nouvelle classe » pour une école autonome seulement ; un succès relit la liste au réseau.
+const auth = useAuthStore()
+const peutCreer = computed(() => auth.peutInscrireLocalement === true)
+const { fenetreOuverte, classeCreee, boutonNouvelle, ouvrir, surCreee } = useNouvelleClasse(refreshInBackground)
 
 // #707 : après les filtres de l'écran, la période (par défaut celle en cours).
 const { periodes, choix, charger: chargerPeriodes, classeRetenue } = useFiltreDePeriode()
 const classesAffichees = computed(() => filteredClasses.value.filter(classeRetenue))
 onMounted(chargerPeriodes)
+
+/** #867-a (CL05) : « Effacer les filtres » efface AUSSI la période (un filtre comme les autres). */
+function effacerLesFiltres() {
+  resetFilters()
+  choix.value = TOUTES
+}
 </script>
 
 <style scoped>
@@ -112,6 +124,20 @@ onMounted(chargerPeriodes)
   align-items: center;
   gap: 1rem;
   margin-bottom: 2rem;
+}
+
+.welcome-texte {
+  flex: 1;
+}
+
+.btn-nouvelle {
+  padding: 0.75rem 1.5rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .welcome-icon {
@@ -207,53 +233,18 @@ onMounted(chargerPeriodes)
   transform: scale(1.02);
 }
 
-/* Empty State */
-.empty-state {
-  text-align: center;
-  padding: 3rem 2rem;
-}
-
-.empty-icon {
-  font-size: 3rem;
-  line-height: 1;
-  margin: 0 auto 1rem;
-  color: var(--text-tertiary);
-}
-
-.empty-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 0.75rem;
-}
-
-.empty-message {
-  color: var(--text-secondary);
-  line-height: 1.6;
-  margin-bottom: 2rem;
-}
-
-.btn-empty {
-  padding: 0.75rem 1.5rem;
-  background: linear-gradient(135deg, var(--blue-500) 0%, var(--color-info-strong) 100%);
-  color: white;
-  border: none;
-  border-radius: 0.5rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-empty:hover {
-  background: linear-gradient(135deg, var(--color-info-strong) 0%, var(--color-info-stronger) 100%);
-  transform: translateY(-2px);
-}
-
-/* Responsive */
 /* Responsive */
 @media (max-width: 768px) {
   .classes-container {
     padding: 1rem;
+  }
+
+  .welcome-header {
+    flex-wrap: wrap;
+  }
+
+  .btn-nouvelle {
+    width: 100%;
   }
 
   .page-title {

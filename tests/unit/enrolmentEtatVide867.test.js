@@ -76,6 +76,17 @@ describe('#867-a — les états vides', () => {
     await api.load(1)
     expect(api.error.value).toBe('Service indisponible.')
     expect(api.etatVide.value).toBeNull()
+    expect(api.peutReessayer.value).toBe(true)
+  })
+
+  it('« Réessayer » sur une panne passagère (503) seulement, jamais sur un refus (403)', async () => {
+    listClasses.mockRejectedValueOnce({ response: { status: 403 }, userMessage: 'Accès refusé.' })
+    const api = useEnrolmentCodes()
+    await api.load(1)
+    expect(api.peutReessayer.value).toBe(false)
+    listClasses.mockRejectedValueOnce({ response: { status: 503 }, userMessage: 'Service indisponible.' })
+    await api.load(1)
+    expect(api.peutReessayer.value).toBe(true)
   })
 
   it('« Effacer les filtres » vide statut et places, et relit la page 1', async () => {
