@@ -24,7 +24,7 @@
         @apply="applyFilters"
         @reset="resetFilters"
       />
-      <!-- #707 : la période, par défaut celle en cours ; caché sans période. -->
+      <!-- #707 : la période ; #921-a : par défaut toutes les périodes ; caché sans période. -->
       <FiltreDePeriode v-if="!loading && !error" v-model="choix" :periodes="periodes" />
 
       <!-- Loading state -->
@@ -96,8 +96,9 @@ const {
   loadClasses, applyFilters, resetFilters, viewClasseDetails,
 } = useAdminClasses()
 
-// #707 : après les filtres de l'écran, la période (par défaut celle en cours).
-const { periodes, choix, charger: chargerPeriodes, classeRetenue } = useFiltreDePeriode()
+// #707 : après les filtres de l'écran, la période. #921-a (décision du user du 25/12) : par défaut toutes les périodes,
+// une classe sans période paraît sans manipulation.
+const { periodes, choix, charger: chargerPeriodes, classeRetenue } = useFiltreDePeriode({ periodeEnCoursParDefaut: false })
 const classesAffichees = computed(() => filteredClasses.value.filter(classeRetenue))
 onMounted(chargerPeriodes)
 </script>

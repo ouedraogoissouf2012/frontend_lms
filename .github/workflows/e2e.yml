@@ -747,6 +747,22 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/fiche-de-classe.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/jeu-klassci.json" "$PWD/sortie/fiche-de-classe-prepare.json"
           en_e2e node "$PWD/outils/parcours-fiche-de-classe.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/jeu-klassci.json" "$PWD/sortie/fiche-de-classe-prepare.json" "$PWD/sortie"
 
+      # #921-a (decision du user du 25/12, corps de #921) : l ecran Classes ne se regle plus par defaut sur la periode en
+      # cours. Le jeu monte une Periode « en cours », une classe qui s y rattache et une classe SANS periode. L admin, a
+      # 1920 puis a 390 : le filtre dit « Toutes les periodes » au chargement, la classe sans periode parait sans
+      # manipulation ; choisir la periode en cours reste possible. La marque « en cours » posee par le jeu est retiree
+      # apres le parcours, meme rouge. Deux connexions.
+      - name: Classes, toutes les periodes par defaut (#921-a, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/classes-toutes-periodes.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/classes-toutes-periodes-prepare.json"
+          rc=0
+          en_e2e node "$PWD/outils/parcours-classes-toutes-periodes.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/classes-toutes-periodes-prepare.json" "$PWD/sortie" || rc=$?
+          en_e2e php "$PWD/mesure/e2e/classes-toutes-periodes.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/classes-toutes-periodes-prepare.json" defaire
+          exit "$rc"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -822,6 +838,7 @@ jobs:
             cat sortie/connexion-et-activation.md 2>/dev/null || echo "(pas de parcours de la connexion et de l activation)"
             cat sortie/indicatif-pays.md 2>/dev/null || echo "(pas de parcours de l indicatif du telephone)"
             cat sortie/fiche-de-classe.md 2>/dev/null || echo "(pas de parcours de la fiche de classe)"
+            cat sortie/classes-toutes-periodes.md 2>/dev/null || echo "(pas de parcours des classes de toutes les periodes)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -951,6 +968,9 @@ jobs:
             sortie/fiche-de-classe.json
             sortie/fiche-de-classe.md
             sortie/fiche-de-classe-prepare.json
+            sortie/classes-toutes-periodes.json
+            sortie/classes-toutes-periodes.md
+            sortie/classes-toutes-periodes-prepare.json
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/
