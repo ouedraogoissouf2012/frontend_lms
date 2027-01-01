@@ -14,7 +14,8 @@
 <script setup>
 /**
  * Le sélecteur de période des écrans Classes et Séances (#707). Caché sans période ; la valeur est l'id de la période,
- * ou `TOUTES`. La logique (défaut = période en cours) vit dans `useFiltreDePeriode`.
+ * ou `TOUTES`. La logique (le choix de départ : période en cours sur Séances, toutes sur Classes, #921-a) vit dans
+ * `useFiltreDePeriode`.
  */
 import { TOUTES } from '@/composables/useFiltreDePeriode'
 
