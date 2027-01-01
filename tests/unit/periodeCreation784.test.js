@@ -13,6 +13,11 @@
  * - R2 : un 422 sous son champ, le reste dans l'alerte de la section ;
  * - R3 : la réussite se dit dans la section, avec l'étape suivante ; la période rendue par le serveur est EN TÊTE de la
  *   liste, marquée « Nouvelle » (le tri du serveur peut la mettre hors de la page 1), et « Voir la période » y mène.
+ *
+ * #867-b (modification DÉCLARÉE, décision du user du 23/12) : le formulaire s'ouvre dans la fenêtre « Nouvelle
+ * session » (titre de la fenêtre, #866 S01) ; le titre de section « 2. Une période… » disparaît. Un succès FERME la
+ * fenêtre : la réussite se dit sur la page (CreationAnnoncee), avec l'étape suivante et « Voir la session ». Rouverte,
+ * la fenêtre repart vide, la formation gardée. Les textes du formulaire restent ceux de #784 (lot A de #866).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
@@ -34,9 +39,16 @@ vi.mock('@/services/trainingSessions', () => ({
 import AdminTrainingSessions from '@/views/admin/AdminTrainingSessions.vue'
 import { AIDE_TARIF, DEVISES } from '@/utils/tarifDeLaPeriode'
 import { REGLE_DES_DATES } from '@/utils/ordreDesDates'
-import { P, bouton, cliquer, monterLEcran, page, periode, rejet422, sectionPeriode } from '../helpers/sessions783'
+import { P, bouton, cliquer, fenetre, monterLEcran, ouvrir, page, periode, rejet422, sectionPeriode } from '../helpers/sessions783'
 
-const SUCCES = 'Période « Année 2026-2027 » créée, en brouillon. Étape suivante : publiez-la, puis définissez-la comme période en cours.'
+const SUCCES = 'Session « Année 2026-2027 » créée, en brouillon. Étape suivante : publiez-la depuis sa carte, dans la liste.'
+
+/** #867-b : l'écran monté, la fenêtre « Nouvelle session » ouverte. */
+async function monterEtOuvrir() {
+  const w = await monterLEcran(AdminTrainingSessions)
+  await ouvrir(w, 'Nouvelle session')
+  return w
+}
 const AIDE_ATTESTATION = 'Date prévue pour remettre l\'attestation. Elle est enregistrée ; rien ne s\'ouvre automatiquement à cette date.'
 
 beforeEach(() => {
@@ -54,15 +66,16 @@ const BASE = { program_id: '3', libelle: 'Année 2026-2027' }
 const aide = (w, id) => w.find(`#${id}-aide`).text()
 
 describe('#784 — chaque champ dit ce qu’il attend', () => {
-  it('le titre de la section et ses textes ne parlent que de « période »', async () => {
-    const w = await monterLEcran(AdminTrainingSessions)
-    expect(sectionPeriode(w).find('h2').text()).toBe('2. Une période de cette formation')
+  it('la fenêtre s’appelle « Nouvelle session » ; les textes du formulaire restent ceux de #784', async () => {
+    const w = await monterEtOuvrir()
+    expect(fenetre(w).find('.modal-title').text()).toBe('Nouvelle session')
+    expect(sectionPeriode(w).find('h2').exists()).toBe(false)
     expect(sectionPeriode(w).text()).not.toMatch(/session/i)
     w.unmount()
   })
 
   it('le libellé, le tarif et l’attestation ont leur aide ; la règle des dates est affichée', async () => {
-    const w = await monterLEcran(AdminTrainingSessions)
+    const w = await monterEtOuvrir()
     expect(aide(w, 'libelle')).toBe('Le nom de la période, par exemple « Année 2026-2027 ».')
     expect(w.find('label[for="tarif"]').text()).toBe('Tarif (FCFA)')
     expect(aide(w, 'tarif')).toBe(AIDE_TARIF)
@@ -73,7 +86,7 @@ describe('#784 — chaque champ dit ce qu’il attend', () => {
   })
 
   it('la devise se choisit dans une liste, XOF par défaut ; plus de saisie libre', async () => {
-    const w = await monterLEcran(AdminTrainingSessions)
+    const w = await monterEtOuvrir()
     const devise = w.find('select#devise')
     expect(devise.exists()).toBe(true)
     expect(devise.findAll('option').map((o) => o.text())).toEqual(DEVISES.map((d) => d.libelle))
@@ -85,7 +98,7 @@ describe('#784 — chaque champ dit ce qu’il attend', () => {
 
 describe('#784 — R1 : des dates désordonnées ne partent pas, et c’est dit sous le champ fautif', () => {
   it('la saisie du 12/12 : le défaut sous « Début », en direct, la borne posée, le bouton inactif, rien ne part', async () => {
-    const w = await monterLEcran(AdminTrainingSessions)
+    const w = await monterEtOuvrir()
     await remplir(w, { ...BASE, enrollment_closes_at: '2027-01-31', starts_on: '2026-12-12' })
 
     const debut = w.find('#starts_on')
@@ -103,7 +116,7 @@ describe('#784 — R1 : des dates désordonnées ne partent pas, et c’est dit 
   })
 
   it('remises dans l’ordre, le défaut s’efface et le bouton revient', async () => {
-    const w = await monterLEcran(AdminTrainingSessions)
+    const w = await monterEtOuvrir()
     await remplir(w, { ...BASE, enrollment_closes_at: '2027-01-31', starts_on: '2026-12-12' })
     await remplir(w, { starts_on: '2027-02-01' })
 
@@ -114,13 +127,13 @@ describe('#784 — R1 : des dates désordonnées ne partent pas, et c’est dit 
   })
 
   it('sans formation ni libellé : la raison les nomme', async () => {
-    const w = await monterLEcran(AdminTrainingSessions)
+    const w = await monterEtOuvrir()
     expect(w.find('#periode-raison').text()).toBe('Pour créer la période : choisissez une formation, donnez un libellé.')
     w.unmount()
   })
 
   it('un tarif à virgule ou négatif : dit sous le champ, et la raison le compte', async () => {
-    const w = await monterLEcran(AdminTrainingSessions)
+    const w = await monterEtOuvrir()
     await remplir(w, { ...BASE, tarif: '12.5' })
     expect(w.find('#tarif-erreur').text()).toBe('Le tarif s\'écrit en nombre entier de FCFA, sans virgule ni signe.')
     expect(w.find('#periode-raison').text()).toBe('Pour créer la période : corrigez le tarif.')
@@ -133,7 +146,7 @@ describe('#784 — R1 : des dates désordonnées ne partent pas, et c’est dit 
 describe('#784 — ce qui part au serveur', () => {
   it('la formation en nombre, le tarif en entier, et la devise (XOF par défaut) AVEC le tarif', async () => {
     createPeriod.mockResolvedValue({ success: true, data: periode(9, { libelle: 'Année 2026-2027' }) })
-    const w = await monterLEcran(AdminTrainingSessions)
+    const w = await monterEtOuvrir()
     await remplir(w, { ...BASE, tarif: '150000' })
     await cliquer(sectionPeriode(w), 'Créer la période')
 
@@ -143,7 +156,7 @@ describe('#784 — ce qui part au serveur', () => {
 
   it('sans tarif, aucune devise ne part : une devise sans montant ne dit rien', async () => {
     createPeriod.mockResolvedValue({ success: true, data: periode(9, { libelle: 'Année 2026-2027' }) })
-    const w = await monterLEcran(AdminTrainingSessions)
+    const w = await monterEtOuvrir()
     await remplir(w, BASE)
     await cliquer(sectionPeriode(w), 'Créer la période')
 
@@ -157,7 +170,7 @@ describe('#784 — ce qui part au serveur', () => {
 describe('#784 — R2 : l’échec se dit dans la section', () => {
   it('un 422 sous son champ, le reste dans l’alerte de la section ; aucun bandeau en haut', async () => {
     createPeriod.mockRejectedValue(rejet422({ starts_on: ['Date refusée (serveur).'], min_enrollments: ['Autre refus.'] }))
-    const w = await monterLEcran(AdminTrainingSessions)
+    const w = await monterEtOuvrir()
     await remplir(w, { ...BASE, starts_on: '2027-02-01' })
     await cliquer(sectionPeriode(w), 'Créer la période')
 
@@ -176,12 +189,13 @@ describe('#784 — R3 : la réussite se voit, et la période aussi', () => {
     await cliquer(sectionPeriode(w), 'Créer la période')
   }
 
-  it('le succès dans la section, avec l’étape suivante ; le haut de la page reste muet', async () => {
+  it('le succès ferme la fenêtre et se dit sur la page, avec l’étape suivante', async () => {
     createPeriod.mockResolvedValue({ success: true, data: periode(9, { libelle: 'Année 2026-2027' }), message: 'Texte serveur' })
-    const w = await monterLEcran(AdminTrainingSessions)
+    const w = await monterEtOuvrir()
     await creerAnnee(w)
 
-    expect(sectionPeriode(w).find('.creation__annonce[role="status"]').text()).toContain(SUCCES)
+    expect(fenetre(w).exists()).toBe(false)
+    expect(w.find('.creation-annoncee[role="status"] span').text()).toBe(SUCCES)
     expect(w.text()).not.toContain('Texte serveur')
     expect(w.find('.status-region').text()).toBe('')
     w.unmount()
@@ -189,7 +203,7 @@ describe('#784 — R3 : la réussite se voit, et la période aussi', () => {
 
   it('hors de la page 1 du serveur, la période créée est EN TÊTE de la liste, marquée « Nouvelle »', async () => {
     createPeriod.mockResolvedValue({ success: true, data: periode(9, { libelle: 'Année 2026-2027' }) })
-    const w = await monterLEcran(AdminTrainingSessions)
+    const w = await monterEtOuvrir()
     await creerAnnee(w)
 
     const cartes = w.findAll('article.period-card')
@@ -202,7 +216,7 @@ describe('#784 — R3 : la réussite se voit, et la période aussi', () => {
 
   it('déjà sur la page 1 : une seule carte, jamais un doublon', async () => {
     createPeriod.mockResolvedValue({ success: true, data: periode(9, { libelle: 'Année 2026-2027' }) })
-    const w = await monterLEcran(AdminTrainingSessions)
+    const w = await monterEtOuvrir()
     list.mockResolvedValue(page([periode(4), periode(9, { libelle: 'Année 2026-2027' })]))
     await creerAnnee(w)
 
@@ -210,23 +224,24 @@ describe('#784 — R3 : la réussite se voit, et la période aussi', () => {
     w.unmount()
   })
 
-  it('« Voir la période » porte le focus sur la carte nouvelle', async () => {
+  it('« Voir la session » porte le focus sur la carte nouvelle', async () => {
     createPeriod.mockResolvedValue({ success: true, data: periode(9, { libelle: 'Année 2026-2027' }) })
-    const w = await monterLEcran(AdminTrainingSessions)
+    const w = await monterEtOuvrir()
     await creerAnnee(w)
-    await bouton(sectionPeriode(w), 'Voir la période').trigger('click')
+    await bouton(w.find('.creation-annoncee'), 'Voir la session').trigger('click')
     await flushPromises()
 
     expect(document.activeElement).toBe(w.find('article[data-periode-id="9"]').element)
     w.unmount()
   })
 
-  it('la formation reste choisie ; les autres champs se vident ; la devise revient à XOF', async () => {
+  it('rouverte, la fenêtre garde la formation ; les autres champs sont vides ; la devise revient à XOF', async () => {
     createPeriod.mockResolvedValue({ success: true, data: periode(9, { libelle: 'Année 2026-2027' }) })
-    const w = await monterLEcran(AdminTrainingSessions)
+    const w = await monterEtOuvrir()
     await remplir(w, { ...BASE, starts_on: '2027-02-01', tarif: '5000' })
     await w.find('select#devise').setValue('XAF')
     await cliquer(sectionPeriode(w), 'Créer la période')
+    await ouvrir(w, 'Nouvelle session')
 
     expect(w.find('select#program_id').element.value).toBe('3')
     expect(w.find('#libelle').element.value).toBe('')
