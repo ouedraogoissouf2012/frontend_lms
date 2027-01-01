@@ -775,6 +775,19 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-fenetre-classes.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
 
+      # #871-d (recette du 22/12, VIS04, p. 24) : l invitation en attente du responsable. Un enseignant DEDIE, compte en
+      # attente d activation, responsable d un TP de demain ; un TP de controle dont le responsable est active. L admin
+      # puis le coordinateur, a 1920 puis a 390, clair et sombre : la carte de « Seances », la confirmation « Programmer en
+      # visio » (annulee), la fiche de la classe et la fiche de la seance disent l attente et comment finaliser l acces ;
+      # le controle ne dit rien.
+      - name: L invitation en attente du responsable (#871-d, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/invitation-en-attente.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/invitation-en-attente-prepare.json"
+          en_e2e node "$PWD/outils/parcours-invitation-en-attente.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/invitation-en-attente-prepare.json" "$PWD/sortie"
+
       # #867-b (recette du 22/12 : UX01, CL05 ; decision du user du 23/12) : creer une session, ou une formation, sans
       # quitter la liste des sessions. L admin de l ecole LMS, a 1920 puis a 390 : « Nouvelle session » et « Nouvelle
       # formation » au-dessus de la liste ouvrent un dialogue nomme ; le focus y entre, Echap le rend ; un refus garde la
@@ -864,6 +877,7 @@ jobs:
             cat sortie/fiche-de-classe.md 2>/dev/null || echo "(pas de parcours de la fiche de classe)"
             cat sortie/classes-toutes-periodes.md 2>/dev/null || echo "(pas de parcours des classes de toutes les periodes)"
             cat sortie/fenetre-classes.md 2>/dev/null || echo "(pas de parcours de la fenetre Nouvelle classe)"
+            cat sortie/invitation-en-attente.md 2>/dev/null || echo "(pas de parcours de l invitation en attente du responsable)"
             cat sortie/fenetre-sessions.md 2>/dev/null || echo "(pas de parcours de la fenetre Nouvelle session)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
@@ -999,6 +1013,9 @@ jobs:
             sortie/classes-toutes-periodes-prepare.json
             sortie/fenetre-classes.json
             sortie/fenetre-classes.md
+            sortie/invitation-en-attente.json
+            sortie/invitation-en-attente.md
+            sortie/invitation-en-attente-prepare.json
             sortie/fenetre-sessions.json
             sortie/fenetre-sessions.md
             sortie/connexions-par-minute.json

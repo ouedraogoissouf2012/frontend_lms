@@ -34,6 +34,8 @@
             {{ seance.enseignant?.nom || VALEUR_ABSENTE.enseignant }} {{ seance.enseignant?.prenom || '' }}
           </span>
         </div>
+        <!-- #871-d : le compte du responsable attend son activation ; rien sinon. -->
+        <InvitationEnAttente :enseignant="seance.enseignant" />
 
         <div class="info-row" :title="`Date: ${formatDate(seance.date_debut)}`">
           <CalendarIcon class="info-icon" />
@@ -99,6 +101,7 @@ import SeanceTypeBadge from '@/components/seances/SeanceTypeBadge.vue'
 import SeanceFacultativeBadge from '@/components/seances/SeanceFacultativeBadge.vue'
 import SeanceEditAction from '@/components/seances/SeanceEditAction.vue'
 import SeanceAppelAction from '@/components/seances/SeanceAppelAction.vue'
+import InvitationEnAttente from '@/components/seances/InvitationEnAttente.vue'
 
 defineProps({
   seances: { type: Array, default: () => [] },
