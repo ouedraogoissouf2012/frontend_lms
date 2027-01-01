@@ -1,6 +1,6 @@
 <template>
+  <!-- #867-a : le formulaire vit dans la fenêtre « Nouvelle classe » (NouvelleClasseFenetre), qui porte le titre. -->
   <form class="classe-creation" novalidate @submit.prevent="creer">
-    <h2>Nouvelle classe</h2>
     <!-- Régions présentes dès le montage : une région ajoutée plus tard n'est pas annoncée. -->
     <p class="creation-erreur" role="alert">{{ erreur }}</p>
     <p class="creation-annonce" role="status" aria-live="polite">{{ annonce }}</p>
@@ -34,8 +34,11 @@
       <p :id="`${id(c.nom)}-erreur`" class="creation-champ-erreur">{{ erreurs[c.nom] }}</p>
     </div>
 
-    <!-- aria-disabled, pas disabled : le bouton cliqué garde le focus clavier. -->
-    <button type="submit" class="creation-btn" :aria-disabled="occupe ? 'true' : 'false'">Créer la classe</button>
+    <div class="creation-actions">
+      <button type="button" class="creation-btn" @click="emit('annuler')">Annuler</button>
+      <!-- aria-disabled, pas disabled : le bouton cliqué garde le focus clavier. -->
+      <button type="submit" class="creation-btn creation-btn-principal" :aria-disabled="occupe ? 'true' : 'false'">Créer la classe</button>
+    </div>
   </form>
 </template>
 
@@ -48,7 +51,7 @@
 import { useId } from 'vue'
 import { useClasseCreation } from '@/composables/useClasseCreation'
 
-const emit = defineEmits(['creee', 'incertaine'])
+const emit = defineEmits(['creee', 'incertaine', 'annuler'])
 
 // Les bornes sont celles de StoreClasseRequest. La capacité se contrôle comme sur la carte (#631).
 const CHAMPS = Object.freeze([
@@ -67,21 +70,15 @@ const { saisie, erreurs, erreur, annonce, occupe, creer } = useClasseCreation({
   onCreee: (classe) => emit('creee', classe),
   onIncertaine: () => emit('incertaine'),
 })
+
+// #867-a : la fenêtre lit l'envoi en vol, pour ne pas se fermer avant sa réponse.
+defineExpose({ occupe })
 </script>
 
 <style scoped>
 .classe-creation {
   display: grid;
   gap: var(--spacing-sm);
-  background: var(--card-bg);
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-lg);
-  padding: var(--spacing-lg);
-  margin-bottom: var(--spacing-md);
-}
-
-.classe-creation h2 {
-  margin: 0;
 }
 
 .creation-erreur,
@@ -120,8 +117,14 @@ const { saisie, erreurs, erreur, annonce, occupe, creer } = useClasseCreation({
   color: var(--text-primary);
 }
 
+.creation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+}
+
 .creation-btn {
-  justify-self: start;
   padding: var(--spacing-sm) var(--spacing-md);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-primary);
@@ -129,6 +132,12 @@ const { saisie, erreurs, erreur, annonce, occupe, creer } = useClasseCreation({
   color: var(--text-primary);
   font-weight: 600;
   cursor: pointer;
+}
+
+.creation-btn-principal {
+  background: var(--btn-primary-bg);
+  border-color: transparent;
+  color: var(--btn-primary-text);
 }
 
 .creation-btn[aria-disabled='true'] {

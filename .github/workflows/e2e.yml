@@ -767,6 +767,18 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/classes-toutes-periodes.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/classes-toutes-periodes-prepare.json" defaire
           exit "$rc"
 
+      # #867-a (recette du 22/12 : UX01, CL01, CL12, CL05) : creer une classe sans quitter la liste. L admin de l ecole
+      # LMS, a 1920 puis a 390 : « Nouvelle classe » sur la liste ouvre un dialogue nomme, le focus y entre, la liste
+      # reste derriere ; Echap rend le focus ; un code deja pris garde la saisie ; un double clic n envoie qu un POST ;
+      # le succes dit « Voir la classe ». Codes d inscription : en-tete, filtres, liste ; trois etats vides distincts
+      # (aucun resultat reel ; ecole sans classe et erreur SIMULEES sur la seule lecture de la liste). Deux connexions.
+      - name: Creer une classe sans quitter la liste (#867-a, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-fenetre-classes.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -843,6 +855,7 @@ jobs:
             cat sortie/indicatif-pays.md 2>/dev/null || echo "(pas de parcours de l indicatif du telephone)"
             cat sortie/fiche-de-classe.md 2>/dev/null || echo "(pas de parcours de la fiche de classe)"
             cat sortie/classes-toutes-periodes.md 2>/dev/null || echo "(pas de parcours des classes de toutes les periodes)"
+            cat sortie/fenetre-classes.md 2>/dev/null || echo "(pas de parcours de la fenetre Nouvelle classe)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -975,6 +988,8 @@ jobs:
             sortie/classes-toutes-periodes.json
             sortie/classes-toutes-periodes.md
             sortie/classes-toutes-periodes-prepare.json
+            sortie/fenetre-classes.json
+            sortie/fenetre-classes.md
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/
