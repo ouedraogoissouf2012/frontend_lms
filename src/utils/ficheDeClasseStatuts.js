@@ -109,12 +109,16 @@ export function pucesDEvaluation(evaluation) {
   return [statut]
 }
 
-/** Le geste d'une évaluation pour l'apprenant : la commencer (en ligne, ouverte, sans copie) ou lire sa correction. */
+/**
+ * Le geste d'une évaluation pour l'apprenant : la commencer (en ligne, ouverte, sans copie) ou lire sa correction.
+ * « Commencer » n'a pas d'adresse : il passe par la seule porte de démarrage (`useStartEvaluation`), qui crée la copie
+ * sur le serveur avant d'ouvrir la page de passage et dit le motif d'un refus.
+ */
 export function gesteDEvaluation(evaluation) {
   if (!Number.isInteger(evaluation?.id)) return null
   const id = String(evaluation.id)
   if (evaluation.statut === 'a_faire' && evaluation.en_ligne === true) {
-    return { genre: 'commencer', texte: 'Commencer', to: { name: 'TakeEvaluation', params: { id } }, accent: true }
+    return { genre: 'commencer', texte: 'Commencer', to: null, accent: true }
   }
   if (evaluation.statut === 'corrige') {
     return { genre: 'correction', texte: 'Voir la correction', to: { name: 'EvaluationResults', params: { id } }, accent: false }

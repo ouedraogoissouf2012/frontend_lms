@@ -95,8 +95,9 @@ describe('#913 — une évaluation', () => {
     expect(pucesDEvaluation(evaluation({ statut: 'brouillon' }))).toEqual([])
   })
 
-  it('« Commencer » une évaluation en ligne à faire ; « Voir la correction » d’une copie corrigée', () => {
-    expect(gesteDEvaluation(evaluation({ statut: 'a_faire' }))).toMatchObject({ texte: 'Commencer', to: { name: 'TakeEvaluation', params: { id: '7' } } })
+  it('« Commencer » une évaluation en ligne à faire (sans adresse : la porte de démarrage) ; « Voir la correction »', () => {
+    // Aucune route vers la page de passage : seul useStartEvaluation l'ouvre, après POST /start (garde de #514).
+    expect(gesteDEvaluation(evaluation({ statut: 'a_faire' }))).toEqual({ genre: 'commencer', texte: 'Commencer', to: null, accent: true })
     expect(gesteDEvaluation(evaluation({ statut: 'a_faire', en_ligne: false }))).toBeNull()
     expect(gesteDEvaluation(evaluation({ statut: 'corrige' }))).toMatchObject({ texte: 'Voir la correction', to: { name: 'EvaluationResults', params: { id: '7' } } })
     expect(gesteDEvaluation(evaluation({ statut: 'manquee' }))).toBeNull()

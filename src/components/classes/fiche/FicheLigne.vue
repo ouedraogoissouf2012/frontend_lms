@@ -24,8 +24,15 @@
       <FichePuces :puces="puces" />
     </div>
     <div class="ligne-geste">
+      <button
+        v-if="geste?.genre === 'commencer'"
+        type="button"
+        class="fiche-bouton fiche-bouton--accent"
+        data-geste="commencer"
+        @click="startEvaluation(element)"
+      >{{ geste.texte }}</button>
       <router-link
-        v-if="geste"
+        v-else-if="geste"
         :to="geste.to"
         class="fiche-bouton"
         :class="geste.accent ? 'fiche-bouton--accent' : 'fiche-bouton--discret'"
@@ -49,6 +56,7 @@ import FichePuces from './FichePuces.vue'
 import { caseDeDate, decalageDuFuseau, heureDansLeFuseau, jourCourt, jourDansLeFuseau } from '@/utils/ficheDeClasseTemps'
 import { gesteDEvaluation, gesteDeSeance, pucesDEvaluation, pucesDeSeance, raisonDuMasquage } from '@/utils/ficheDeClasseStatuts'
 import { duree } from '@/utils/ficheDeClasseSemaines'
+import { useStartEvaluation } from '@/composables/useStartEvaluation'
 
 const props = defineProps({
   element: { type: Object, required: true },
@@ -95,6 +103,8 @@ const detail = computed(() => {
 const raison = computed(() => (seance.value ? raisonDuMasquage(props.element) : null))
 const puces = computed(() => (seance.value ? pucesDeSeance(props.element) : pucesDEvaluation(props.element)))
 const geste = computed(() => (seance.value ? gesteDeSeance(props.element) : gesteDEvaluation(props.element)))
+// « Commencer » : la seule porte de démarrage d'une évaluation (copie créée par le serveur, motif d'un refus dit).
+const { startEvaluation } = useStartEvaluation()
 </script>
 
 <style scoped>
@@ -210,6 +220,7 @@ const geste = computed(() => (seance.value ? gesteDeSeance(props.element) : gest
 
 .fiche-bouton--accent { background: var(--btn-primary-bg); color: var(--btn-primary-text); border-color: transparent; }
 .fiche-bouton--discret { background: var(--btn-secondary-bg); color: var(--btn-secondary-text); }
+.fiche-bouton { cursor: pointer; font-family: inherit; }
 .fiche-bouton:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
 
 @container programme (max-width: 60rem) {

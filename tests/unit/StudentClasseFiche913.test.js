@@ -9,7 +9,10 @@ import { FICHE_AUTONOME, FICHE_KLASSCI, LU_A } from '../fixtures/api/ficheDeClas
 
 const lireFicheDeClasse = vi.fn()
 vi.mock('@/services/ficheDeClasse', () => ({ lireFicheDeClasse: (...a) => lireFicheDeClasse(...a), lireMesClasses: vi.fn() }))
-vi.mock('vue-router', () => ({ useRoute: () => ({ params: { id: '21' } }) }))
+vi.mock('vue-router', () => ({ useRoute: () => ({ params: { id: '21' } }), useRouter: () => ({ push: vi.fn() }) }))
+// « Commencer » passe par la seule porte de démarrage d'une évaluation (garde demarrageEvaluationUnePorte).
+const startEvaluation = vi.fn()
+vi.mock('@/composables/useStartEvaluation', () => ({ useStartEvaluation: () => ({ startEvaluation: (...a) => startEvaluation(...a) }) }))
 
 import StudentClasseFiche from '@/views/student/StudentClasseFiche.vue'
 
@@ -109,7 +112,9 @@ describe('#913 — la fiche, école créée depuis le LMS (GMT+1)', () => {
     const aFaire = ligne(w, 'À faire')
     expect(puces(aFaire)).toEqual(['À faire'])
     expect(aFaire.text()).toContain('1 h · coefficient 2 · jusqu’au sam. 23 janv. à 00:00')
-    expect(vers(aFaire.find('a'))).toEqual({ name: 'TakeEvaluation', params: { id: '73' } })
+    expect(aFaire.find('a').exists()).toBe(false)
+    await aFaire.find('button[data-geste="commencer"]').trigger('click')
+    expect(startEvaluation).toHaveBeenCalledWith(expect.objectContaining({ id: 73, genre: 'evaluation' }))
     expect(puces(ligne(w, 'Corrigée visible'))).toEqual(['Corrigé · 15,5/20'])
   })
 
