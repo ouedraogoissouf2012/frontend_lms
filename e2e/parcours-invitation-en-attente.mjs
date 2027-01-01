@@ -39,6 +39,18 @@ const visible = (loc, timeout = ATTENTE) => loc.waitFor({ state: 'visible', time
 const texteDe = async (loc) => ((await visible(loc)) ? (await loc.innerText()).replace(/\s+/g, ' ').trim() : null)
 const estListe = (r) => r.request().method() === 'GET' && new URL(r.url()).pathname.endsWith('/lms/seances/upcoming')
 
+/**
+ * Une visio laissée en cours par un pas précédent propose de la reprendre (R8), par-dessus l'écran et à tout moment du
+ * chargement : le parcours n'y entre pas, il en sort par le geste réel (« Ne pas rejoindre » ne charge aucune salle).
+ */
+async function nePasRejoindre(page) {
+  const bouton = page.getByRole('button', { name: 'Ne pas rejoindre' })
+  if (await visible(bouton, 3000)) {
+    await bouton.click()
+    await attendreRendu(page)
+  }
+}
+
 /** Le thème EXACTEMENT comme l'application (`useTheme` : classe `dark` sur <html>, `data-theme`). */
 const basculer = (page, sombre) => page.evaluate((s) => {
   document.documentElement.classList.toggle('dark', s)
@@ -80,6 +92,7 @@ async function lireLaListe(page, nom, taille, lectures) {
   await page.goto(`${BASE}/admin/seances`, { waitUntil: 'domcontentloaded' })
   await liste
   await attendreRendu(page)
+  await nePasRejoindre(page)
   const classeFiltre = page.locator('.filters-card select').filter({ has: page.locator(`option[value="${prepare.classe}"]`) }).first()
   if (await visible(classeFiltre)) {
     const relue = page.waitForResponse(estListe, { timeout: ATTENTE }).catch(() => null)
@@ -99,6 +112,7 @@ async function lireLaListe(page, nom, taille, lectures) {
   }
   const activer = carte.getByRole('button', { name: /Activer Visio/ })
   if (!(await visible(activer))) return
+  await nePasRejoindre(page)
   page.on('request', compter)
   await activer.click()
   const dialogue = page.locator('.modal-container').last()
@@ -117,6 +131,7 @@ async function lireLaFiche(page, nom, taille, lectures) {
   await page.goto(`${BASE}/classes/local/${prepare.classe}`, { waitUntil: 'domcontentloaded' })
   await seances
   await attendreRendu(page)
+  await nePasRejoindre(page)
   const carteDe = (titre) => page.locator('.space-y-4 > div').filter({ has: page.locator('h3', { hasText: titre }) }).first()
   const carte = carteDe(prepare.attente.titre)
   lectures.ficheMention = (await visible(carte)) ? await lireLaMention(carte) : null
@@ -129,6 +144,7 @@ async function lireLesDetails(page, nom, taille, lectures) {
   const ouvrir = async (seance) => {
     await page.goto(`${BASE}/seances/${seance.id}`, { waitUntil: 'domcontentloaded' })
     await attendreRendu(page)
+    await nePasRejoindre(page)
     return visible(page.locator('h1', { hasText: seance.titre }).first())
   }
   lectures.detailMention = (await ouvrir(prepare.attente)) ? await lireLaMention(page) : null
