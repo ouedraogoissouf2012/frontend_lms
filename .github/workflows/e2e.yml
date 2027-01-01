@@ -775,6 +775,19 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-fenetre-classes.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
 
+      # #871 (lms_backend#1941, point 3) : la gestion choisit l'enseignant responsable. Le jeu monte une classe neuve dont
+      # le couple a deux eligibles (le formateur propose, un invite en attente d'activation par la grille en vigueur) et un
+      # TP. L'admin puis le coordinateur, a 1920 puis a 390, clair et sombre : Nouvelle seance (la liste lue, le proposé
+      # prerempli, le choix envoye et rendu), Modifier (l'actuel, le 409 lisible, « Aucun (la gestion) », l'actuel non
+      # eligible), le 422 lisible. L'enseignant : aucun champ, aucune lecture.
+      - name: La gestion choisit le responsable de seance (#871, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/responsable-choisi.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/responsable-choisi-prepare.json"
+          en_e2e node "$PWD/outils/parcours-responsable-choisi.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/responsable-choisi-prepare.json" "$PWD/sortie"
+
       # #871-d (recette du 22/12, VIS04, p. 24) : l invitation en attente du responsable. Un enseignant DEDIE, compte en
       # attente d activation, responsable d un TP de demain ; un TP de controle dont le responsable est active. L admin
       # puis le coordinateur, a 1920 puis a 390, clair et sombre : la carte de « Seances », la confirmation « Programmer en
@@ -877,6 +890,7 @@ jobs:
             cat sortie/fiche-de-classe.md 2>/dev/null || echo "(pas de parcours de la fiche de classe)"
             cat sortie/classes-toutes-periodes.md 2>/dev/null || echo "(pas de parcours des classes de toutes les periodes)"
             cat sortie/fenetre-classes.md 2>/dev/null || echo "(pas de parcours de la fenetre Nouvelle classe)"
+            cat sortie/responsable-choisi.md 2>/dev/null || echo "(pas de parcours du responsable choisi)"
             cat sortie/invitation-en-attente.md 2>/dev/null || echo "(pas de parcours de l invitation en attente du responsable)"
             cat sortie/fenetre-sessions.md 2>/dev/null || echo "(pas de parcours de la fenetre Nouvelle session)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
@@ -1013,6 +1027,9 @@ jobs:
             sortie/classes-toutes-periodes-prepare.json
             sortie/fenetre-classes.json
             sortie/fenetre-classes.md
+            sortie/responsable-choisi.json
+            sortie/responsable-choisi.md
+            sortie/responsable-choisi-prepare.json
             sortie/invitation-en-attente.json
             sortie/invitation-en-attente.md
             sortie/invitation-en-attente-prepare.json

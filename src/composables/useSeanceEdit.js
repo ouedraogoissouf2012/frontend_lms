@@ -13,6 +13,8 @@
  *   cause, et la gestion peut « Enregistrer quand même ».
  * - #913 : la case « Séance facultative » reprend la valeur CONNUE de la séance et la renvoie ; une valeur inconnue
  *   (champ absent de la carte) reste `null` et n'est jamais envoyée : rien n'est supposé (`chargeFacultative`).
+ * - #871 (lms_backend#1941, point 3) : la gestion change le responsable parmi les éligibles de la classe FINALE et de
+ *   la matière, prérempli par l'actuel (`enseignant` de la carte) ; il ne part que s'il change (`useResponsableChoisi`).
  *
  * @param {import('vue').Ref<Object>} seance la séance de la carte
  */
@@ -24,6 +26,7 @@ import {
   chargeDuCreneau, chargeFacultative, erreursTitreEtDebut, lireRefusSeance, purgerCachesSeances,
 } from '@/utils/seanceForm'
 import { usePeutForcerUnConflit } from '@/composables/usePeutForcerUnConflit'
+import { useResponsableChoisi } from '@/composables/useResponsableChoisi'
 
 export function useSeanceEdit(seance) {
   const catalogue = ref([])
@@ -34,6 +37,12 @@ export function useSeanceEdit(seance) {
   const envoi = ref(false)
   const conflits = ref([])
   const peutForcer = usePeutForcerUnConflit()
+
+  // Ici « Sans classe » vaut `null` (la liste des classes de la modification).
+  const responsable = useResponsableChoisi(
+    () => ({ classeId: form.classeId, sansClasse: form.classeId === null, matiereId: seance.value?.matiere?.id ?? null }),
+    { actuel: () => seance.value?.enseignant ?? null },
+  )
 
   const matiereNom = computed(() => seance.value?.matiere?.nom ?? seance.value?.matiere?.libelle ?? '')
   const classesDisponibles = computed(() => {
@@ -60,6 +69,7 @@ export function useSeanceEdit(seance) {
     erreur.value = null
     canRetry.value = false
     conflits.value = []
+    responsable.oublier()
     try {
       catalogue.value = await fetchTeacherMatieres()
     } catch {
@@ -76,6 +86,7 @@ export function useSeanceEdit(seance) {
       classe_nom: classe?.nom ?? null,
       ...chargeDuCreneau(form),
       ...chargeFacultative(form),
+      ...responsable.charge(),
     }
   }
 
@@ -85,6 +96,7 @@ export function useSeanceEdit(seance) {
     erreur.value = refus.erreur
     conflits.value = refus.conflits
     if (refus.reason === 'class_out_of_scope') form.classeId = null
+    if (refus.reason === 'responsable_non_eligible') responsable.relire()
     canRetry.value = refus.canRetry
   }
 
@@ -116,7 +128,7 @@ export function useSeanceEdit(seance) {
   const modifierQuandMeme = () => modifier(true)
 
   return {
-    form, erreurs, erreur, canRetry, envoi, conflits, peutForcer, matiereNom, classesDisponibles,
+    form, erreurs, erreur, canRetry, envoi, conflits, peutForcer, matiereNom, classesDisponibles, responsable,
     ouvrir, modifier, modifierQuandMeme,
   }
 }
