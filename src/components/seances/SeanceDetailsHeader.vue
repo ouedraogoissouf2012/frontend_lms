@@ -39,6 +39,8 @@
             <p class="font-semibold text-gray-900">
               {{ seance.enseignant?.nom || (participants?.teacher ? `${participants.teacher.prenom || ''} ${participants.teacher.nom || ''}`.trim() || participants.teacher.nom : 'Non assigné') }}
             </p>
+            <!-- #871-d : le compte du responsable attend son activation ; rien sinon. -->
+            <InvitationEnAttente :enseignant="seance.enseignant" />
           </div>
           <div>
             <p class="text-gray-600">Classe</p>
@@ -71,6 +73,7 @@
 import { formatDateWeekday, formatTime as fmtTime } from '@/utils/formatters'
 import { computed } from 'vue'
 import SeanceFacultativeBadge from '@/components/seances/SeanceFacultativeBadge.vue'
+import InvitationEnAttente from '@/components/seances/InvitationEnAttente.vue'
 import { finEstimee } from '@/utils/seanceStatut'
 /**
  * En-tête de SeanceDetails (#H6 ≤300) : retour, titre matière, grille
