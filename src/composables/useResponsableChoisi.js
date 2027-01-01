@@ -111,7 +111,7 @@ export function useResponsableChoisi(couple, { actuel = null } = {}) {
     charge() {
       if (!pret.value || !offert.value) return {}
       if (modification) return choix.value === INCHANGE || choix.value === defaut.value ? {} : { responsable_id: choix.value }
-      return {} // SONDE #871 : la creation n envoie plus le responsable choisi
+      return etat.value.etat === 'lu' ? { responsable_id: choix.value } : {}
     },
     /** Après un 422 `responsable_non_eligible` : la liste du couple est relue. */
     relire() {
