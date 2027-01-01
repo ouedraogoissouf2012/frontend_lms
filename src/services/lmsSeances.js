@@ -194,6 +194,20 @@ export const lmsSeancesService = {
   },
 
   /**
+   * #871 (lms_backend#1941, point 3) : les enseignants que la gestion peut nommer responsables d'une séance du couple
+   * classe + matière (`data`, par nom), et celui que le serveur propose (`meta.responsable_propose_id`). Une réponse
+   * sans succès ou sans liste lève : elle ne devient jamais « aucun éligible ».
+   * @param {{ classeId: number, matiereId: number }} couple
+   * @returns {Promise<{ eligibles: Array<{ id: number, nom: string, activation_en_attente: ?boolean }>, proposeId: ?number }>}
+   */
+  async getResponsablesEligibles({ classeId, matiereId }) {
+    const response = await api.get(endpoints.lms.seances.responsablesEligibles, { params: { classe_id: classeId, matiere_id: matiereId } })
+    if (response?.success !== true || !Array.isArray(response.data)) throw invalidResponseError('GET responsables éligibles sans success', response)
+    const propose = response.meta?.responsable_propose_id
+    return { eligibles: response.data, proposeId: Number.isInteger(propose) ? propose : null }
+  },
+
+  /**
    * L'appel d'une séance (lms_backend#1649, #719) : la classe, chaque élève avec sa marque et sa présence visio.
    * @param {number} seanceId
    * @returns {Promise<{ seance_id: number, eleves: Array<Object> }>}

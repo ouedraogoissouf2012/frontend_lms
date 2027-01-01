@@ -15,7 +15,9 @@
  *   APRÈS B-source et S-matière côté back) ;
  * - pas de double création : un envoi à la fois ;
  * - D0 : aucun texte du serveur n'est affiché, même sur un 422 (nos messages par champ) ;
- * - #913 : la case « Séance facultative » ; jamais touchée (`null`), elle ne dit rien (`chargeFacultative`).
+ * - #913 : la case « Séance facultative » ; jamais touchée (`null`), elle ne dit rien (`chargeFacultative`) ;
+ * - #871 (lms_backend#1941, point 3) : la gestion choisit le responsable parmi les éligibles du couple
+ *   (`useResponsableChoisi`) ; un enseignant reste celui de la séance qu'il crée.
  *
  * @param {{ matieres?: import('vue').Ref<Array|null> }} [options] le catalogue déjà chargé par
  *   l'écran ; sans lui, `chargerCatalogue` le lit (même source que l'écran enseignant).
@@ -29,6 +31,7 @@ import {
   purgerCachesSeances,
 } from '@/utils/seanceForm'
 import { usePeutForcerUnConflit } from '@/composables/usePeutForcerUnConflit'
+import { useResponsableChoisi } from '@/composables/useResponsableChoisi'
 
 export function useSeanceCreate({ matieres: fournies = null } = {}) {
   const catalogue = ref([])
@@ -48,6 +51,13 @@ export function useSeanceCreate({ matieres: fournies = null } = {}) {
     : matieresLocales.value))
   // Lue parmi les matières proposées : un couple d'une autre carte n'a pas de matière choisie, et ne part pas.
   const matiereChoisie = computed(() => matieresProposees.value.find((m) => m.id === form.matiereId) ?? null)
+
+  // #871 : le couple de la MÊME carte ; « Sans classe » est un choix, une classe encore à choisir ne l'est pas.
+  const responsable = useResponsableChoisi(() => ({
+    classeId: Number.isInteger(form.classeId) ? form.classeId : null,
+    sansClasse: form.classeId === SANS_CLASSE,
+    matiereId: matiereChoisie.value?.id ?? null,
+  }))
 
   // Changer de classe : une matière qui n'est pas à son programme est retirée.
   watch(() => form.classeId, () => {
@@ -85,7 +95,7 @@ export function useSeanceCreate({ matieres: fournies = null } = {}) {
     const c = { titre: form.titre.trim(), date_seance: isoAvecDecalage(form.debut), matiere_id: matiere.id, matiere_nom: matiere.nom, ...chargeDuCreneau(form), ...chargeFacultative(form) }
     const classe = form.classeId === SANS_CLASSE ? null : classesDe(matiere).find((x) => x.id === form.classeId)
     if (classe) Object.assign(c, { classe_id: classe.id, classe_nom: classe.nom })
-    return c
+    return Object.assign(c, responsable.charge())
   }
 
   function reinitialiser() {
@@ -94,6 +104,7 @@ export function useSeanceCreate({ matieres: fournies = null } = {}) {
     erreur.value = null
     canRetry.value = false
     conflits.value = []
+    responsable.oublier()
   }
 
   function retenirRefus(err) {
@@ -104,6 +115,7 @@ export function useSeanceCreate({ matieres: fournies = null } = {}) {
     if (refus.reason === 'class_out_of_scope') form.classeId = null
     // La matière n'est plus de l'établissement : elle est retirée ; la classe reste choisie (#871-c).
     if (refus.reason === 'subject_out_of_scope') form.matiereId = null
+    if (refus.reason === 'responsable_non_eligible') responsable.relire()
     canRetry.value = refus.canRetry
   }
 
@@ -137,7 +149,7 @@ export function useSeanceCreate({ matieres: fournies = null } = {}) {
 
   return {
     disponible, matieresLocales, matieresProposees, classesDisponibles, form, erreurs, erreur, canRetry, envoi, conflits,
-    peutForcer, chargerCatalogue, creer, creerQuandMeme, reinitialiser,
+    peutForcer, responsable, chargerCatalogue, creer, creerQuandMeme, reinitialiser,
   }
 }
 
