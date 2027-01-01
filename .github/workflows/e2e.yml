@@ -327,7 +327,10 @@ jobs:
       # SYSTÈME clair et sombre, 1920, 1024 et 390 ; états formulaire, erreurs, envoyée (UN vrai POST par thème, sur ce
       # serveur E2E, jamais la prod) et une 422 simulée. Mise en page, contraste des textes (≥ 4,5:1) et des bordures
       # (≥ 3:1), aria, mêmes couleurs dans les deux thèmes. Captures.
-      - name: Ouvrir une école, maquette Proposition 2 (#847, chromium, sous e2e)
+      # #865 (recette du 22/12) : avant l'envoi, le titre « Demander un espace pour mon école », le téléphone seul en
+      # facultatif (code d'école retiré, décision du 23/12), l'exemple des formations, le conseil des courriers
+      # indésirables ; le corps de chaque vrai POST relu ; la 422 simulée accuse le téléphone.
+      - name: Demander un espace pour mon école, maquette Proposition 2 (#847, #865, chromium, sous e2e)
         if: ${{ !cancelled() }}
         run: |
           mkdir -p outils && cp mesure/e2e/*.mjs outils/
