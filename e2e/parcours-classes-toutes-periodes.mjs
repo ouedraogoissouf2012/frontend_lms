@@ -30,11 +30,16 @@ const basculer = (page, sombre) => page.evaluate((s) => {
   document.documentElement.setAttribute('data-theme', s ? 'dark' : 'light')
 }, sombre)
 
+/**
+ * Les captures montrent le filtre et la liste : la page défile dans un conteneur interne (une capture pleine page ne
+ * montrerait que l'en-tête à 390), le filtre est donc amené en haut de l'écran avant la prise de vue.
+ */
 async function capturer(page, etape, taille) {
+  await page.locator('select.filtre-periode-choix').evaluate((el) => el.scrollIntoView({ block: 'start' })).catch(() => {})
   for (const [theme, sombre] of [['clair', false], ['sombre', true]]) {
     await basculer(page, sombre)
     await page.waitForTimeout(300)
-    await page.screenshot({ path: join(dossier, `${etape}_${taille.nom}_${theme}.png`), fullPage: true })
+    await page.screenshot({ path: join(dossier, `${etape}_${taille.nom}_${theme}.png`) })
   }
   await basculer(page, false)
 }
