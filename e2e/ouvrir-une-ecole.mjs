@@ -9,7 +9,10 @@
 //   (b) le contraste : chaque texte ≥ 4,5:1 sur son premier fond opaque, chaque bordure de champ ≥ 3:1 sur son fond ;
 //   (c) l'accessibilité : 4 champs visibles, la partie facultative derrière aria-expanded ; aria-invalid et
 //       aria-describedby sur chaque champ en erreur ; l'encadré role="alert" et ses liens ; l'écran role="status" ;
-//   (d) les couleurs relevées sont les MÊMES en clair et en sombre : la page garde ses couleurs propres.
+//   (d) les couleurs relevées sont les MÊMES en clair et en sombre : la page garde ses couleurs propres ;
+//   (e) #865 (recette du 22/12), avant l'envoi : le titre « Demander un espace pour mon école », le téléphone SEUL
+//       derrière son bouton (le code d'école souhaité est retiré, décision du 23/12), l'exemple de la recette sous
+//       « Formations prévues », le conseil des courriers indésirables ; la demande envoyée ne porte que les champs saisis.
 import { CONTRASTE_TEXTE_MIN, SCHEMAS, contrasteDuTexte, controlerLesContrastes } from './pages-acces.mjs'
 
 export { CONTRASTE_TEXTE_MIN, SCHEMAS, controlerLesContrastes }
@@ -36,7 +39,15 @@ export const COLONNE_MAX = Object.freeze({ formulaire: 440, erreurs: 440, envoye
 export const BORDURE_MIN = 3
 
 export const CHAMPS_VISIBLES = Object.freeze(['nom_demandeur', 'email_demandeur', 'nom_ecole', 'usage_prevu'])
-export const CHAMPS_FACULTATIFS = Object.freeze(['telephone_demandeur', 'slug_souhaite'])
+export const CHAMPS_FACULTATIFS = Object.freeze(['telephone_demandeur'])
+
+/** (e) #865 : ce que la page dit avant l'envoi (recette du 22/12 : E02, E03, E04 minimal, le titre de la connexion). */
+export const ATTENDU_865 = Object.freeze({
+  titre: 'Demander un espace pour mon école',
+  bouton: 'Ajouter un téléphone (facultatif)',
+  exemple: 'Par exemple : BTS informatique, deux classes de première année…',
+  conseil: 'Rien reçu ? Regardez dans les courriers indésirables avant de refaire une demande.',
+})
 
 /** L'état « erreurs » de la maquette : ce qui est saisi, et ce qui doit être signalé. */
 export const SAISIE_ERREURS = Object.freeze({
@@ -62,10 +73,15 @@ export function saisieValide(theme) {
   }
 }
 
-/** La 422 SIMULÉE (page.route, déclarée) : un client qui recopie les règles du serveur ne peut en provoquer une vraie. */
+/**
+ * La 422 SIMULÉE (page.route, déclarée) : un client qui recopie les règles du serveur ne peut en provoquer une vraie.
+ * Elle accuse le téléphone, le seul champ facultatif depuis #865 : la partie facultative, refermée avant l'envoi, doit
+ * se rouvrir sur le champ accusé.
+ */
+export const TELEPHONE_422 = '+225 07 00 00 00 00'
 export const REPONSE_422 = Object.freeze({
   message: 'The given data was invalid.',
-  errors: Object.freeze({ slug_souhaite: Object.freeze(['Ce code est déjà demandé : choisissez-en un autre.']) }),
+  errors: Object.freeze({ telephone_demandeur: Object.freeze(['Ce numéro de téléphone est refusé.']) }),
 })
 
 export function nomDeCapture(etat, theme, taille) {
@@ -150,7 +166,7 @@ export function controlerLesChamps(mesure) {
   if (JSON.stringify(visibles) !== JSON.stringify([...CHAMPS_VISIBLES].sort())) {
     defauts.push(`champs visibles : ${visibles.join(', ') || 'aucun'} ; attendus : ${CHAMPS_VISIBLES.join(', ')}`)
   }
-  if (!mesure.facultatifs) defauts.push('aucun bouton aria-expanded pour le téléphone et le code d’école')
+  if (!mesure.facultatifs) defauts.push('aucun bouton aria-expanded pour le téléphone')
   else {
     if (mesure.facultatifs.expanded !== 'false') defauts.push(`bouton des facultatifs : aria-expanded = « ${mesure.facultatifs.expanded} »`)
     if (!mesure.facultatifs.zoneCachee) defauts.push('la zone des facultatifs (aria-controls) n’est pas cachée')
@@ -204,6 +220,44 @@ export function controlerLEnvoi(statut, saisie) {
 }
 
 /**
+ * (e) #865, avant l'envoi (états formulaire et erreurs) : le seul titre visible, le bouton des facultatifs et le seul
+ * téléphone derrière lui, l'exemple des formations, le conseil des courriers indésirables parmi les textes visibles.
+ * @param {{ titres: string[], facultatifs: null|{ libelle: string, champs: string[] }, exemple: null|string,
+ *   textes: { texte: string }[] }} mesure
+ */
+export function controlerLaDemande(mesure) {
+  const defauts = []
+  if (JSON.stringify(mesure.titres) !== JSON.stringify([ATTENDU_865.titre])) {
+    defauts.push(`titre visible : ${mesure.titres.map((t) => `« ${t} »`).join(', ') || 'aucun'} ; attendu : « ${ATTENDU_865.titre} »`)
+  }
+  if (!mesure.facultatifs) defauts.push('aucun bouton aria-expanded')
+  else {
+    if (mesure.facultatifs.libelle !== ATTENDU_865.bouton) defauts.push(`bouton : « ${mesure.facultatifs.libelle} » au lieu de « ${ATTENDU_865.bouton} »`)
+    if (JSON.stringify(mesure.facultatifs.champs) !== JSON.stringify(CHAMPS_FACULTATIFS)) {
+      defauts.push(`champs facultatifs : ${mesure.facultatifs.champs.join(', ') || 'aucun'} ; attendu : ${CHAMPS_FACULTATIFS.join(', ')}`)
+    }
+  }
+  if (mesure.exemple !== ATTENDU_865.exemple) defauts.push(`exemple des formations : « ${mesure.exemple ?? 'aucun'} »`)
+  if (!mesure.textes.some((t) => t.texte === ATTENDU_865.conseil)) defauts.push('pas de conseil sur les courriers indésirables avant l’envoi')
+  return defauts.join(' ; ') || null
+}
+
+/**
+ * (e) #865 : le corps du VRAI POST porte les seuls champs saisis, valeur pour valeur ; jamais `slug_souhaite`.
+ * @param {null|Record<string, unknown>} charge le corps lu (null si aucun POST n'a été vu ou s'il n'est pas du JSON)
+ * @param {Record<string, string>} saisie
+ */
+export function controlerLaCharge(charge, saisie) {
+  if (!charge || typeof charge !== 'object' || Array.isArray(charge)) return 'aucune demande POST lue'
+  const defauts = []
+  const cles = Object.keys(charge).sort()
+  const attendues = Object.keys(saisie).sort()
+  if (JSON.stringify(cles) !== JSON.stringify(attendues)) defauts.push(`clés envoyées : ${cles.join(', ') || 'aucune'} ; attendues : ${attendues.join(', ')}`)
+  for (const cle of attendues) if (cle in charge && charge[cle] !== saisie[cle]) defauts.push(`${cle} : « ${charge[cle]} » au lieu de « ${saisie[cle]} »`)
+  return defauts.join(' ; ') || null
+}
+
+/**
  * (d) La signature des couleurs d'une situation : textes (couleur sur fond), bordures de champ, panneau et bandeau.
  * @param {{ textes: { texte: string, couleur: string, fond: string|null }[], bordures: { id: string, bordure: string, fond: string|null }[],
  *   panneau: null|{ fond: string }, bandeau: null|{ fond: string } }} mesure
@@ -231,7 +285,7 @@ export function comparerLesThemes(clair, sombre) {
 export function resumeMarkdown(controles, captures) {
   const rouges = controles.filter((c) => c.verdict === 'ROUGE').length
   return [
-    `### #847 — /ouvrir-une-ecole, maquette « Proposition 2 » : ${controles.length} contrôles, ${rouges} ROUGE`,
+    `### #847, #865 — /ouvrir-une-ecole, maquette « Proposition 2 » et recette du 22/12 : ${controles.length} contrôles, ${rouges} ROUGE`,
     '',
     '| Contrôle | Verdict | Défaut | Mesure |',
     '|---|---|---|---|',

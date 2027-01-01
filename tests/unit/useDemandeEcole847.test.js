@@ -64,11 +64,11 @@ describe('#847 — useDemandeEcole : quand une erreur se montre', () => {
 
   it('une erreur sur un champ facultatif ouvre la partie facultative', async () => {
     const d = useDemandeEcole()
-    remplir(d, { ...VALIDE, slug_souhaite: 'Mon École' })
+    remplir(d, { ...VALIDE, telephone_demandeur: '1'.repeat(41) })
     expect(d.facultatifsOuverts.value).toBe(false)
     expect(await d.envoyer()).toBe('refuse')
     expect(d.facultatifsOuverts.value).toBe(true)
-    expect(d.aCorriger.value.map((c) => c.cle)).toEqual(['slug_souhaite'])
+    expect(d.aCorriger.value.map((c) => c.cle)).toEqual(['telephone_demandeur'])
   })
 
   it('la partie facultative s’ouvre et se referme ; ses valeurs sont gardées', () => {
@@ -100,28 +100,28 @@ describe('#847 — useDemandeEcole : l’envoi', () => {
   it('une 422 : chaque message rattaché à son champ, la partie facultative ouverte ; une clé inconnue à part', async () => {
     submitSchoolRequest.mockRejectedValue({
       response: { status: 422 },
-      userMessage: 'Ce code est déjà demandé. Interdit.',
-      fieldErrors: { slug_souhaite: ['Ce code est déjà demandé.'], statut: ['Interdit.'] },
+      userMessage: 'Ce numéro de téléphone est refusé. Interdit.',
+      fieldErrors: { telephone_demandeur: ['Ce numéro de téléphone est refusé.'], statut: ['Interdit.'] },
     })
     const d = useDemandeEcole()
-    remplir(d, { ...VALIDE, slug_souhaite: 'mon-ecole' })
+    remplir(d, { ...VALIDE, telephone_demandeur: '+225 07 00 00 00' })
     expect(await d.envoyer()).toBe('refuse')
-    expect(d.erreurs.value).toEqual({ slug_souhaite: 'Ce code est déjà demandé.' })
-    expect(d.aCorriger.value.map((c) => c.cle)).toEqual(['slug_souhaite'])
+    expect(d.erreurs.value).toEqual({ telephone_demandeur: 'Ce numéro de téléphone est refusé.' })
+    expect(d.aCorriger.value.map((c) => c.cle)).toEqual(['telephone_demandeur'])
     expect(d.facultatifsOuverts.value).toBe(true)
     expect(d.erreurGenerale.value).toBe('Interdit.')
     expect(d.envoyee.value).toBeNull()
   })
 
   it('le message du serveur s’efface dès que le champ change ; la règle du client reprend', async () => {
-    submitSchoolRequest.mockRejectedValue({ response: { status: 422 }, fieldErrors: { slug_souhaite: ['Ce code est déjà demandé.'] } })
+    submitSchoolRequest.mockRejectedValue({ response: { status: 422 }, fieldErrors: { telephone_demandeur: ['Ce numéro de téléphone est refusé.'] } })
     const d = useDemandeEcole()
-    remplir(d, { ...VALIDE, slug_souhaite: 'mon-ecole' })
+    remplir(d, { ...VALIDE, telephone_demandeur: '+225 07 00 00 00' })
     await d.envoyer()
-    d.modifier('slug_souhaite', 'Mon École')
-    expect(d.erreurs.value.slug_souhaite).toBe('Lettres minuscules sans accent, chiffres et tirets seulement, par exemple « mon-ecole ».')
-    d.modifier('slug_souhaite', 'mon-ecole-2')
-    expect(d.erreurs.value.slug_souhaite).toBeUndefined()
+    d.modifier('telephone_demandeur', '1'.repeat(41))
+    expect(d.erreurs.value.telephone_demandeur).toBe('40 caractères au plus.')
+    d.modifier('telephone_demandeur', '+225 07 00 00 01')
+    expect(d.erreurs.value.telephone_demandeur).toBeUndefined()
   })
 
   it('un autre échec : le message du front, aucun champ accusé, rien d’envoyé', async () => {

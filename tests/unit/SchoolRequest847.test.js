@@ -65,7 +65,8 @@ describe('#847 — le formulaire, textes de la maquette', () => {
 
   it('le titre, l’accroche, les 4 champs visibles avec leur libellé, et le lien de connexion', () => {
     const w = monter()
-    expect(w.findAll('h1').map((h) => h.text())).toContain('Ouvrir une école')
+    // #865 : le titre de la page est celui de son entrée sur la connexion (#864).
+    expect(w.findAll('h1').map((h) => h.text())).toContain('Demander un espace pour mon école')
     expect(w.text()).toContain("Quatre informations suffisent. Aucun compte n'est créé avant la validation.")
     const libelles = Object.fromEntries(w.findAll('form label').map((l) => [l.attributes('for'), l.text()]))
     expect(libelles).toEqual(expect.objectContaining({
@@ -86,9 +87,9 @@ describe('#847 — le formulaire, textes de la maquette', () => {
     w.unmount()
   })
 
-  it('téléphone et code d’école derrière un bouton aria-expanded, qui contrôle leur zone', async () => {
+  it('le téléphone derrière un bouton aria-expanded, qui contrôle sa zone (#865 : le code d’école est retiré)', async () => {
     const w = monter()
-    const bouton = w.findAll('button').find((b) => b.text() === "Ajouter un téléphone ou un code d'école (facultatif)")
+    const bouton = w.findAll('button').find((b) => b.text() === 'Ajouter un téléphone (facultatif)')
     expect(bouton).toBeTruthy()
     expect(bouton.attributes('type')).toBe('button')
     expect(bouton.attributes('aria-expanded')).toBe('false')
@@ -99,7 +100,7 @@ describe('#847 — le formulaire, textes de la maquette', () => {
     expect(bouton.attributes('aria-expanded')).toBe('true')
     expect(zone.isVisible()).toBe(true)
     expect(zone.find('#telephone_demandeur').attributes('type')).toBe('tel')
-    expect(zone.find('#slug_souhaite').exists()).toBe(true)
+    expect(zone.findAll('input, textarea, select').map((c) => c.attributes('id'))).toEqual(['telephone_demandeur'])
     w.unmount()
   })
 })
@@ -152,19 +153,23 @@ describe('#847 — les erreurs', () => {
   })
 
   it('une 422 du serveur : le message sous son champ, la partie facultative ouverte', async () => {
-    submitSchoolRequest.mockRejectedValue({ response: { status: 422 }, fieldErrors: { slug_souhaite: ['Ce code est déjà demandé.'] } })
+    submitSchoolRequest.mockRejectedValue({ response: { status: 422 }, fieldErrors: { telephone_demandeur: ['Ce numéro de téléphone est refusé.'] } })
     const w = monter()
     await saisir(w, 'nom_demandeur', 'Awa Koné')
     await saisir(w, 'email_demandeur', 'direction@monecole.ci')
     await saisir(w, 'nom_ecole', "Institut Supérieur d'Abidjan")
     await saisir(w, 'usage_prevu', 'Licence informatique')
-    await w.findAll('button').find((b) => b.attributes('aria-expanded')).trigger('click')
-    await saisir(w, 'slug_souhaite', 'mon-ecole')
+    const bouton = w.findAll('button').find((b) => b.attributes('aria-expanded'))
+    await bouton.trigger('click')
+    await saisir(w, 'telephone_demandeur', '+225 07 00 00 00')
+    await bouton.trigger('click')
+    expect(bouton.attributes('aria-expanded')).toBe('false')
     await envoyer(w)
     expect(submitSchoolRequest).toHaveBeenCalledTimes(1)
-    expect(w.find('#slug_souhaite').attributes('aria-invalid')).toBe('true')
-    expect(decrit(w, 'slug_souhaite')).toBe('Ce code est déjà demandé.')
-    expect(w.find('[role="alert"]').findAll('a').map((a) => a.attributes('href'))).toEqual(['#slug_souhaite'])
+    expect(bouton.attributes('aria-expanded')).toBe('true')
+    expect(w.find('#telephone_demandeur').attributes('aria-invalid')).toBe('true')
+    expect(decrit(w, 'telephone_demandeur')).toBe('Ce numéro de téléphone est refusé.')
+    expect(w.find('[role="alert"]').findAll('a').map((a) => a.attributes('href'))).toEqual(['#telephone_demandeur'])
     w.unmount()
   })
 })
