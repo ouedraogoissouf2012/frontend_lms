@@ -29,7 +29,8 @@ export const coreRoutes = [
     path: '/ouvrir-une-ecole',
     name: 'SchoolRequest',
     component: () => import('@/views/SchoolRequest.vue'),
-    meta: { guest: true, title: 'Ouvrir une école' }
+    // #865 : le titre de la page (constants/ouvrirEcole.js, TITRE), celui de son entrée sur la connexion.
+    meta: { guest: true, title: 'Demander un espace pour mon école' }
   },
   // Volontairement SANS `guest: true` (#409). Ce drapeau dit deux choses à la
   // fois : « aucune authentification requise » ET « réservé aux anonymes, on

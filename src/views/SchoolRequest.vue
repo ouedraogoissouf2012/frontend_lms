@@ -8,7 +8,7 @@
 
       <div v-else class="flex w-full max-w-[440px] flex-col gap-6 lg:gap-7">
         <div class="hidden flex-col gap-2 lg:flex">
-          <h1 class="m-0 text-[30px] font-bold leading-9 tracking-[-0.01em]">Ouvrir une école</h1>
+          <h1 class="m-0 text-[30px] font-bold leading-9 tracking-[-0.01em]">{{ TITRE }}</h1>
           <p class="m-0 text-[15px] leading-[22px] text-slate-600">{{ INTRODUCTION }}</p>
         </div>
 
@@ -40,7 +40,7 @@
               <path v-if="!facultatifsOuverts" d="M12 5v14" />
               <path d="M5 12h14" />
             </svg>
-            Ajouter un téléphone ou un code d'école (facultatif)
+            Ajouter un téléphone (facultatif)
           </button>
           <div v-show="facultatifsOuverts" id="demande-facultatifs" class="flex flex-col gap-[18px]">
             <ChampDemande
@@ -87,7 +87,7 @@
  */
 import { computed, nextTick, ref } from 'vue'
 import { useDemandeEcole } from '@/composables/useDemandeEcole'
-import { INTRODUCTION } from '@/constants/ouvrirEcole'
+import { INTRODUCTION, TITRE } from '@/constants/ouvrirEcole'
 import { CHAMPS } from '@/utils/demandeEcole'
 import AtoutsEcole from '@/components/ouvrirEcole/AtoutsEcole.vue'
 import BandeauOuvrirEcole from '@/components/ouvrirEcole/BandeauOuvrirEcole.vue'
