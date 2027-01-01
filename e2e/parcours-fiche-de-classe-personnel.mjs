@@ -82,6 +82,8 @@ const lireLEcran = (page) => page.evaluate(() => {
     liens: [...(programme?.querySelectorAll('a[href]') ?? [])].map((a) => a.getAttribute('href')),
     pourcent: texte(programme).includes('%'),
     largeur: { document: document.documentElement.scrollWidth, fenetre: window.innerWidth },
+    // La page défile dans `.content-area` (DashboardLayout), pas dans le document : les deux sont mesurés (#870).
+    debordePage: [document.querySelector('.content-area'), document.documentElement].some((z) => z && z.scrollWidth > z.clientWidth + 1),
   }
 })
 
@@ -103,10 +105,14 @@ async function ouvrirLOnglet(page, classe, lu) {
   return corps?.data ?? null
 }
 
-/** La ligne d'un titre ; sa semaine est dépliée AU DOIGT (clic sur son résumé) si elle est repliée. */
+/**
+ * La ligne d'un titre ; sa semaine est dépliée AU DOIGT (clic sur son résumé) si elle est repliée. La semaine est
+ * cherchée d'abord, puis la ligne EN ELLE : un `has` relatif ne voit que les descendants.
+ */
 async function laLigne(page, titre) {
-  const ligne = page.locator('[data-test="classe-programme"] [data-test="fiche-ligne"]', { has: page.locator('[data-test="fiche-ligne-titre"]', { hasText: titre }) }).first()
-  const semaine = page.locator('[data-test="fiche-semaine"]', { has: ligne })
+  const duTitre = page.locator('[data-test="fiche-ligne-titre"]', { hasText: titre })
+  const semaine = page.locator('[data-test="classe-programme"] [data-test="fiche-semaine"]', { has: duTitre }).first()
+  const ligne = semaine.locator('[data-test="fiche-ligne"]', { has: duTitre }).first()
   if (!(await semaine.evaluate((d) => d.open).catch(() => true))) {
     await semaine.locator('summary.semaine-tete').scrollIntoViewIfNeeded()
     await semaine.locator('summary.semaine-tete').click()
@@ -146,7 +152,7 @@ async function uneTaille(page, persona, prepare, taille) {
   lu.serveur = Object.fromEntries(Object.entries(titres).map(([cle, titre]) => [cle, titre in chiffres ? chiffres[titre] : undefined]))
   if (persona.volet === 'lms') lu.absents = await lesAbsents(page, titres.sienne)
   const ecran = await lireLEcran(page)
-  Object.assign(lu, { lignes: parCle(ecran, titres), portee: ecran.portee, liens: ecran.liens, pourcent: ecran.pourcent, largeur: ecran.largeur })
+  Object.assign(lu, { lignes: parCle(ecran, titres), portee: ecran.portee, liens: ecran.liens, pourcent: ecran.pourcent, largeur: ecran.largeur, debordePage: ecran.debordePage })
   await capturerLesDeuxThemes(page, `${persona.qui}_${taille.nom}`)
   if (persona.qui !== 'lms-formateur') return lu
   const classe = page.locator('[data-test="fiche-portee"]').getByRole('button', { name: 'Toute la classe', exact: true })

@@ -37,7 +37,7 @@ const formateur = () => ({
   liens: ['/seances/11', '/seances/13', '/teacher/evaluations/21/corrections'],
   pourcent: false,
   classe: { collegue: ligne([], { reserve: true }), evCollegue: ligne([], { reserve: true }), presse: 'Toute la classe' },
-  largeur: { document: 390, fenetre: 390 },
+  largeur: { document: 390, fenetre: 390 }, debordePage: false,
 })
 
 const gestion = () => ({
@@ -55,7 +55,7 @@ const gestion = () => ({
   portee: { boutons: [], presse: null },
   liens: ['/seances/11', '/seances/12'],
   pourcent: false,
-  largeur: { document: 390, fenetre: 390 },
+  largeur: { document: 390, fenetre: 390 }, debordePage: false,
 })
 
 const klassci = () => ({
@@ -65,7 +65,7 @@ const klassci = () => ({
   lignes: { passee: ligne([]) },
   portee: { boutons: ['Mes séances', 'Toute la classe'], presse: 'Mes séances' },
   liens: [], pourcent: false,
-  largeur: { document: 390, fenetre: 390 },
+  largeur: { document: 390, fenetre: 390 }, debordePage: false,
 })
 
 const rouges = (qui, taille, lu) => constater(qui, taille, lu).filter((c) => !c.vert).map((c) => c.libelle)
@@ -132,6 +132,9 @@ describe('#913 F5a — les constats du parcours du personnel', () => {
 
   it('à 390, un défilement de côté : rouge', () => {
     expect(rouges('lms-gestion', 'telephone', { ...gestion(), largeur: { document: 520, fenetre: 390 } })).toEqual(['À 390 px, aucun défilement de côté'])
+    // La page défile dans `.content-area` (DashboardLayout) : un débordement là est rouge, même document à 390 (#870).
+    expect(rouges('lms-formateur', 'telephone', { ...formateur(), debordePage: true })).toEqual(['À 390 px, aucun défilement de côté'])
+    expect(rouges('klassci-formateur', 'telephone', { ...klassci(), debordePage: undefined })).toEqual(['À 390 px, aucun défilement de côté'])
   })
 
   it('chaque constat dit ce qu’il attend', () => {

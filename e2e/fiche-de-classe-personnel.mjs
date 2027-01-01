@@ -10,7 +10,7 @@ const contient = (liste, v) => Array.isArray(liste) && liste.includes(v)
 const commencePar = (liste, debut) => Array.isArray(liste) && liste.some((t) => typeof t === 'string' && t.startsWith(debut))
 const ligne = (lu, cle) => lu?.lignes?.[cle] ?? null
 const serveur = (lu, cle) => lu?.serveur?.[cle]
-const sansDefilement = (lu) => Number.isFinite(lu?.largeur?.document) && lu.largeur.document <= lu.largeur.fenetre
+const sansDefilement = (lu) => Number.isFinite(lu?.largeur?.document) && lu.largeur.document <= lu.largeur.fenetre && lu?.debordePage === false
 
 const LMS = ['lms-formateur', 'lms-gestion']
 const TOUS = [...LMS, 'klassci-formateur']
@@ -152,8 +152,9 @@ export const CONSTATS = Object.freeze([
   {
     ou: 'largeur', qui: TOUS, tailles: ['telephone'],
     libelle: 'À 390 px, aucun défilement de côté',
-    attendu: 'largeur du document ≤ largeur de la fenêtre',
+    attendu: 'largeur du document ≤ largeur de la fenêtre ; ni le document ni `.content-area` ne débordent',
     juger: sansDefilement,
+    montrer: (lu) => ({ largeur: lu?.largeur, debordePage: lu?.debordePage }),
   },
 ])
 
