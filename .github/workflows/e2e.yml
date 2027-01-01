@@ -733,6 +733,19 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e node "$PWD/outils/parcours-indicatif-pays.mjs" "$PWD/sortie"
 
+      # #871 (lms_backend#1941, point 3) : la gestion choisit l'enseignant responsable. Le jeu monte une classe neuve dont
+      # le couple a deux eligibles (le formateur propose, un invite en attente d'activation par la grille en vigueur) et un
+      # TP. L'admin puis le coordinateur, a 1920 puis a 390, clair et sombre : Nouvelle seance (la liste lue, le proposé
+      # prerempli, le choix envoye et rendu), Modifier (l'actuel, le 409 lisible, « Aucun (la gestion) », l'actuel non
+      # eligible), le 422 lisible. L'enseignant : aucun champ, aucune lecture.
+      - name: La gestion choisit le responsable de seance (#871, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/responsable-choisi.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/responsable-choisi-prepare.json"
+          en_e2e node "$PWD/outils/parcours-responsable-choisi.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/responsable-choisi-prepare.json" "$PWD/sortie"
+
       # #913 (F3, lms_backend#1975) : la fiche de classe de l'apprenant, dans les DEUX volets. Le jeu monte une classe au
       # programme par école (e2e/fiche-de-classe.php : séances suivie, manquée, non diffusée, facultative, à venir ;
       # évaluations manquée et à venir ; dans l'école KLASSCI, par son miroir, sans présence). L'apprenant de chaque école,
@@ -746,19 +759,6 @@ jobs:
           . "$RUNNER_TEMP/en_e2e.sh"
           en_e2e php "$PWD/mesure/e2e/fiche-de-classe.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/jeu-klassci.json" "$PWD/sortie/fiche-de-classe-prepare.json"
           en_e2e node "$PWD/outils/parcours-fiche-de-classe.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/jeu-klassci.json" "$PWD/sortie/fiche-de-classe-prepare.json" "$PWD/sortie"
-
-      # #871 (lms_backend#1941, point 3) : la gestion choisit l'enseignant responsable. Le jeu monte une classe neuve dont
-      # le couple a deux eligibles (le formateur propose, un invite en attente d'activation par la grille en vigueur) et un
-      # TP. L'admin puis le coordinateur, a 1920 puis a 390, clair et sombre : Nouvelle seance (la liste lue, le proposé
-      # prerempli, le choix envoye et rendu), Modifier (l'actuel, le 409 lisible, « Aucun (la gestion) », l'actuel non
-      # eligible), le 422 lisible. L'enseignant : aucun champ, aucune lecture.
-      - name: La gestion choisit le responsable de seance (#871, chromium, sous e2e)
-        if: ${{ !cancelled() }}
-        run: |
-          mkdir -p outils && cp mesure/e2e/*.mjs outils/
-          . "$RUNNER_TEMP/en_e2e.sh"
-          en_e2e php "$PWD/mesure/e2e/responsable-choisi.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/responsable-choisi-prepare.json"
-          en_e2e node "$PWD/outils/parcours-responsable-choisi.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/responsable-choisi-prepare.json" "$PWD/sortie"
 
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
@@ -834,8 +834,8 @@ jobs:
             cat sortie/ouverture-chapitre.md 2>/dev/null || echo "(pas de parcours de l ouverture d un chapitre)"
             cat sortie/connexion-et-activation.md 2>/dev/null || echo "(pas de parcours de la connexion et de l activation)"
             cat sortie/indicatif-pays.md 2>/dev/null || echo "(pas de parcours de l indicatif du telephone)"
-            cat sortie/fiche-de-classe.md 2>/dev/null || echo "(pas de parcours de la fiche de classe)"
             cat sortie/responsable-choisi.md 2>/dev/null || echo "(pas de parcours du responsable choisi)"
+            cat sortie/fiche-de-classe.md 2>/dev/null || echo "(pas de parcours de la fiche de classe)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -962,12 +962,12 @@ jobs:
             sortie/connexion-et-activation-prepare.json
             sortie/indicatif-pays.json
             sortie/indicatif-pays.md
-            sortie/fiche-de-classe.json
-            sortie/fiche-de-classe.md
-            sortie/fiche-de-classe-prepare.json
             sortie/responsable-choisi.json
             sortie/responsable-choisi.md
             sortie/responsable-choisi-prepare.json
+            sortie/fiche-de-classe.json
+            sortie/fiche-de-classe.md
+            sortie/fiche-de-classe-prepare.json
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/
