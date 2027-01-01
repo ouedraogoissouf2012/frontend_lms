@@ -10,15 +10,19 @@ const PAGES_MAX = 20
 /**
  * Le filtre de période des écrans Classes et Séances de la gestion (#707).
  *
- * - Les périodes de l'école sont lues UNE fois, toutes les pages ; la période marquée `en_cours` (lms#1651) est le
- *   choix par défaut. Sans elle, `TOUTES` : rien n'est inventé.
+ * - Les périodes de l'école sont lues UNE fois, toutes les pages. Par défaut, la période marquée `en_cours`
+ *   (lms#1651) est le choix de départ (écran Séances) ; sans elle, `TOUTES` : rien n'est inventé.
+ * - `periodeEnCoursParDefaut: false` (écran Classes, #921-a, décision du user du 25/12) : le choix de départ est
+ *   `TOUTES`, pour qu'une classe sans période paraisse sans manipulation ; choisir une période reste possible.
  * - Une classe est retenue par sa période (`periode: {id, libelle} | null`, lms#1785) ; une séance, par sa classe,
  *   lue où le serveur la met : `classe.id` (SeanceCalendarProjection). #871 : lire un `classe_id` absent de la carte
  *   vidait l'écran Séances dès qu'une période était « en cours ».
  * - Sans période lisible (école sans période, ou refus), `periodes` reste vide, le sélecteur se cache, et tout est
  *   retenu : un écran n'est jamais vidé par un filtre qu'on ne voit pas.
+ *
+ * @param {{ periodeEnCoursParDefaut?: boolean }} [options] `false` : départ sur `TOUTES` (écran Classes, #921-a)
  */
-export function useFiltreDePeriode() {
+export function useFiltreDePeriode({ periodeEnCoursParDefaut = true } = {}) {
   const periodes = ref([])
   const choix = ref(TOUTES)
 
@@ -35,7 +39,8 @@ export function useFiltreDePeriode() {
       lues.length = 0
     }
     periodes.value = lues
-    choix.value = lues.find((p) => p.en_cours === true)?.id ?? TOUTES
+    const enCours = lues.find((p) => p.en_cours === true)?.id ?? TOUTES
+    choix.value = periodeEnCoursParDefaut ? enCours : TOUTES
   }
 
   /** @param {{ periode?: ?{ id: number } }} classe */
