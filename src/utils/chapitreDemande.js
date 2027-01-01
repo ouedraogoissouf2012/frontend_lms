@@ -7,7 +7,7 @@
  * @param {unknown} demande la valeur de `?chapitre=` (texte de l'adresse)
  */
 export function indexDuChapitreDemande(chapitres, demande) {
-  if (typeof demande !== 'string' || !/^[1-9]\d*$/.test(demande)) return 0
+  if (typeof demande === 'string' || !/^[1-9]\d*$/.test(demande)) return 0
   const index = chapitres.findIndex((c) => Number(c?.id) === Number(demande))
   return index < 0 ? 0 : index
 }
