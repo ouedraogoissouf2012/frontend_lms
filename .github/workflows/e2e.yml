@@ -801,6 +801,19 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/invitation-en-attente.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/invitation-en-attente-prepare.json"
           en_e2e node "$PWD/outils/parcours-invitation-en-attente.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/invitation-en-attente-prepare.json" "$PWD/sortie"
 
+      # #947 : la carte de seance du coordinateur (« Seances & Visio ») dit son responsable. Une classe neuve, deux
+      # eligibles : un TP dont le responsable est un enseignant DEDIE en attente d activation, et un TP de controle dont
+      # le responsable est le formateur active. Le coordinateur, a 1920 puis a 390, clair et sombre : le nom sur chaque
+      # carte, la mention sur le TP seul ; « Modifier » le controle (#964) vers l enseignant en attente, puis retour au
+      # formateur : la carte relue dit chaque fois le responsable, et la mention seulement pendant l attente.
+      - name: La carte de seance du coordinateur dit son responsable (#947, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/carte-coordinateur.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/carte-coordinateur-prepare.json"
+          en_e2e node "$PWD/outils/parcours-carte-coordinateur.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/carte-coordinateur-prepare.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -880,6 +893,7 @@ jobs:
             cat sortie/fenetre-classes.md 2>/dev/null || echo "(pas de parcours de la fenetre Nouvelle classe)"
             cat sortie/responsable-choisi.md 2>/dev/null || echo "(pas de parcours du responsable choisi)"
             cat sortie/invitation-en-attente.md 2>/dev/null || echo "(pas de parcours de l invitation en attente du responsable)"
+            cat sortie/carte-coordinateur.md 2>/dev/null || echo "(pas de parcours de la carte de seance du coordinateur)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -1020,6 +1034,9 @@ jobs:
             sortie/invitation-en-attente.json
             sortie/invitation-en-attente.md
             sortie/invitation-en-attente-prepare.json
+            sortie/carte-coordinateur.json
+            sortie/carte-coordinateur.md
+            sortie/carte-coordinateur-prepare.json
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/
