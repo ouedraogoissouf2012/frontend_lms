@@ -1,6 +1,6 @@
 /**
  * #847 — /ouvrir-une-ecole au montage, selon la maquette « Proposition 2 » validée par le user (14/12) : les textes, les
- * 4 champs visibles, la partie facultative (aria-expanded), les erreurs (aria-invalid, aria-describedby, encadré
+ * champs visibles, la partie facultative (aria-expanded), les erreurs (aria-invalid, aria-describedby, encadré
  * role="alert"), la demande envoyée (role="status"). jsdom ne calcule ni couleurs ni tailles : le rendu réel, en clair
  * et en sombre, est mesuré par l'E2E e2e/parcours-ouvrir-une-ecole.mjs. Les couleurs sont lues ici dans le CODE.
  */
@@ -26,6 +26,11 @@ async function saisir(w, id, valeur, { quitter = true } = {}) {
   const champ = w.find(`#${id}`)
   await champ.setValue(valeur)
   if (quitter) await champ.trigger('blur')
+}
+
+/** #865 E01 : le type d'établissement, un bouton radio par type (la valeur est celle du contrat serveur). */
+async function choisirType(w, valeur = 'lycee_ou_college') {
+  await w.find(`input[type="radio"][name="type_etablissement"][value="${valeur}"]`).setValue(true)
 }
 
 async function envoyer(w) {
@@ -63,11 +68,11 @@ describe('#847 — le formulaire, textes de la maquette', () => {
     w.unmount()
   })
 
-  it('le titre, l’accroche, les 4 champs visibles avec leur libellé, et le lien de connexion', () => {
+  it('le titre, l’accroche, les champs visibles avec leur libellé, et le lien de connexion', () => {
     const w = monter()
     // #865 : le titre de la page est celui de son entrée sur la connexion (#864).
     expect(w.findAll('h1').map((h) => h.text())).toContain('Demander un espace pour mon école')
-    expect(w.text()).toContain("Quatre informations suffisent. Aucun compte n'est créé avant la validation.")
+    expect(w.text()).toContain("Cinq informations suffisent. Aucun compte n'est créé avant la validation.")
     const libelles = Object.fromEntries(w.findAll('form label').map((l) => [l.attributes('for'), l.text()]))
     expect(libelles).toEqual(expect.objectContaining({
       nom_demandeur: 'Votre nom',
@@ -126,6 +131,7 @@ describe('#847 — les erreurs', () => {
     await saisir(w, 'nom_demandeur', 'Awa Koné')
     await saisir(w, 'email_demandeur', 'direction@monecole')
     await saisir(w, 'nom_ecole', "Institut Supérieur d'Abidjan")
+    await choisirType(w)
     await saisir(w, 'usage_prevu', 'Licence', { quitter: false })
     await envoyer(w)
     expect(submitSchoolRequest).not.toHaveBeenCalled()
@@ -158,6 +164,7 @@ describe('#847 — les erreurs', () => {
     await saisir(w, 'nom_demandeur', 'Awa Koné')
     await saisir(w, 'email_demandeur', 'direction@monecole.ci')
     await saisir(w, 'nom_ecole', "Institut Supérieur d'Abidjan")
+    await choisirType(w)
     await saisir(w, 'usage_prevu', 'Licence informatique')
     const bouton = w.findAll('button').find((b) => b.attributes('aria-expanded'))
     await bouton.trigger('click')
@@ -186,6 +193,7 @@ describe('#847 — la demande envoyée', () => {
     await saisir(w, 'nom_demandeur', 'Awa Koné')
     await saisir(w, 'email_demandeur', 'direction@monecole.ci')
     await saisir(w, 'nom_ecole', "Institut Supérieur d'Abidjan")
+    await choisirType(w)
     await saisir(w, 'usage_prevu', 'Licence informatique et BTS gestion, en ligne')
     await envoyer(w)
     expect(w.find('form').exists()).toBe(false)

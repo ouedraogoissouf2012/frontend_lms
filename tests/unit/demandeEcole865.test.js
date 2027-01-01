@@ -36,6 +36,7 @@ const VALIDE = Object.freeze({
   email_demandeur: 'direction@monecole.ci',
   nom_ecole: "Institut Supérieur d'Abidjan",
   usage_prevu: 'BTS informatique, deux classes de première année',
+  type_etablissement: 'superieur_prive',
 })
 
 const RouterLinkStub = { props: ['to'], template: '<a :href="to"><slot /></a>' }
@@ -47,8 +48,10 @@ beforeEach(() => {
 })
 
 describe("#865 — E02 : le code d'école souhaité est retiré du formulaire public", () => {
-  it('les champs : les 4 exigés, puis le téléphone, seul facultatif', () => {
-    expect(CHAMPS.map((c) => c.cle)).toEqual(['nom_demandeur', 'email_demandeur', 'nom_ecole', 'usage_prevu', 'telephone_demandeur'])
+  it('les champs : ni code d’école, et le téléphone, seul facultatif (ordre des blocs : #865 E01)', () => {
+    expect(CHAMPS.map((c) => c.cle)).toEqual([
+      'nom_demandeur', 'email_demandeur', 'telephone_demandeur', 'nom_ecole', 'type_etablissement', 'type_etablissement_precision', 'usage_prevu',
+    ])
     expect(CHAMPS.filter((c) => c.facultatif).map((c) => c.cle)).toEqual(['telephone_demandeur'])
   })
 
@@ -72,10 +75,10 @@ describe("#865 — E02 : le code d'école souhaité est retiré du formulaire pu
 
   it('la charge utile ne le porte jamais, même s’il traîne dans les valeurs', () => {
     const charge = chargeUtile({ ...VALIDE, telephone_demandeur: '+225 07 00 00 00', slug_souhaite: 'mon-ecole' })
-    expect(Object.keys(charge).sort()).toEqual(['email_demandeur', 'nom_demandeur', 'nom_ecole', 'telephone_demandeur', 'usage_prevu'])
+    expect(Object.keys(charge).sort()).toEqual(['email_demandeur', 'nom_demandeur', 'nom_ecole', 'telephone_demandeur', 'type_etablissement', 'usage_prevu'])
   })
 
-  it('l’envoi : le serveur reçoit les 4 champs saisis, sans slug_souhaite', async () => {
+  it('l’envoi : le serveur reçoit les champs saisis, sans slug_souhaite', async () => {
     submitSchoolRequest.mockResolvedValue({ data: { success: true } })
     const d = useDemandeEcole()
     for (const [cle, valeur] of Object.entries({ ...VALIDE, slug_souhaite: 'mon-ecole' })) d.modifier(cle, valeur)

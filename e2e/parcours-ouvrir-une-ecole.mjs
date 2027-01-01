@@ -11,6 +11,9 @@
 // #865 (recette du 22/12) : avant l'envoi, le titre, le téléphone seul en facultatif, l'exemple des formations et le
 // conseil des courriers indésirables ; le corps de chaque VRAI POST est relu (les seuls champs saisis). La 422 simulée
 // accuse le téléphone, partie facultative refermée avant l'envoi : c'est la 422 qui doit la rouvrir.
+// #865 E01 : les deux blocs et le type d'établissement (f) dans l'état « formulaire » ; le type non choisi est accusé dans
+// l'état « erreurs ». Le vrai envoi en clair choisit « Autre » et sa précision ; en sombre, « Lycée ou collège » APRÈS un
+// détour par « Autre » : la précision paraît puis disparaît, et le corps relu ne la porte pas. Une capture par détour.
 //
 // Usage : node e2e/parcours-ouvrir-une-ecole.mjs <dossier de sortie>
 import { chromium } from 'playwright'
@@ -18,10 +21,10 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CHARGEURS, STABILISATION_MS, controlerLaCapture } from './demandes.mjs'
 import {
-  ATTENDU_865, CAPTURES_ATTENDUES, CAPTURE_422, CHEMIN, ERREURS_ATTENDUES, MESSAGES_ATTENDUS, REPONSE_422, SAISIE_ERREURS, SCHEMAS,
-  TAILLES_847, TELEPHONE_422, comparerLesThemes, controlerLEnvoi, controlerLaCharge, controlerLaDemande, controlerLaMiseEnPage,
-  controlerLesBordures, controlerLesChamps, controlerLesContrastes, controlerLesErreurs, nomDeCapture, resumeMarkdown, saisieValide,
-  signatureDesCouleurs,
+  ATTENDU_865, CAPTURES_ATTENDUES, CAPTURE_422, CHEMIN, DETOUR_AUTRE, ERREURS_ATTENDUES, MESSAGES_ATTENDUS, REPONSE_422, SAISIE_ERREURS,
+  SCHEMAS, TAILLES_847, TELEPHONE_422, comparerLesThemes, controlerE01, controlerLEnvoi, controlerLaCharge, controlerLaDemande,
+  controlerLaMiseEnPage, controlerLaPrecision, controlerLesBordures, controlerLesChamps, controlerLesContrastes, controlerLesErreurs,
+  nomDeCapture, nomDeCaptureAutre, resumeMarkdown, saisieValide, signatureDesCouleurs,
 } from './ouvrir-une-ecole.mjs'
 
 const [sortie] = process.argv.slice(2)
@@ -101,11 +104,16 @@ function mesurer(etat) {
     if (coupe) coupes.push(propre)
   }
 
-  const champs = form ? [...form.querySelectorAll('input, textarea, select')].filter((e) => visible(e) && !['hidden', 'submit', 'button'].includes(e.type)) : []
-  const bordures = champs.map((e) => ({ id: e.id, bordure: enRgb(style(e).borderTopColor), fond: fondDe(e.parentElement).fond }))
+  // #865 E01 : un groupe de boutons radio (role="radiogroup") est UN champ, nommé par son id ; ses boutons n'en sont pas.
+  // Sa bordure se lit sur chaque choix (le libellé encadré), pas sur le bouton natif, que CSS ne décrit pas.
+  const SAISIES = 'input:not([type="radio"]), textarea, select, [role="radiogroup"]'
+  const champs = form ? [...form.querySelectorAll(SAISIES)].filter((e) => visible(e) && !['hidden', 'submit', 'button'].includes(e.type)) : []
+  const bordures = champs.flatMap((e) => (e.matches('[role="radiogroup"]')
+    ? [...e.querySelectorAll('label')].map((l) => ({ id: l.htmlFor || e.id, bordure: enRgb(style(l).borderTopColor), fond: fondDe(l.parentElement).fond }))
+    : [{ id: e.id, bordure: enRgb(style(e).borderTopColor), fond: fondDe(e.parentElement).fond }]))
   const bouton = form?.querySelector('button[aria-expanded]') ?? null
   const zoneFacultative = bouton?.getAttribute('aria-controls') ? document.getElementById(bouton.getAttribute('aria-controls')) : null
-  const champsDuFormulaire = form ? [...form.querySelectorAll('input, textarea, select')] : []
+  const champsDuFormulaire = form ? [...form.querySelectorAll(SAISIES)] : []
   const descriptions = {}
   for (const e of champsDuFormulaire) {
     const refs = (e.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
@@ -113,6 +121,10 @@ function mesurer(etat) {
   }
   const alerte = premier('[role="alert"]', (e) => /à corriger/.test(e.textContent)) ?? premier('[role="alert"]')
   const normal = (e) => e.textContent.replace(/\s+/g, ' ').trim()
+  const radios = form ? [...form.querySelectorAll('input[type="radio"][name="type_etablissement"]')] : []
+  const groupe = radios[0]?.closest('[role="radiogroup"], fieldset') ?? null
+  const legende = groupe?.querySelector('legend') ?? (groupe?.getAttribute('aria-labelledby') ? document.getElementById(groupe.getAttribute('aria-labelledby')) : null)
+  const precision = document.getElementById('type_etablissement_precision')
 
   return {
     fenetre,
@@ -133,6 +145,16 @@ function mesurer(etat) {
       champs: zoneFacultative ? [...zoneFacultative.querySelectorAll('input, textarea, select')].map((e) => e.id) : [],
     },
     titres: [...document.querySelectorAll('h1')].filter(visible).map(normal),
+    blocs: form ? [...form.querySelectorAll('section')].map((s) => ({
+      titre: s.querySelector('h2') ? normal(s.querySelector('h2')) : null,
+      champs: [...new Set([...s.querySelectorAll('[name]')].map((e) => e.getAttribute('name')))],
+    })) : [],
+    type: groupe && {
+      legende: legende ? normal(legende) : null,
+      requis: groupe.getAttribute('aria-required') === 'true' || radios.some((r) => r.required),
+      options: radios.map((r) => ({ valeur: r.value, libelle: r.labels?.[0] ? normal(r.labels[0]) : '', coche: r.checked })),
+    },
+    precision: { visible: visible(precision), libelle: precision?.labels?.[0] ? normal(precision.labels[0]) : null },
     exemple: form?.querySelector('#usage_prevu')?.getAttribute('placeholder') ?? null,
     invalides: champsDuFormulaire.filter((e) => e.getAttribute('aria-invalid') === 'true').map((e) => e.id),
     descriptions,
@@ -154,6 +176,11 @@ async function ouvrir(page, t) {
 
 async function saisir(page, valeurs) {
   for (const [id, valeur] of Object.entries(valeurs)) {
+    if (id === 'type_etablissement') {
+      // #865 E01 : un bouton radio par type ; la valeur est celle du contrat serveur.
+      await page.locator(`input[type="radio"][name="${id}"][value="${valeur}"]`).check({ timeout: 5000 }).catch(() => {})
+      continue
+    }
     const champ = page.locator(`#${id}`)
     await champ.fill(valeur, { timeout: 5000 }).catch(() => {})
     await champ.press('Tab', { timeout: 5000 }).catch(() => {})
@@ -181,13 +208,23 @@ async function situation(page, schema, etat, t, saisie = null) {
       const b = controlerLesBordures(mesure.bordures)
       noter(`${cas} : (b) chaque bordure de champ se voit (≥ 3:1)`, b.defaut, b.pire ? `pire : #${b.pire.id} ${b.pire.rapport}:1` : null)
     }
-    if (etat === 'formulaire') noter(`${cas} : (c) 4 champs visibles, facultatifs derrière aria-expanded`, controlerLesChamps(mesure), mesure.visibles.join(', '))
+    if (etat === 'formulaire') noter(`${cas} : (c) 5 champs visibles, facultatifs derrière aria-expanded`, controlerLesChamps(mesure), mesure.visibles.join(', '))
+    if (etat === 'formulaire') noter(`${cas} : (f) #865 E01 deux blocs, type d’établissement exigé`, controlerE01(mesure), mesure.blocs.map((b) => b.titre).join(' / ') || null)
     if (etat === 'erreurs') noter(`${cas} : (c) erreurs annoncées (aria-invalid, aria-describedby, role="alert")`, controlerLesErreurs(mesure, ERREURS_ATTENDUES, MESSAGES_ATTENDUS))
     if (etat === 'envoyee') noter(`${cas} : (c) demande envoyée (role="status")`, controlerLEnvoi(mesure.statut, saisie))
     if (etat !== 'envoyee') noter(`${cas} : (e) #865 titre, téléphone seul, exemple, conseil avant l’envoi`, controlerLaDemande(mesure))
     signatures.set(`${schema.nom}|${etat}|${t.nom}`, signatureDesCouleurs(mesure))
   }
   await capturer(page, cas, nomDeCapture(etat, schema.nom, t.nom))
+}
+
+/** #865 E01 : la précision d'« Autre », visible ou non, et son libellé. */
+function lirePrecision(page) {
+  return page.evaluate(() => {
+    const el = document.getElementById('type_etablissement_precision')
+    const visible = Boolean(el) && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'
+    return { visible, libelle: el?.labels?.[0]?.textContent.replace(/\s+/g, ' ').trim() ?? null }
+  }).catch(() => null)
 }
 
 async function capturer(page, cas, nom) {
@@ -212,7 +249,20 @@ for (const schema of SCHEMAS) {
   }
   // Le seul envoi réel de ce thème, au téléphone ; la même page est ensuite mesurée à 1024 puis 1920.
   const saisie = saisieValide(schema.nom)
-  await saisir(page, saisie)
+  if (schema.nom === 'sombre') {
+    // #865 E01 : le détour par « Autre » ; la précision paraît, puis le type retenu (saisie) la retire.
+    await saisir(page, DETOUR_AUTRE)
+    await attendreSansChargeur(page)
+    const apresAutre = await lirePrecision(page)
+    await capturer(page, `autre (${schema.nom}, telephone)`, nomDeCaptureAutre(schema.nom))
+    await saisir(page, saisie)
+    await attendreSansChargeur(page)
+    noter(`détour par « Autre » (${schema.nom}) : (f) #865 E01 la précision paraît puis disparaît`, controlerLaPrecision(apresAutre, await lirePrecision(page)))
+  } else {
+    await saisir(page, saisie)
+    await attendreSansChargeur(page)
+    await capturer(page, `autre (${schema.nom}, telephone)`, nomDeCaptureAutre(schema.nom))
+  }
   const post = page.waitForRequest((r) => r.method() === 'POST' && /\/school-requests$/.test(new URL(r.url()).pathname), { timeout: 15000 }).catch(() => null)
   await envoyer(page)
   const requete = await post

@@ -233,6 +233,7 @@ jobs:
       # #779 : la page des demandes d'ouverture au rendu. Deux demandes FICTIVES sont déposées par l'API publique du
       # serveur E2E (l'outil refuse une API qui n'est pas locale : jamais en production), puis l'écran est contrôlé
       # (fil d'Ariane, date, jargon, refus confirmé) et capturé en clair et sombre, au téléphone et en grand écran.
+      # #865 E01 : chaque carte dit le type d'établissement (A en porte un ; B, sans type, « Non renseigné »).
       - name: Demandes d'ouverture (#779, chromium, sous e2e)
         if: ${{ !cancelled() }}
         run: |
@@ -330,6 +331,9 @@ jobs:
       # #865 (recette du 22/12) : avant l'envoi, le titre « Demander un espace pour mon école », le téléphone seul en
       # facultatif (code d'école retiré, décision du 23/12), l'exemple des formations, le conseil des courriers
       # indésirables ; le corps de chaque vrai POST relu ; la 422 simulée accuse le téléphone.
+      # #865 E01 (décision du user, 01/01/2027) : deux blocs « Vos coordonnées » et « Votre école » ; le type
+      # d'établissement exigé (5 boutons radio), accusé s'il manque ; « Autre » fait paraître sa précision. Vrai POST :
+      # « Autre » et sa précision en clair ; « Lycée ou collège » en sombre, après un détour par « Autre » qui ne part pas.
       - name: Demander un espace pour mon école, maquette Proposition 2 (#847, #865, chromium, sous e2e)
         if: ${{ !cancelled() }}
         run: |
