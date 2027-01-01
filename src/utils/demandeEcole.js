@@ -53,7 +53,7 @@ export const CHAMPS = Object.freeze([
   }),
   Object.freeze({ cle: 'nom_ecole', libelle: "Nom de l'école", court: "Nom de l'école", facultatif: false, type: 'text', autocomplete: 'organization', placeholder: "Institut Supérieur d'Abidjan" }),
   Object.freeze({ cle: 'usage_prevu', libelle: 'Formations prévues', court: 'Formations prévues', facultatif: false, multiligne: true, placeholder: 'Par exemple : BTS informatique, deux classes de première année…' }),
-  Object.freeze({ cle: 'telephone_demandeur', libelle: 'Téléphone', court: 'Téléphone', facultatif: true, type: 'tel', autocomplete: 'tel', placeholder: '+225 07 00 00 00 00' }),
+  Object.freeze({ cle: 'telephone_demandeur', libelle: 'Téléphone', court: 'Téléphone', facultatif: true, type: 'tel', autocomplete: 'tel', placeholder: '07 00 00 00 00' }),
 ])
 
 const PAR_CLE = new Map(CHAMPS.map((c) => [c.cle, c]))

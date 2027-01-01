@@ -20,7 +20,8 @@
 
     <div
       v-if="ouvert"
-      class="absolute left-0 top-full z-20 mt-1 flex w-[min(320px,calc(100vw-40px))] flex-col rounded-[10px] border border-slate-200 bg-white shadow-lg"
+      class="absolute left-0 z-20 flex w-[min(320px,calc(100vw-40px))] flex-col rounded-[10px] border border-slate-200 bg-white shadow-lg"
+      :class="versLeHaut ? 'bottom-full mb-1' : 'top-full mt-1'"
     >
       <div class="p-2">
         <input
@@ -68,6 +69,7 @@
 // nom, code ou indicatif ; utils/indicatifsPays.js). Motif « combobox à liste » : la recherche garde le focus et
 // désigne l'option active (aria-activedescendant) ; flèches haut et bas, Entrée choisit, Échap ferme ; le focus revient
 // au bouton. Un clic hors du sélecteur, ou Tab, ferme sans rien changer. Couleurs propres, comme le reste de la page.
+// La liste s'ouvre vers le haut quand la place manque sous le bouton et qu'il y en a plus au-dessus.
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { INDICATIFS, PAYS_PAR_DEFAUT, listeDesPays, rechercherPays } from '@/utils/indicatifsPays'
 
@@ -84,6 +86,10 @@ const recherche = ref(null)
 const ouvert = ref(false)
 const requete = ref('')
 const actif = ref(null)
+const versLeHaut = ref(false)
+
+/** La hauteur de la liste ouverte : la recherche (60px), 16rem d'options (256px), les marges. */
+const HAUTEUR_LISTE = 330
 
 const idListe = computed(() => `${props.id}-liste`)
 const idOption = (code) => `${props.id}-${code}`
@@ -105,6 +111,9 @@ function surClicDehors(evenement) {
 // l'option active dès le premier rendu de la liste.
 async function ouvrir() {
   if (ouvert.value) return
+  const { top, bottom } = bouton.value.getBoundingClientRect()
+  const dessous = window.innerHeight - bottom
+  versLeHaut.value = dessous < HAUTEUR_LISTE && top > dessous
   ouvert.value = true
   actif.value = INDICATIFS[props.modelValue] ? props.modelValue : PAYS_PAR_DEFAUT
   document.addEventListener('mousedown', surClicDehors)
