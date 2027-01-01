@@ -76,7 +76,9 @@ function mesurer({ bouton, recherche, liste }) {
       role: r?.getAttribute('role') ?? null,
       relie: Boolean(r) && r.getAttribute('aria-controls') === l.id,
       activeValide: Boolean(active) && Boolean(l.querySelector(`[role="option"][id="${active}"]`)),
-      dansLaFenetre: Boolean(panneau) && panneau.left >= 0 && panneau.right <= document.documentElement.clientWidth + 1,
+      // Entière dans la fenêtre, en largeur ET en hauteur : la liste s'ouvre vers le haut si la place manque en bas.
+      dansLaFenetre: Boolean(panneau) && panneau.left >= 0 && panneau.right <= document.documentElement.clientWidth + 1
+        && panneau.top >= 0 && panneau.bottom <= window.innerHeight + 1,
     } : null,
     textes,
     listeVisible: visible(l),

@@ -123,6 +123,22 @@ describe('#865 T53 — la liste et sa recherche', () => {
     w.unmount()
   })
 
+  // Défaut vu sur la capture 1920 du 01/01 : le bouton près du bas de la fenêtre, la liste sortait de l'écran.
+  it('la liste s’ouvre vers le haut quand la place manque en bas, vers le bas sinon', async () => {
+    const w = monterIndicatif()
+    const rect = (top) => ({ top, bottom: top + 46, left: 0, right: 80, width: 80, height: 46, x: 0, y: top })
+    const mesure = vi.spyOn(bouton(w).element, 'getBoundingClientRect').mockReturnValue(rect(window.innerHeight - 100))
+    await bouton(w).trigger('click')
+    await nextTick()
+    expect(w.find(`#${ID}-liste`).element.parentElement.classList.contains('bottom-full')).toBe(true)
+    await recherche(w).trigger('keydown', { key: 'Escape' })
+    mesure.mockReturnValue(rect(100))
+    await bouton(w).trigger('click')
+    await nextTick()
+    expect(w.find(`#${ID}-liste`).element.parentElement.classList.contains('top-full')).toBe(true)
+    w.unmount()
+  })
+
   it('à la souris : un clic choisit ; un clic ailleurs ferme', async () => {
     const w = monterIndicatif()
     await bouton(w).trigger('click')
@@ -162,6 +178,8 @@ describe('#865 T53 — la page : ce qui part au serveur', () => {
 
   it('l’indicatif est rangé à côté du téléphone, dans la partie facultative ; « +225 » part devant le numéro', async () => {
     const w = monter()
+    // L'exemple du champ ne porte plus d'indicatif : le bouton le dit déjà (défaut vu sur les captures du 01/01).
+    expect(w.find('#telephone_demandeur').attributes('placeholder')).toBe('07 00 00 00 00')
     await remplir(w, '07 00 00 00 00')
     expect(w.find('#demande-facultatifs').find(`#${ID}`).text()).toBe('+225')
     const charge = await envoyer(w)

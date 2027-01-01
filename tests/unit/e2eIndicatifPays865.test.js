@@ -112,6 +112,8 @@ describe('#865 T53 — le parcours et son pas dans le flux E2E', () => {
     expect(parcours).toContain('route.fulfill({ status: 422')
     expect(parcours).toContain("press('Escape'")
     expect(parcours).toContain('nomDeCaptureT53(schema.nom, t.nom)')
+    // La liste entière dans la fenêtre, en hauteur aussi (défaut vu sur la capture 1920 du 01/01).
+    expect(parcours).toContain('panneau.bottom <= window.innerHeight + 1')
   })
 
   it('joué même si un parcours précédent a rougi, avant le relevé #894, sa sortie lue et gardée', () => {

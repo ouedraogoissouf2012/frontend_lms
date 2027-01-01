@@ -74,7 +74,7 @@ export function controlerLaListe(liste) {
   if (!liste.rechercheAuFocus) defauts.push('la recherche n’a pas le focus à l’ouverture')
   if (liste.role !== 'combobox' || !liste.relie) defauts.push('la recherche n’est pas un combobox relié à la liste (aria-controls)')
   if (!liste.activeValide) defauts.push('aria-activedescendant ne désigne pas une option de la liste')
-  if (!liste.dansLaFenetre) defauts.push('la liste déborde de la fenêtre')
+  if (!liste.dansLaFenetre) defauts.push('la liste déborde de la fenêtre (largeur ou hauteur)')
   return defauts.join(' ; ') || null
 }
 
