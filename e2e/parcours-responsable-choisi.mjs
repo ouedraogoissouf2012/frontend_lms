@@ -38,6 +38,8 @@ const COURT = 5000
 
 const chemin = (url) => new URL(url).pathname
 const estEligibles = (r) => r.request().method() === 'GET' && chemin(r.url()).endsWith('/lms/seances/responsables-eligibles')
+// Une lecture DEMANDÉE par l'écran se compte à sa requête : une réponse servie par le cache n'émet pas toujours `response`.
+const estLectureDemandee = (q) => q.method() === 'GET' && chemin(q.url()).endsWith('/lms/seances/responsables-eligibles')
 const estEnvoi = (methode) => (r) => r.request().method() === methode && /\/lms\/seances(\/\d+)?$/.test(chemin(r.url()))
 const attendreRendu = (page) => page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {})
 const visible = (loc, timeout = ATTENTE) => loc.waitFor({ state: 'visible', timeout }).then(() => true, () => false)
@@ -80,9 +82,22 @@ async function lireLEnvoi(reponse) {
   }
 }
 
+/**
+ * « Comment souhaitez-vous suivre ? » peut s'ouvrir seule à l'arrivée (visio d'un autre pas, relevé au 1er APRÈS pour
+ * le coordinateur) et couvrir la page : on n'y entre pas, « Ne pas rejoindre ».
+ */
+async function ecarterLaFenetreRejoindre(page) {
+  const bouton = page.getByRole('button', { name: 'Ne pas rejoindre' })
+  if (await visible(bouton, 2000)) {
+    await bouton.click()
+    await attendreRendu(page)
+  }
+}
+
 async function allerAuxSeances(page) {
   await page.goto(`${BASE}/admin/seances`, { waitUntil: 'domcontentloaded' })
   await attendreRendu(page)
+  await ecarterLaFenetreRejoindre(page)
   const filtre = page.locator('.filters-card select').filter({ has: page.locator(`option[value="${prepare.classe}"]`) }).first()
   if (await visible(filtre, COURT)) {
     await filtre.selectOption(String(prepare.classe))
@@ -178,8 +193,8 @@ async function modifier(page, compte, taille, lectures) {
 async function refuser(page, compte, taille, lectures) {
   await allerAuxSeances(page)
   let relectures = 0
-  const compter = (r) => { if (estEligibles(r)) relectures += 1 }
-  page.on('response', compter)
+  const compter = (q) => { if (estLectureDemandee(q)) relectures += 1 }
+  page.on('request', compter)
   await page.route((url) => chemin(url.href).endsWith('/lms/seances'), (route) => {
     if (route.request().method() !== 'POST') return route.continue()
     const charge = { ...(route.request().postDataJSON() ?? {}), responsable_id: prepare.hors_classe.id }
@@ -202,18 +217,19 @@ async function refuser(page, compte, taille, lectures) {
     await fenetre.getByRole('button', { name: 'Annuler' }).click()
   } finally {
     await page.unrouteAll({ behavior: 'ignoreErrors' })
-    page.off('response', compter)
+    page.off('request', compter)
   }
 }
 
 /** L'enseignant : le formulaire sans le champ, sans lecture. Il est annulé : rien n'est envoyé. */
 async function enseignant(page, taille, lectures) {
   let lues = 0
-  const compter = (r) => { if (estEligibles(r)) lues += 1 }
-  page.on('response', compter)
+  const compter = (q) => { if (estLectureDemandee(q)) lues += 1 }
+  page.on('request', compter)
   try {
     await page.goto(`${BASE}/teacher/seances`, { waitUntil: 'domcontentloaded' })
     await attendreRendu(page)
+    await ecarterLaFenetreRejoindre(page)
     await page.getByRole('button', { name: 'Nouvelle séance' }).first().click()
     const fenetre = page.locator('.modal-container').last()
     const ouvert = await visible(fenetre.getByLabel('Classe', { exact: true }))
@@ -227,7 +243,7 @@ async function enseignant(page, taille, lectures) {
     lectures.enseignant = { ouvert, champs, lectures: lues }
     await fenetre.getByRole('button', { name: 'Annuler' }).click().catch(() => {})
   } finally {
-    page.off('response', compter)
+    page.off('request', compter)
   }
 }
 
