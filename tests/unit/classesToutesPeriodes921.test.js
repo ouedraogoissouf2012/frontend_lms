@@ -21,12 +21,14 @@ const { list } = vi.hoisted(() => ({ list: vi.fn() }))
 vi.mock('@/services/trainingSessions', () => ({ trainingSessionsService: { list } }))
 
 const etat = vi.hoisted(() => ({ classes: null }))
+// #867-a : l'écran lit si l'école crée ses classes ici ; une école non autonome n'a ni bouton ni fenêtre.
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ peutInscrireLocalement: false }) }))
 vi.mock('@/composables/useAdminClasses', () => ({
   useAdminClasses: () => ({
     filieres: ref([]), niveaux: ref([]), loading: ref(false), error: ref(null), canRetry: ref(false),
     filters: reactive({ filiere_id: '', niveau_id: '', statut: '' }),
-    filteredClasses: etat.classes, stats: ref({ total: etat.classes.value.length, totalEtudiants: 0, totalMatieres: 0, actives: 0 }),
-    loadClasses: vi.fn(), applyFilters: vi.fn(), resetFilters: vi.fn(), viewClasseDetails: vi.fn(),
+    classes: etat.classes, filteredClasses: etat.classes, stats: ref({ total: etat.classes.value.length, totalEtudiants: 0, totalMatieres: 0, actives: 0 }),
+    loadClasses: vi.fn(), refreshInBackground: vi.fn(), applyFilters: vi.fn(), resetFilters: vi.fn(), viewClasseDetails: vi.fn(),
   }),
 }))
 
@@ -72,11 +74,11 @@ describe('#921-a — « Classes » montre toutes les périodes par défaut', () 
     expect(noms(w)).toEqual(['Classe de la période', 'Classe sans période'])
   })
 
-  it('choisir une période sans classe dit « Aucune classe ne correspond à vos filtres »', async () => {
+  it('choisir une période sans classe dit « Aucune classe ne correspond à ces filtres. » (#867-a)', async () => {
     const w = await monter()
     await w.find('select.filtre-periode-choix').setValue(String(ANCIENNE.id))
     expect(noms(w)).toEqual([])
-    expect(w.find('.empty-message').text()).toBe('Aucune classe ne correspond à vos filtres')
+    expect(w.find('.empty-message').text()).toBe('Aucune classe ne correspond à ces filtres.')
   })
 })
 

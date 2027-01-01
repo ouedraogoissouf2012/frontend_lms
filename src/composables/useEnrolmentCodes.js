@@ -3,6 +3,7 @@ import { extractList } from '@/utils/apiList'
 import { enrolmentCodesService } from '@/services/enrolmentCodes'
 import { useConfirm } from '@/composables/useConfirm'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
+import { estPannePassagere } from '@/utils/pannePassagere'
 
 /**
  * Codes d'inscription côté personnel (#391, ADR-803-03).
@@ -31,6 +32,11 @@ export function useEnrolmentCodes() {
   const notice = ref('')
   const page = ref(1)
   const lastPage = ref(1)
+  // #867-a (CL12, CL05) : le nombre de classes de la sélection (`meta.total`, jamais inventé : absent → null), l'état
+  // vide (null, « sans-classe » ou « aucun-resultat ») et « Réessayer » sur une panne passagère seulement.
+  const total = ref(null)
+  const etatVide = ref(null)
+  const peutReessayer = ref(false)
   // Une classe en vol n'en bloque pas une autre ; la fin de l'une ne libère pas l'autre.
   const occupees = ref(new Set())
   const filtres = reactive({ statut: 'active', places: '' })
@@ -48,6 +54,22 @@ export function useEnrolmentCodes() {
     classes.value = extractList(response)
     page.value = response.meta?.current_page ?? cible
     lastPage.value = response.meta?.last_page ?? 1
+    total.value = Number.isInteger(response.meta?.total) ? response.meta.total : null
+    etatVide.value = classes.value.length ? null : await qualifierLeVide()
+  }
+
+  /**
+   * Une page vide : l'école n'a-t-elle AUCUNE classe, ou aucune pour ces filtres ? Sans filtre, la page le dit ; avec
+   * un filtre, une lecture sans filtre tranche. Si elle échoue, rien ne prouve « aucune classe » : « aucun-resultat ».
+   */
+  async function qualifierLeVide() {
+    if (!filtres.statut && !filtres.places) return 'sans-classe'
+    try {
+      const toutes = await enrolmentCodesService.listClasses(1, { statut: '', places: '' })
+      return extractList(toutes).length ? 'aucun-resultat' : 'sans-classe'
+    } catch {
+      return 'aucun-resultat'
+    }
   }
 
   /** Chargement demandé (montage, « Actualiser », pagination) : un seul bandeau à la fois. */
@@ -55,12 +77,16 @@ export function useEnrolmentCodes() {
     loading.value = true
     error.value = ''
     notice.value = ''
+    peutReessayer.value = false
     try {
       await lire(cible)
       return true
     } catch (err) {
       error.value = err?.userMessage || ERROR_MESSAGES.unknown
+      peutReessayer.value = estPannePassagere(err)
       classes.value = []
+      total.value = null
+      etatVide.value = null
       return false
     } finally {
       loading.value = false
@@ -69,6 +95,13 @@ export function useEnrolmentCodes() {
 
   /** #659 : un filtre a changé ; la page 1 de la nouvelle sélection. */
   const filtrer = () => load(1)
+
+  /** #867-a (CL05) : « Effacer les filtres » : toutes les classes, page 1. */
+  function effacerFiltres() {
+    filtres.statut = ''
+    filtres.places = ''
+    return load(1)
+  }
 
   /** #659 : la ligne rendue par un geste ; elle sort si le filtre de statut ne la retient plus. */
   function majLigne(ligne) {
@@ -178,7 +211,7 @@ export function useEnrolmentCodes() {
   }
 
   return {
-    classes, loading, error, notice, page, lastPage, filtres, estOccupee,
-    load, filtrer, majLigne, emettre, retirer, majCapacite, majPeriode,
+    classes, loading, error, notice, page, lastPage, total, etatVide, peutReessayer, filtres, estOccupee,
+    load, filtrer, effacerFiltres, majLigne, emettre, retirer, majCapacite, majPeriode,
   }
 }

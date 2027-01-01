@@ -52,7 +52,15 @@ export const EXCEPTIONS_DECISION_USER_856 = Object.freeze([
   Object.freeze({ fichier: 'src/views/student/StudentJoinClass.vue', regle: 'classe', detail: '<section> (conteneur) porte « max-w-[480px] »', raison: RAISON_856 }),
 ])
 
-const EXCEPTIONS_DECISIONS_USER = Object.freeze([...EXCEPTIONS_DECISION_USER_843, ...EXCEPTIONS_DECISION_USER_847, ...EXCEPTIONS_DECISION_USER_856])
+// #867-a : la décision du 23/12 remplace #778 pour les créations ; « Nouvelle classe » s'ouvre en fenêtre modale (lg).
+const RAISON_867 = 'décision du user 23/12, #867 : les formulaires de création s’ouvrent en fenêtre modale sur la liste, pas en pleine largeur'
+export const EXCEPTIONS_DECISION_USER_867 = Object.freeze([
+  Object.freeze({ fichier: 'src/components/admin/NouvelleClasseFenetre.vue', regle: 'modale', detail: '<Modal> qui contient un formulaire : size="lg" au lieu de size="formulaire"', raison: RAISON_867 }),
+])
+
+const EXCEPTIONS_DECISIONS_USER = Object.freeze([
+  ...EXCEPTIONS_DECISION_USER_843, ...EXCEPTIONS_DECISION_USER_847, ...EXCEPTIONS_DECISION_USER_856, ...EXCEPTIONS_DECISION_USER_867,
+])
 
 /**
  * Sépare les violations exceptées (égalité exacte du fichier, de la règle et du détail) des autres.

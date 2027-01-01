@@ -17,6 +17,11 @@ natifs) traversent jusqu'au bon nœud du DOM sans prop dédiée.
 Fenêtre modale avec overlay, verrouillage du défilement et fermeture par ✕ /
 clic extérieur / `Échap`.
 
+Focus (#867-a, `composables/useFocusDeFenetre.js`) : à l'ouverture, le focus entre
+dans la fenêtre (`[autofocus]`, sinon le premier élément focalisable du corps) ;
+Tab et Maj+Tab y restent ; à la fermeture, il revient à l'élément qui l'avait
+ouverte. Fenêtres empilées : seule celle du dessus répond à `Échap` et à Tab.
+
 ### Props
 
 | Prop         | Type    | Défaut | Description |
@@ -27,6 +32,7 @@ clic extérieur / `Échap`.
 | `showClose` | Boolean | `true` | Affiche la croix de fermeture. |
 | `closeOnOverlay` | Boolean | `true` | Ferme la modale au clic sur l'overlay. |
 | `closeOnEsc` | Boolean | `true` | Ferme la modale avec `Échap`. |
+| `occupe` | Boolean | `false` | Un envoi est en vol : ni ✕, ni l'overlay, ni `Échap` ne ferment (#867-a). |
 | `teleport` | Boolean | `false` | Rend la modale via `<Teleport>`, désactivé par défaut pour compatibilité. |
 | `teleportTo` | String | `'body'` | Cible du Teleport. |
 | `transitionName` | String | `'modal-fade'` | Nom de transition Vue. |
