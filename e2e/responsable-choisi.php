@@ -9,7 +9,8 @@
 // `responsable_non_eligible`. Un TP (S) dont le formateur est responsable, créé par l'admin (`created_by`), et, au même
 // créneau, une séance SANS classe dont l'enseignant en attente est responsable : le choisir pour S rend le 409.
 //
-// Les créneaux sont pris LIBRES pour les deux éligibles (aucune de leurs séances à moins de 4 h) : S demain, les
+// Les créneaux sont pris LIBRES pour les deux éligibles (aucune de leurs séances à moins de 3 h : 2 h de durée
+// supposée, 1 h de marge ; la première heure libre de 6 h à 20 h) : S demain, les
 // créations du parcours les jours suivants, un créneau par compte et par taille.
 // Si une Période de formation est « en cours », la classe s'y rattache : l'écran Séances la choisit par défaut (#707).
 //
@@ -96,16 +97,16 @@ LigneEmploiDuTemps::query()->create([
     'matiere_id' => $matiere->id, 'enseignant_id' => $invite->id, 'type_seance' => 'cours',
 ]);
 
-// Un créneau est libre si aucun des deux éligibles n'anime une séance à moins de 4 h (fin estimée comprise).
+// Un créneau est libre si aucun des deux éligibles n'anime une séance à moins de 3 h (fin estimée comprise).
 $libre = static function (Carbon $debut) use ($ecole, $formateur, $invite): bool {
     return ! Seance::query()->withoutGlobalScopes()->where('institution_id', $ecole->id)
         ->where(static fn ($q) => $q->whereIn('responsable_id', [$formateur->id, $invite->id])
             ->orWhere(static fn ($sans) => $sans->whereNull('responsable_id')->whereIn('created_by', [$formateur->id, $invite->id])))
-        ->whereBetween('date_seance', [$debut->copy()->subHours(4), $debut->copy()->addHours(4)])
+        ->whereBetween('date_seance', [$debut->copy()->subHours(3), $debut->copy()->addHours(3)])
         ->exists();
 };
 $creneauLibre = static function (int $jour) use ($libre): Carbon {
-    foreach ([7, 12, 17] as $heure) {
+    foreach (range(6, 20) as $heure) {
         $debut = now()->addDays($jour)->startOfDay()->setTime($heure, 0);
         if ($libre($debut)) {
             return $debut;
