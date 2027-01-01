@@ -220,8 +220,8 @@ export const ERROR_MESSAGES = Object.freeze({
   monProfilIncertain: 'La modification n’a pas pu être confirmée : actualisez la page pour voir votre profil.',
   monProfilModifie: 'Profil mis à jour.',
   // #683 : le classement d'une classe (lms_backend#1676).
-  resultatsClasseNonEnseignee: 'Vous n’enseignez pas dans cette classe : son classement ne vous est pas ouvert.',
-  resultatsHorsDeLaClasse: 'Vous n’êtes pas inscrit dans cette classe : son classement ne vous est pas ouvert.',
+  resultatsClasseNonEnseignee: 'Vous n’enseignez pas dans cette classe : elle ne vous est pas ouverte.',
+  resultatsHorsDeLaClasse: 'Vous n’êtes pas inscrit dans cette classe : elle ne vous est pas ouverte.',
   // #654 : le catalogue d'une école autonome (matière, programme d'une classe).
   matiereLibelleRequis: 'Indiquez le libellé de la matière.',
   matiereCoefficientIllisible: 'Indiquez un coefficient entier, de 1 à 20.',
