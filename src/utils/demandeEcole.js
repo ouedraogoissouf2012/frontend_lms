@@ -110,7 +110,6 @@ export function chargeUtile(valeurs) {
   const charge = {}
   for (const { cle, facultatif } of CHAMPS) {
     const valeur = String(valeurs?.[cle] ?? '').trim()
-    if (facultatif && !valeur) continue
     charge[cle] = valeur
   }
   return charge
