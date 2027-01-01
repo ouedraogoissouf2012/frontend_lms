@@ -128,5 +128,5 @@ export function gesteDEvaluation(evaluation) {
 
 /** Un élément manqué : une séance que l'apprenant devait suivre et n'a pas suivie, ou une évaluation manquée. */
 export function estManque(element) {
-  return element?.genre === 'seance' ? ['manquee', 'non_suivie'].includes(element.assiduite) : element?.statut === 'manquee'
+  return element?.genre === 'seance' ? element.assiduite === 'manquee' : element?.statut === 'manquee'
 }
