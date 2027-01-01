@@ -71,6 +71,19 @@ describe('#913 — une semaine du programme', () => {
     expect(semainesAAfficher(plage.slice(0, 4), '2027-01-12').every((x) => x.genre === 'semaine')).toBe(true)
   })
 
+  it('les semaines terminées vides qui ouvrent la plage se regroupent aussi (plage par défaut : −8 semaines)', () => {
+    const plage = [
+      semaine('2026-12-28', '2027-01-03'),
+      semaine('2027-01-04', '2027-01-10'),
+      semaine('2027-01-11', '2027-01-17', [s(1, '2027-01-12T07:00:00Z')]),
+      semaine('2027-01-18', '2027-01-24'),
+    ]
+    expect(semainesAAfficher(plage, '2027-01-19').map((x) => (x.genre === 'semaine' ? `${x.semaine.debut}:${x.etat}` : `${x.genre}:${x.du}:${x.au}:${x.nombre}`))).toEqual([
+      'plus-tot:2026-12-28:2027-01-10:2', '2027-01-11:terminee', '2027-01-18:en_cours',
+    ])
+    expect(semainesAAfficher(plage.slice(1), '2027-01-19').map((x) => x.genre)).toEqual(['semaine', 'semaine', 'semaine'])
+  })
+
   it('la séance à la une : en direct (et la suivante), sinon la prochaine ; aucune sinon', () => {
     const direct = s(2, '2027-01-19T09:00:00Z', { statut: 'en_direct' })
     const apres = s(3, '2027-01-20T09:00:00Z', { statut: 'a_venir' })

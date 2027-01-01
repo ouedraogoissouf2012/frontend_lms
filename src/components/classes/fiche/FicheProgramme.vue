@@ -15,7 +15,7 @@
         >{{ f.libelle }}</button>
       </div>
     </div>
-    <template v-for="item in semaines" :key="item.genre === 'semaine' ? item.semaine.debut : 'plus-tard'">
+    <template v-for="item in semaines" :key="item.genre === 'semaine' ? item.semaine.debut : item.genre">
       <FicheSemaine
         v-if="item.genre === 'semaine'"
         :semaine="item.semaine"
@@ -25,6 +25,9 @@
         :aujourdhui="aujourdhui"
         :filtre="filtre"
       />
+      <p v-else-if="item.genre === 'plus-tot'" class="programme-plus-tot" data-test="fiche-plus-tot">
+        {{ item.nombre }} semaines sans séance ni évaluation · {{ plageDeJours(item.du, item.au) }}
+      </p>
       <div v-else class="programme-plus-tard" data-test="fiche-plus-tard">
         <i class="fa fa-calendar" aria-hidden="true"></i>
         <p>
@@ -113,6 +116,15 @@ const emit = defineEmits(['update:filtre'])
 }
 
 .programme-filtres button:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 1px; }
+
+.programme-plus-tot {
+  margin: 0;
+  padding: 0.625rem 1rem;
+  border: 1px dashed var(--border-secondary);
+  border-radius: 0.75rem;
+  color: var(--text-tertiary);
+  font-size: 0.8125rem;
+}
 
 .programme-plus-tard {
   display: flex;

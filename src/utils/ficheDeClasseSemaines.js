@@ -80,18 +80,28 @@ export function manquesDeLaFiche(semaines) {
   return semaines.flatMap(elementsDeLaSemaine).filter(estManque).reverse()
 }
 
+const bloc = (genre, vides) => ({ genre, du: vides[0].semaine.debut, au: vides.at(-1).semaine.fin, nombre: vides.length })
+const videA = (etat) => (l) => l.etat === etat && l.elements.length === 0
+
 /**
- * Les semaines à afficher : chacune avec son état et ses éléments ; les semaines À VENIR vides qui terminent la plage
- * sont regroupées en un seul bloc (« le programme s'affiche au fur et à mesure »), jamais une suite de cartes vides.
- * @returns {({ genre: 'semaine', semaine: object, etat: string, elements: object[] } | { genre: 'plus-tard', du: string, au: string, nombre: number })[]}
+ * Les semaines à afficher : chacune avec son état et ses éléments. Jamais une suite de cartes vides : les semaines
+ * TERMINÉES vides qui ouvrent la plage se regroupent en un bloc (`plus-tot`), les semaines À VENIR vides qui la
+ * terminent en un autre (`plus-tard`, « le programme s'affiche au fur et à mesure »). Une seule reste une semaine.
+ * @returns {({ genre: 'semaine', semaine: object, etat: string, elements: object[] } | { genre: 'plus-tot'|'plus-tard', du: string, au: string, nombre: number })[]}
  */
 export function semainesAAfficher(semaines, aujourdhui) {
   const lues = semaines.map((semaine) => ({ genre: 'semaine', semaine, etat: etatDeLaSemaine(semaine, aujourdhui), elements: elementsDeLaSemaine(semaine) }))
-  let debutDuVide = lues.length
-  while (debutDuVide > 0 && lues[debutDuVide - 1].etat === 'a_venir' && lues[debutDuVide - 1].elements.length === 0) debutDuVide--
-  const vides = lues.slice(debutDuVide)
-  if (vides.length < 2) return lues
-  return [...lues.slice(0, debutDuVide), { genre: 'plus-tard', du: vides[0].semaine.debut, au: vides.at(-1).semaine.fin, nombre: vides.length }]
+  let debut = 0
+  while (debut < lues.length && videA('terminee')(lues[debut])) debut++
+  let fin = lues.length
+  while (fin > debut && videA('a_venir')(lues[fin - 1])) fin--
+  const avant = lues.slice(0, debut)
+  const apres = lues.slice(fin)
+  return [
+    ...(avant.length > 1 ? [bloc('plus-tot', avant)] : avant),
+    ...lues.slice(debut, fin),
+    ...(apres.length > 1 ? [bloc('plus-tard', apres)] : apres),
+  ]
 }
 
 /** La séance à la une : celle en direct, sinon la prochaine à venir ; `null` sans l'une ni l'autre. */

@@ -1,6 +1,6 @@
 <template>
   <section class="fiche-entete" aria-labelledby="fiche-titre">
-    <div class="entete-grille">
+    <div class="entete-grille" :class="{ 'entete-grille--sans-cote': !aLaUne }">
       <div class="entete-principal">
         <p class="entete-surtitre">Classe</p>
         <h1 id="fiche-titre" class="entete-titre">{{ fiche.classe.libelle }}</h1>
@@ -12,9 +12,13 @@
           <span data-test="fiche-fuseau"><i class="fa fa-globe" aria-hidden="true"></i> Heures affichées : {{ heureAffichee }}</span>
         </div>
         <p v-if="rangDeLaSemaine" class="entete-rang">Semaine {{ rangDeLaSemaine.rang }} sur {{ rangDeLaSemaine.total }}</p>
-
+      </div>
+      <aside v-if="aLaUne" class="entete-cote">
+        <FicheALaUne :a-la-une="aLaUne" :fuseau="fiche.fuseau" />
+      </aside>
+      <div class="entete-details">
         <template v-if="charge.length">
-          <h2 class="entete-sous-titre">Charge par semaine</h2>
+          <p class="entete-sous-titre" role="heading" aria-level="2">Charge par semaine</p>
           <div class="entete-charge" data-test="fiche-charge">
             <div v-for="c in charge" :key="c.texte" class="charge-item">
               <strong>{{ c.valeur }}</strong><span>{{ c.texte }}</span>
@@ -24,7 +28,7 @@
         </template>
 
         <template v-if="fiche.enseignants.length">
-          <h2 class="entete-sous-titre">Enseignants</h2>
+          <p class="entete-sous-titre" role="heading" aria-level="2">Enseignants</p>
           <ul class="entete-enseignants">
             <li v-for="e in fiche.enseignants" :key="e.id" class="enseignant">
               <span class="enseignant-initiales" aria-hidden="true">{{ initiales(e.nom) }}</span>
@@ -36,9 +40,6 @@
           </ul>
         </template>
       </div>
-      <aside v-if="aLaUne" class="entete-cote">
-        <FicheALaUne :a-la-une="aLaUne" :fuseau="fiche.fuseau" />
-      </aside>
     </div>
   </section>
 </template>
@@ -89,11 +90,15 @@ const charge = computed(() => chargeEnClair(props.fiche.charge))
 .entete-grille {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 20rem;
-  gap: 1.5rem;
+  grid-template-areas: "titre cote" "details cote";
+  gap: 0.75rem 1.5rem;
   padding: 1.5rem;
 }
 
-.entete-principal { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.entete-grille--sans-cote { grid-template-columns: minmax(0, 1fr); grid-template-areas: "titre" "details"; }
+
+.entete-principal { grid-area: titre; display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.entete-details { grid-area: details; display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 .entete-surtitre { margin: 0; color: var(--text-tertiary); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
 .entete-titre { margin: 0; color: var(--text-primary); font-size: 1.875rem; font-weight: 800; line-height: 1.15; overflow-wrap: anywhere; }
 .entete-faits { display: flex; flex-wrap: wrap; gap: 0.375rem 1.125rem; color: var(--text-secondary); font-size: 0.85rem; }
@@ -161,10 +166,11 @@ const charge = computed(() => chargeEnClair(props.fiche.charge))
 .enseignant-texte { display: grid; min-width: 0; }
 .enseignant-texte strong { color: var(--text-primary); font-size: 0.8125rem; font-weight: 600; overflow-wrap: anywhere; }
 .enseignant-texte span { color: var(--text-tertiary); font-size: 0.75rem; overflow-wrap: anywhere; }
-.entete-cote { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.entete-cote { grid-area: cote; align-self: start; display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
 
 @container entete (max-width: 52rem) {
-  .entete-grille { grid-template-columns: 1fr; padding: 1.125rem; }
+  .entete-grille { grid-template-columns: 1fr; grid-template-areas: "titre" "cote" "details"; padding: 1.125rem; }
+  .entete-grille--sans-cote { grid-template-areas: "titre" "details"; }
 }
 
 @container entete (max-width: 30rem) {
