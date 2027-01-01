@@ -37,7 +37,7 @@ export const ETAPES = Object.freeze([
 
 /**
  * Quoi faire si le lien d'activation tarde : sous les étapes, AVANT l'envoi (#865, recette du 22/12, E04), et sur
- * l'écran « Demande envoyée », comme la maquette. Aucun délai ni contact n'est annoncé : ils attendent une décision.
+ * l'écran « Demande envoyée », comme la maquette. Ni délai ni contact n'est annoncé : décision du user du 01/01/2027.
  */
 export const SI_RIEN_RECU = 'Rien reçu ? Regardez dans les courriers indésirables avant de refaire une demande.'
 

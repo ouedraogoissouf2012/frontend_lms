@@ -1,5 +1,5 @@
 /**
- * #865 (recette du 22/12, volet front sans décision) — /ouvrir-une-ecole, « Demander un espace pour mon école » :
+ * #865-a (recette du 22/12) — /ouvrir-une-ecole, « Demander un espace pour mon école » :
  * - E02 : le « Code d'école souhaité » est retiré du formulaire public. Décision du responsable produit (23/12) : le
  *   serveur fabrique le code à partir du nom de l'école, et le supradmin peut en imposer un autre à la validation. Le
  *   client n'envoie plus `slug_souhaite`, même s'il traîne dans les valeurs ; le serveur l'accepte toujours (un front
@@ -7,8 +7,8 @@
  * - E03 : l'exemple des « Formations prévues » est celui de la recette.
  * - Le titre de la page est celui de son entrée sur la page de connexion (#864).
  * - E04 minimal : avant l'envoi, « Comment ça se passe » dit déjà qui valide et par quel canal ; la page dit aussi,
- *   désormais, quoi faire si le lien tarde, comme l'écran « Demande envoyée ». Aucun délai ni contact n'est annoncé :
- *   ils attendent une décision du user, comme E01 et T53, exclus ici.
+ *   désormais, quoi faire si le lien tarde, comme l'écran « Demande envoyée ». Ni délai ni contact n'est annoncé :
+ *   décision du user du 01/01/2027. E01 et T53 sont traités à part.
  * Les textes attendus sont écrits EN CLAIR : un test qui relirait les constantes du code ne prouverait rien.
  */
 import { flushPromises, mount } from '@vue/test-utils'
