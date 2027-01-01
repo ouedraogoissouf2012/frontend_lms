@@ -91,8 +91,7 @@ export const endpoints = {
       unhide: (id) => `${LMS}/seances/${id}/unhide`,
       // lms_backend#1121 : modification d'une séance locale (PUT, 200, la séance relue).
       update: (id) => `${LMS}/seances/${id}`,
-      // #871 (lms_backend#1941, point 3) : les responsables que la gestion peut nommer pour un couple classe + matière.
-      responsablesEligibles: `${LMS}/seances/responsables-eligibles`,
+      responsablesEligibles: `${LMS}/seances/responsables-eligibles`, // #871 (lms#1941) : nommables par la gestion
       delete: (id) => `${LMS}/seances/${id}`,
       // #623 (lms_backend#1154) : la porte de l'espace LOCAL, pour l'historique (ids locaux).
       deleteLocal: (id) => `${LMS}/seances/local/${id}`,
