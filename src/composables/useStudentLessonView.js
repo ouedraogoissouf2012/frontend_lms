@@ -8,6 +8,7 @@ import { toast } from '@/composables/useToast'
 import { endpoints } from '@/services/endpoints'
 import { extractList } from '@/utils/apiList'
 import { estPannePassagere } from '@/utils/pannePassagere'
+import { indexDuChapitreDemande } from '@/utils/chapitreDemande'
 
 /**
  * Couche données de StudentLessonView (#H4 ≤300) : charge leçon + chapitres +
@@ -71,7 +72,10 @@ export function useStudentLessonView() {
       // Load chapters
       const chaptersRes = await api.get(endpoints.chapters.ofLesson(lessonId.value))
       if (chaptersRes.success) {
+        // #913 (F3) : `?chapitre=` (la fiche de classe, « Voir l'enregistrement ») ouvre la leçon sur CE chapitre.
+        // Posés dans le même tour : l'ouverture écrite à l'affichage (useChapterTime) ne vise que lui, jamais le premier.
         chapters.value = extractList(chaptersRes)
+        activeChapterIndex.value = indexDuChapitreDemande(chapters.value, route.query?.chapitre)
       }
 
       // Load chapter progress

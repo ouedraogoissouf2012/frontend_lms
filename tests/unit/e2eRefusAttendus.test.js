@@ -9,10 +9,11 @@
 import { describe, it, expect } from 'vitest'
 import { REFUS_ATTENDUS, refusAttendu, nonApplicable } from '../../e2e/acces.mjs'
 
-const ECRANS_INACTIF = ['/student/dashboard', '/student/lessons/:id', '/lessons/:id', '/matieres/:id', '/classes/:id', '/classes/local/:id', '/seances/:id']
+// #913 (F3) : la fiche de classe de l'apprenant s'y ajoute (8 écrans).
+const ECRANS_INACTIF = ['/student/dashboard', '/student/classes/:id', '/student/lessons/:id', '/lessons/:id', '/matieres/:id', '/classes/:id', '/classes/local/:id', '/seances/:id']
 
 describe('acces.mjs — les refus attendus de l’élève inactif (D57, D625)', () => {
-  it('les 7 écrans de l’élève inactif sont déclarés, avec leur règle', () => {
+  it('les 8 écrans de l’élève inactif sont déclarés, avec leur règle', () => {
     expect(REFUS_ATTENDUS.map((r) => r.chemin).sort()).toEqual([...ECRANS_INACTIF].sort())
     for (const chemin of ECRANS_INACTIF) expect(refusAttendu('etudiant_inactif', { chemin })).toMatchObject({ regle: expect.stringContaining('D57') })
     expect(Object.isFrozen(REFUS_ATTENDUS)).toBe(true)

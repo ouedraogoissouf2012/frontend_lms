@@ -9,6 +9,9 @@
         </div>
       </div>
 
+      <!-- #913 (F3) : les classes de l'apprenant, chacune menant à sa fiche (programme semaine par semaine). -->
+      <MesClassesDApprenant />
+
       <!-- Filtres -->
       <CoursesFilters
         v-if="availableFilters.matieres.length > 0 || availableFilters.enseignants.length > 0"
@@ -83,6 +86,7 @@ import CoursesFilters from '@/components/student/CoursesFilters.vue'
 import CourseCard from '@/components/student/CourseCard.vue'
 import CoursesLoadMore from '@/components/student/CoursesLoadMore.vue'
 import CoursesEmptyState from '@/components/student/CoursesEmptyState.vue'
+import MesClassesDApprenant from '@/components/student/MesClassesDApprenant.vue'
 import { ref, nextTick } from 'vue'
 import { useStudentCourses } from '@/composables/useStudentCourses'
 
