@@ -62,6 +62,7 @@
 import { computed } from 'vue'
 import { getInitials } from '@/utils/formatters'
 import { resumeDesAffectations } from '@/utils/affectations'
+import { LIBELLE_INVITATION_EN_ATTENTE } from '@/utils/invitationDuResponsable'
 
 const props = defineProps({
   enseignant: { type: Object, required: true },
@@ -72,7 +73,7 @@ defineEmits(['view', 'affecter'])
 
 const statutDuCompte = computed(() => {
   const attente = props.enseignant.activation_en_attente
-  if (attente === true) return { texte: 'Invitation en attente d’activation', classe: 'tag-attente' }
+  if (attente === true) return { texte: LIBELLE_INVITATION_EN_ATTENTE, classe: 'tag-attente' }
   if (attente === false) return { texte: 'Compte activé', classe: 'tag-active' }
   return null
 })

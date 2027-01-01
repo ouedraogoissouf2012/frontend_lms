@@ -49,6 +49,9 @@
             <p class="font-semibold text-gray-900">{{ seance.programmation.salle }}</p>
           </div>
         </div>
+        <!-- #871-d : le compte du responsable attend son activation ; rien sinon. Pleine largeur sous la grille : dans
+             la demi-colonne « Enseignant », l'explication tenait sur une dizaine de lignes à 390 px. -->
+        <InvitationEnAttente :enseignant="seance.enseignant" />
       </div>
 
       <!-- Bouton Masquer (étudiants uniquement) -->
@@ -71,6 +74,7 @@
 import { formatDateWeekday, formatTime as fmtTime } from '@/utils/formatters'
 import { computed } from 'vue'
 import SeanceFacultativeBadge from '@/components/seances/SeanceFacultativeBadge.vue'
+import InvitationEnAttente from '@/components/seances/InvitationEnAttente.vue'
 import { finEstimee } from '@/utils/seanceStatut'
 /**
  * En-tête de SeanceDetails (#H6 ≤300) : retour, titre matière, grille
