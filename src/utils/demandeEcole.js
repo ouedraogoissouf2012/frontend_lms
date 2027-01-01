@@ -5,6 +5,8 @@
  *
  * Les règles RECOPIENT celles du serveur (lms, StoreSchoolRegistrationRequest) : nom, e-mail et école requis, 191
  * caractères au plus ; téléphone 40 au plus ; formations de 10 à 2000.
+ * #865 T53 : le téléphone part précédé de l'indicatif du pays choisi (utils/indicatifsPays.js, « +225 » par défaut) ;
+ * ses 40 caractères comptent donc l'indicatif. Le pays choisi (`pays_telephone`) reste dans le client.
  * Le serveur retire les blancs (TrimStrings) puis compte en caractères (mb_strlen) : le client fait de même.
  * Une seule règle est PLUS stricte que le serveur, par la maquette validée par le user : une adresse sans fin
  * (« direction@monecole ») est refusée ici, alors que la règle `email` de Laravel (RFC) l'accepterait.
@@ -16,6 +18,8 @@
  * l'accuserait encore est dite à part (erreursDuServeur), jamais tue. E03 : l'exemple des formations est celui de la
  * recette.
  */
+
+import { PAYS_PAR_DEFAUT, composerTelephone } from './indicatifsPays'
 
 export const MIN_FORMATIONS = 10
 const MAX_TEXTE = 191
@@ -34,7 +38,7 @@ const MESSAGES = Object.freeze({
   sansArobase: "Il manque « @ » : l'adresse ressemble à direction@monecole.ci.",
   sansFin: 'Adresse incomplète : il manque la fin, par exemple « .ci » ou « .com ».',
   malFormee: "Cette adresse n'est pas valide : elle doit ressembler à direction@monecole.ci.",
-  telephoneLong: '40 caractères au plus.',
+  telephoneLong: '40 caractères au plus, indicatif compris.',
 })
 
 /**
@@ -82,36 +86,44 @@ const REGLES = Object.freeze({
     if (longueur(v) < MIN_FORMATIONS) return MESSAGES.formationsCourtes
     return longueur(v) > MAX_FORMATIONS ? MESSAGES.formationsLongues : null
   },
-  telephone_demandeur: (v) => (v && longueur(v) > MAX_TELEPHONE ? MESSAGES.telephoneLong : null),
+  telephone_demandeur: (v, valeurs) => (v && longueur(telephoneEnvoye(v, valeurs)) > MAX_TELEPHONE ? MESSAGES.telephoneLong : null),
 })
+
+/** Le téléphone tel qu'il part : l'indicatif du pays choisi devant, jamais doublé (#865 T53). */
+function telephoneEnvoye(saisie, valeurs) {
+  return composerTelephone(valeurs?.pays_telephone ?? PAYS_PAR_DEFAUT, saisie)
+}
 
 /**
  * Le message d'erreur d'un champ, ou null s'il est valide. Une clé inconnue est une erreur de programmation : elle
- * lève, plutôt que de passer pour un champ valide.
+ * lève, plutôt que de passer pour un champ valide. `valeurs` : le reste du formulaire (le pays du téléphone).
  */
-export function validerChamp(cle, valeur) {
+export function validerChamp(cle, valeur, valeurs = {}) {
   const regle = REGLES[cle]
   if (!regle) throw new Error(`Champ inconnu de la demande d'ouverture : ${cle}`)
-  return regle(String(valeur ?? '').trim())
+  return regle(String(valeur ?? '').trim(), valeurs)
 }
 
 /** Les erreurs de tout le formulaire, par champ, dans l'ordre des champs ; {} s'il est valide. */
 export function validerLeFormulaire(valeurs) {
   const erreurs = {}
   for (const { cle } of CHAMPS) {
-    const message = validerChamp(cle, valeurs?.[cle])
+    const message = validerChamp(cle, valeurs?.[cle], valeurs)
     if (message) erreurs[cle] = message
   }
   return erreurs
 }
 
-/** Ce qui part au serveur : les seuls champs connus, sans blancs ; un champ facultatif vide ne part pas. */
+/**
+ * Ce qui part au serveur : les seuls champs connus, sans blancs ; un champ facultatif vide ne part pas ; le téléphone
+ * précédé de son indicatif.
+ */
 export function chargeUtile(valeurs) {
   const charge = {}
   for (const { cle, facultatif } of CHAMPS) {
     const valeur = String(valeurs?.[cle] ?? '').trim()
     if (facultatif && !valeur) continue
-    charge[cle] = valeur
+    charge[cle] = cle === 'telephone_demandeur' ? telephoneEnvoye(valeur, valeurs) : valeur
   }
   return charge
 }
