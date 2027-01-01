@@ -719,6 +719,19 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/connexion-et-activation.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/connexion-et-activation-prepare.json"
           en_e2e node "$PWD/outils/parcours-connexion-et-activation.mjs" "$PWD/sortie/connexion-et-activation-prepare.json" "$PWD/sortie"
 
+      # #871-d (recette du 22/12, VIS04, p. 24) : l invitation en attente du responsable. Un enseignant DEDIE, compte en
+      # attente d activation, responsable d un TP de demain ; un TP de controle dont le responsable est active. L admin
+      # puis le coordinateur, a 1920 puis a 390, clair et sombre : la carte de « Seances », la confirmation « Programmer en
+      # visio » (annulee), la fiche de la classe et la fiche de la seance disent l attente et comment finaliser l acces ;
+      # le controle ne dit rien.
+      - name: L invitation en attente du responsable (#871-d, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/invitation-en-attente.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/invitation-en-attente-prepare.json"
+          en_e2e node "$PWD/outils/parcours-invitation-en-attente.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/invitation-en-attente-prepare.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -792,6 +805,7 @@ jobs:
             cat sortie/coefficient-de-classe.md 2>/dev/null || echo "(pas de parcours du coefficient dans cette classe)"
             cat sortie/ouverture-chapitre.md 2>/dev/null || echo "(pas de parcours de l ouverture d un chapitre)"
             cat sortie/connexion-et-activation.md 2>/dev/null || echo "(pas de parcours de la connexion et de l activation)"
+            cat sortie/invitation-en-attente.md 2>/dev/null || echo "(pas de parcours de l invitation en attente du responsable)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -916,6 +930,9 @@ jobs:
             sortie/connexion-et-activation.json
             sortie/connexion-et-activation.md
             sortie/connexion-et-activation-prepare.json
+            sortie/invitation-en-attente.json
+            sortie/invitation-en-attente.md
+            sortie/invitation-en-attente-prepare.json
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/
