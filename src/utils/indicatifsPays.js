@@ -117,6 +117,8 @@ export function lireIndicatif(saisie) {
 export function composerTelephone(pays, saisie) {
   const texte = String(saisie ?? '').trim()
   if (!texte) return ''
+  const saisi = lireIndicatif(texte)
+  if (saisi) return `+${saisi.indicatif}${saisi.reste}`
   if (texte.startsWith('+')) return texte
   return `+${INDICATIFS[pays] ?? INDICATIFS[PAYS_PAR_DEFAUT]} ${texte}`
 }
