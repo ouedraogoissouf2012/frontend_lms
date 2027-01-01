@@ -30,7 +30,9 @@
       <ClassesLocalesFiltres v-model:statut="filtres.statut" v-model:places="filtres.places" @update:statut="filtrer" @update:places="filtrer" />
       <ContentLoader v-if="loading" text="Chargement des classes..." />
       <!-- #867-a (CL05) : l'erreur se dit dans l'alerte ci-dessus ; « Réessayer » sur une panne passagère seulement. -->
-      <button v-else-if="peutReessayer && error && classes.length === 0" type="button" class="refresh-btn" @click="load()">Réessayer</button>
+      <p v-else-if="error && classes.length === 0">
+        <button v-if="peutReessayer" type="button" class="refresh-btn" @click="load()">Réessayer</button>
+      </p>
       <ClassesEtatVide v-else-if="etatVide" :etat="etatVide" peut-creer @creer="ouvrir" @effacer="effacerFiltres" />
 
       <EnrolmentCodeCard

@@ -61,7 +61,8 @@ function chargerClasses({ liste = [classe(1)], filtrees = liste, error = null } 
   periode = { periodes: ref([]), choix: ref(''), charger: vi.fn(), classeRetenue: () => true }
 }
 
-const boutons = (w, nom) => w.findAll('button').filter((b) => b.text().trim() === nom)
+// Le nom visible d'un bouton, son icône éventuelle (« 🔄 Réessayer ») mise à part.
+const boutons = (w, nom) => w.findAll('button').filter((b) => b.text().replace(/\s+/g, ' ').trim().endsWith(nom))
 const avant = (a, b) => Boolean(a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING)
 
 beforeEach(() => {
@@ -190,7 +191,9 @@ describe('#867-a CL12 — « Classes et codes d’inscription » : la liste d’
       majLigne: vi.fn(), estOccupee: () => false, load: vi.fn(async () => true), emettre: vi.fn(), retirer: vi.fn(), ...extra,
     }
   }
-  beforeEach(() => doubler())
+  beforeEach(() => {
+    doubler()
+  })
 
   it('titre, nombre de classes et « Nouvelle classe », puis les filtres, puis la liste ; aucun formulaire au montage', () => {
     const w = monter(AdminEnrolmentCodes)

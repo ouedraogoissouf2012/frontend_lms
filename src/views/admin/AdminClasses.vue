@@ -8,8 +8,8 @@
           <h1 class="page-title">Gestion des Classes</h1>
           <p class="page-subtitle">Gérez toutes les classes de l'établissement</p>
         </div>
-        <!-- #867-a (CL01) : une école AUTONOME crée ses classes ici, dans une fenêtre sur la liste ; reliée à KLASSCI,
-             elle n'en crée aucune (ses classes viennent de KLASSCI). -->
+        <!-- #867-a (CL01) : une école AUTONOME crée ses classes ici, dans une fenêtre sur la liste ; les autres n'en
+             créent aucune ici (leurs classes viennent de leur logiciel de gestion). -->
         <button v-if="peutCreer" ref="boutonNouvelle" type="button" class="btn-nouvelle" @click="ouvrir">Nouvelle classe</button>
       </div>
       <ClasseCreeeAnnonce :classe="classeCreee" />

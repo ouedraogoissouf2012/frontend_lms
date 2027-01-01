@@ -17,7 +17,9 @@ import { useEnrolmentCodes } from '@/composables/useEnrolmentCodes'
 
 const page = (n, total = n) => ({ data: Array.from({ length: n }, (_, i) => ({ id: i + 1 })), meta: { current_page: 1, last_page: 1, total } })
 
-beforeEach(() => listClasses.mockReset())
+beforeEach(() => {
+  listClasses.mockReset()
+})
 
 describe('#867-a — le nombre de classes', () => {
   it('lit meta.total', async () => {
