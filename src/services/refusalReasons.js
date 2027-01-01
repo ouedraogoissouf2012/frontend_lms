@@ -130,6 +130,8 @@ export const REASONS = Object.freeze({
   seance_schedule_conflict: motif('seanceConflitHoraire'),
   conflict_override_forbidden: motif('seanceForcageInterdit'),
   seance_end_before_start: motif('seanceFinAvantDebut'),
+  // lms_backend#1941 (#871) : POST et PUT de séance, le responsable nommé n'est pas un éligible du couple (422). Définitif.
+  responsable_non_eligible: motif('seanceResponsableNonEligible'),
   // lms_backend#922 (ADR-906-01) : un même statut, plusieurs sens, chacun son motif. Les deux bornes du 429 de
   // POST /school-requests : la minute par adresse (transitoire) et le plafond du jour (définitif).
   ip_quota_exceeded: motif('demandeEcoleQuotaAdresse', { transitoire: true }),

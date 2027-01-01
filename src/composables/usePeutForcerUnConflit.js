@@ -1,6 +1,4 @@
-import { computed } from 'vue'
-import { useAuthStore } from '@/stores/auth'
-import { hasRole, ROLES } from '@/constants/roles'
+import { useEstGestion } from '@/composables/useEstGestion'
 
 /**
  * La gestion de l'établissement (coordinateur, admin d'école) peut passer outre un conflit d'horaire
@@ -11,5 +9,5 @@ import { hasRole, ROLES } from '@/constants/roles'
  * @returns {import('vue').ComputedRef<boolean>}
  */
 export function usePeutForcerUnConflit() {
-  return computed(() => hasRole(useAuthStore().user, [ROLES.COORDINATEUR, ROLES.ADMIN]))
+  return useEstGestion()
 }

@@ -6,9 +6,13 @@
  * 409 `seance_schedule_conflict`, `conflicts: [{ id, titre, date_seance, fin_effective, motifs: ['teacher'|'class'] }]` ;
  * `forcer_conflit` réservé à la gestion, 403 `conflict_override_forbidden` sinon ; à la modification, 422
  * `seance_end_before_start`. `type_seance` : cm, td, tp, projet, travail_personnel, examen, ou null.
+ *
+ * #871 (lms_backend#1941, point 3) : la gestion lit aussi les responsables éligibles du couple ; cette lecture est
+ * servie à part (aucun éligible) et relevée dans `lecturesEligibles`, les écritures gardent leur rang dans `envois`.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { ref } from 'vue'
+import { flushPromises } from '@vue/test-utils'
 import { AxiosError } from 'axios'
 import { setActivePinia, createPinia } from 'pinia'
 import api from '@/services/api'
@@ -32,9 +36,15 @@ const CONFLIT = {
 
 let adaptateurOrigine
 let envois
+let lecturesEligibles
+const AUCUN_ELIGIBLE = { success: true, data: [], meta: { responsable_propose_id: null } }
 
 function servir(repondre) {
   api.defaults.adapter = async (config) => {
+    if (config.url.endsWith('/lms/seances/responsables-eligibles')) {
+      lecturesEligibles.push(config.params)
+      return { status: 200, statusText: '', data: JSON.stringify(AUCUN_ELIGIBLE), headers: { 'content-type': 'application/json' }, config }
+    }
     envois.push({ methode: config.method, url: config.url, corps: config.data ? JSON.parse(config.data) : null })
     const [status, data] = repondre(config)
     const response = { status, statusText: '', data: JSON.stringify(data), headers: { 'content-type': 'application/json' }, config }
@@ -57,6 +67,7 @@ beforeEach(() => {
   setActivePinia(createPinia())
   adaptateurOrigine = api.defaults.adapter
   envois = []
+  lecturesEligibles = []
 })
 afterEach(() => {
   api.defaults.adapter = adaptateurOrigine
@@ -114,11 +125,13 @@ describe('conflits d’horaire', () => {
     let n = 0
     servir(() => (++n === 1 ? [409, CONFLIT] : [201, { success: true, data: { id: 43 } }]))
     const c = creation()
+    await flushPromises()
     await c.creer()
     expect(c.peutForcer.value).toBe(true)
     expect(await c.creerQuandMeme()).toEqual({ id: 43 })
     expect(envois[1].corps).toEqual({ ...envois[0].corps, forcer_conflit: true })
     expect(c.conflits.value).toEqual([])
+    expect(lecturesEligibles).toEqual([{ classe_id: 11, matiere_id: 5 }])
   })
 
   it('un enseignant ne se voit pas offrir le forçage', async () => {
