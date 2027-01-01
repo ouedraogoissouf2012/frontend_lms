@@ -20,6 +20,17 @@
             </select>
             <p v-if="erreurs.classe" class="field-error">{{ erreurs.classe }}</p>
           </div>
+          <!-- #871 (lms_backend#1941, point 3) : la gestion choisit le responsable parmi les éligibles du couple ; un
+               enseignant reste celui de la séance, sans ce champ. -->
+          <div v-if="responsable.offert" class="form-champ" data-test="responsable-prevu">
+            <label v-if="responsable.choisissable" class="form-label" :for="`seance-edit-responsable-${seance.id}`">Enseignant responsable</label>
+            <span v-else class="form-label">Enseignant responsable</span>
+            <select v-if="responsable.choisissable" :id="`seance-edit-responsable-${seance.id}`" v-model="responsable.choix" name="responsable" class="form-input">
+              <option v-for="o in responsable.options" :key="String(o.valeur)" :value="o.valeur">{{ o.libelle }}</option>
+            </select>
+            <p class="form-hint" aria-live="polite">{{ responsable.texte }}</p>
+            <p v-if="erreurs.responsable" class="field-error">{{ erreurs.responsable }}</p>
+          </div>
           <div class="form-champ">
             <label class="form-label" :for="`seance-edit-titre-${seance.id}`">Titre</label>
             <input :id="`seance-edit-titre-${seance.id}`" v-model="form.titre" name="titre" type="text" class="form-input" maxlength="255" />
@@ -98,7 +109,7 @@ const emit = defineEmits(['updated'])
 
 const ouvert = ref(false)
 const {
-  form, erreurs, erreur, canRetry, envoi, conflits, peutForcer, matiereNom, classesDisponibles,
+  form, erreurs, erreur, canRetry, envoi, conflits, peutForcer, matiereNom, classesDisponibles, responsable,
   ouvrir, modifier, modifierQuandMeme,
 } = useSeanceEdit(toRef(props, 'seance'))
 const finPrevue = computed(() => texteFinPrevue(form))

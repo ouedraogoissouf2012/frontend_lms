@@ -9,15 +9,16 @@
  * - Par défaut, « Choisir une classe » : rien n'est choisi. Créer sans choix est refusé, et le refus est dit sous la
  *   classe. « Sans classe (aucun élève ne la verra) » se choisit, et la séance part alors sans classe.
  * - « Enseignant responsable » suit : la consigne tant que la classe ou la matière manque, « Sans classe » seulement
- *   s'il est choisi ; la fiche de la classe est lue dès la classe choisie.
+ *   s'il est choisi ; #871 (lms_backend#1941, point 3) : les éligibles du COUPLE sont lus dès qu'il est complet.
  */
 import { ref } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-const m = vi.hoisted(() => ({ createSeance: vi.fn(), details: vi.fn() }))
-vi.mock('@/services/lmsSeances', () => ({ lmsSeancesService: { createSeance: (...a) => m.createSeance(...a) } }))
-vi.mock('@/services/lms', () => ({ default: { getClasseDetailsLocal: (...a) => m.details(...a) } }))
+const m = vi.hoisted(() => ({ createSeance: vi.fn(), eligibles: vi.fn() }))
+vi.mock('@/services/lmsSeances', () => ({
+  lmsSeancesService: { createSeance: (...a) => m.createSeance(...a), getResponsablesEligibles: (...a) => m.eligibles(...a) },
+}))
 vi.mock('@/services/cache', () => ({ clearCache: vi.fn(), clearCacheByPrefix: vi.fn() }))
 vi.mock('@/services/api', () => ({ auth: { getUser: () => ({ id: 1, role: 'admin' }) } }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ user: { role: 'admin' } }) }))
@@ -34,10 +35,8 @@ const CATALOGUE = [
   { id: 7, nom: 'SVT', source: 'lms_local', classes: [{ id: 12, nom: '5e B' }] },
   { id: 8, nom: 'Musique', source: 'lms_local', classes: [] },
 ]
-const FICHE_11 = {
-  success: true,
-  data: { classe: { id: 11, nom: '6e A' }, matieres_disponibles: [{ id: 5, nom: 'Mathématiques', enseignants: [{ id: 40, nom: 'Awa Koné' }] }] },
-}
+// #871 : les éligibles du couple 6e A + Mathématiques, et le proposé (GET /lms/seances/responsables-eligibles).
+const ELIGIBLES = { eligibles: [{ id: 40, nom: 'Awa Koné', activation_en_attente: false }], proposeId: 40 }
 const REFUS_CLASSE = 'Choisissez une classe, ou « Sans classe ».'
 const CONSIGNE = 'Choisissez la classe et la matière.'
 const SANS_CLASSE_DIT = 'Sans classe, aucun enseignant n’est désigné : la séance restera à la gestion.'
@@ -59,8 +58,8 @@ async function remplirLeReste(w) {
 
 beforeEach(() => {
   m.createSeance.mockReset()
-  m.details.mockReset()
-  m.details.mockResolvedValue(FICHE_11)
+  m.eligibles.mockReset()
+  m.eligibles.mockResolvedValue(ELIGIBLES)
 })
 
 describe('SEA06 — la classe d’abord', () => {
@@ -167,7 +166,7 @@ describe('SEA06 — « Enseignant responsable » suit la classe d’abord', () =
     await flushPromises()
     expect(responsable(w)).toContain(CONSIGNE)
     expect(responsable(w)).not.toContain('Sans classe')
-    expect(m.details).not.toHaveBeenCalled()
+    expect(m.eligibles).not.toHaveBeenCalled()
   })
 
   it('« Sans classe » choisi : dit tel quel, sans lecture', async () => {
@@ -175,17 +174,18 @@ describe('SEA06 — « Enseignant responsable » suit la classe d’abord', () =
     await classe(w).setValue('sans-classe')
     await flushPromises()
     expect(responsable(w)).toContain(SANS_CLASSE_DIT)
-    expect(m.details).not.toHaveBeenCalled()
+    expect(m.eligibles).not.toHaveBeenCalled()
   })
 
-  it('la fiche de la classe est lue dès la classe choisie ; le formateur paraît avec la matière', async () => {
+  it('les éligibles sont lus dès le couple complet ; le proposé paraît avec la matière', async () => {
     const w = await ouvrir()
     await classe(w).setValue('11')
     await flushPromises()
-    expect(m.details).toHaveBeenCalledWith(11)
+    expect(m.eligibles).not.toHaveBeenCalled()
     expect(responsable(w)).toContain(CONSIGNE)
     await matiere(w).setValue('5')
     await flushPromises()
+    expect(m.eligibles).toHaveBeenCalledWith({ classeId: 11, matiereId: 5 })
     expect(responsable(w)).toContain('Awa Koné')
   })
 })

@@ -30,10 +30,16 @@
             </select>
             <p v-if="erreurs.matiere" class="field-error">{{ erreurs.matiere }}</p>
           </div>
-          <!-- #871-b (SEA01) : le responsable que le serveur retiendra, dit avant la création ; il ne se choisit pas ici. -->
-          <div class="form-champ" data-test="responsable-prevu">
-            <span class="form-label">Enseignant responsable</span>
-            <p class="form-static" aria-live="polite">{{ responsablePrevu }}</p>
+          <!-- #871 (lms_backend#1941, point 3) : la gestion choisit le responsable parmi les éligibles du couple ; un
+               enseignant reste celui de la séance, sans ce champ. -->
+          <div v-if="responsable.offert" class="form-champ" data-test="responsable-prevu">
+            <label v-if="responsable.choisissable" class="form-label" for="seance-responsable">Enseignant responsable</label>
+            <span v-else class="form-label">Enseignant responsable</span>
+            <select v-if="responsable.choisissable" id="seance-responsable" v-model="responsable.choix" name="responsable" class="form-input">
+              <option v-for="o in responsable.options" :key="String(o.valeur)" :value="o.valeur">{{ o.libelle }}</option>
+            </select>
+            <p class="form-hint" aria-live="polite">{{ responsable.texte }}</p>
+            <p v-if="erreurs.responsable" class="field-error">{{ erreurs.responsable }}</p>
           </div>
           <div class="form-champ">
             <label class="form-label" for="seance-titre">Titre</label>
@@ -102,7 +108,6 @@ import FormGrid from '@/components/ui/FormGrid.vue'
 import SeanceConflits from '@/components/seances/SeanceConflits.vue'
 import SeanceCreeeSuite from '@/components/seances/SeanceCreeeSuite.vue'
 import { useSeanceCreate } from '@/composables/useSeanceCreate'
-import { useResponsablePrevu } from '@/composables/useResponsablePrevu'
 import { texteFinPrevue } from '@/utils/finPrevue'
 import { TYPES_DE_SEANCE } from '@/constants/typesDeSeance'
 import { SANS_CLASSE } from '@/utils/seanceForm'
@@ -117,10 +122,9 @@ const ouvert = ref(false)
 const creee = ref(null)
 const {
   disponible, matieresProposees, classesDisponibles, form, erreurs, erreur, canRetry, envoi, conflits, peutForcer,
-  chargerCatalogue, creer, creerQuandMeme, reinitialiser,
+  responsable, chargerCatalogue, creer, creerQuandMeme, reinitialiser,
 } = useSeanceCreate(props.matieres !== null ? { matieres: toRef(props, 'matieres') } : {})
 
-const { texte: responsablePrevu } = useResponsablePrevu(form)
 const finPrevue = computed(() => texteFinPrevue(form))
 
 onMounted(chargerCatalogue)
@@ -199,11 +203,6 @@ async function soumettreQuandMeme() {
   border-radius: 0.5rem;
   background: var(--bg-primary);
   color: var(--text-primary);
-}
-
-.form-static {
-  margin: 0;
-  color: var(--text-secondary);
 }
 
 .form-hint {
