@@ -39,8 +39,6 @@
             <p class="font-semibold text-gray-900">
               {{ seance.enseignant?.nom || (participants?.teacher ? `${participants.teacher.prenom || ''} ${participants.teacher.nom || ''}`.trim() || participants.teacher.nom : 'Non assigné') }}
             </p>
-            <!-- #871-d : le compte du responsable attend son activation ; rien sinon. -->
-            <InvitationEnAttente :enseignant="seance.enseignant" />
           </div>
           <div>
             <p class="text-gray-600">Classe</p>
@@ -51,6 +49,9 @@
             <p class="font-semibold text-gray-900">{{ seance.programmation.salle }}</p>
           </div>
         </div>
+        <!-- #871-d : le compte du responsable attend son activation ; rien sinon. Pleine largeur sous la grille : dans
+             la demi-colonne « Enseignant », l'explication tenait sur une dizaine de lignes à 390 px. -->
+        <InvitationEnAttente :enseignant="seance.enseignant" />
       </div>
 
       <!-- Bouton Masquer (étudiants uniquement) -->
