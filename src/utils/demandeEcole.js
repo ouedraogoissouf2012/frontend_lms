@@ -154,7 +154,7 @@ export function chargeUtile(valeurs) {
   for (const champ of CHAMPS) {
     const { cle, facultatif, condition } = champ
     const valeur = String(valeurs?.[cle] ?? '').trim()
-    if (!champActif(champ, valeurs) || ((facultatif || condition) && !valeur)) continue
+    if ((facultatif || condition) && !valeur) continue
     charge[cle] = cle === 'telephone_demandeur' ? telephoneEnvoye(valeur, valeurs) : valeur
   }
   return charge
