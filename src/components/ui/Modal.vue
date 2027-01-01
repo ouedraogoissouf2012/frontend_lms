@@ -9,10 +9,12 @@
       >
         <!-- $attrs sur le conteneur visible (inheritAttrs:false), après le rôle : class/id/aria-*/data-* traversent.
              #563 : un dialogue modal, nommé par son titre. -->
+        <!-- #867-a : tabindex -1, la fenêtre peut recevoir le focus quand elle n'a aucun élément focalisable. -->
         <div
+          ref="conteneur"
           class="modal-container"
           :class="[`modal-${normalizedSize}`, containerClass]"
-          role="dialog" aria-modal="true" :aria-labelledby="title ? idTitre : undefined"
+          role="dialog" aria-modal="true" :aria-labelledby="title ? idTitre : undefined" tabindex="-1"
           v-bind="$attrs"
         >
           <div
@@ -24,7 +26,7 @@
             <slot name="header">
               <h3 v-if="title" :id="idTitre" class="modal-title">{{ title }}</h3>
             </slot>
-            <button v-if="showClose" class="modal-close-btn" aria-label="Fermer" @click="close">✕</button>
+            <button v-if="showClose" class="modal-close-btn" aria-label="Fermer" :aria-disabled="occupe ? 'true' : undefined" @click="close">✕</button>
           </div>
           <div class="modal-body" :class="bodyClass">
             <slot></slot>
@@ -39,7 +41,8 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, watch, useId } from 'vue'
+import { computed, onBeforeUnmount, ref, watch, useId } from 'vue'
+import { useFocusDeFenetre } from '@/composables/useFocusDeFenetre'
 
 defineOptions({
   name: 'Modal',
@@ -102,6 +105,11 @@ const props = defineProps({
   footerClass: {
     type: [String, Array, Object],
     default: ''
+  },
+  // #867-a : un envoi est en vol ; ni Échap, ni ✕, ni la surimpression ne ferment (sa réponse ne se perd pas).
+  occupe: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -117,7 +125,7 @@ const normalizedSize = computed(() => {
 })
 
 function close() {
-  if (!visible.value) return
+  if (!visible.value || props.occupe) return
   visible.value = false
   emit('close')
 }
@@ -128,30 +136,27 @@ function handleOverlayClick() {
   }
 }
 
-function onKeydown(e) {
-  if (props.closeOnEsc && e.key === 'Escape' && visible.value) {
-    close()
+// #867-a : le focus entre, reste dans la fenêtre et revient au bouton qui l'a ouverte ; Échap (fenêtre du dessus).
+const conteneur = ref(null)
+useFocusDeFenetre({
+  visible,
+  conteneur,
+  surEchap: () => {
+    if (props.closeOnEsc) close()
   }
-}
+})
 
 watch(
   visible,
   (newVal) => {
     if (typeof document === 'undefined') return
-    if (newVal) {
-      document.body.style.overflow = 'hidden'
-      document.addEventListener('keydown', onKeydown)
-    } else {
-      document.body.style.overflow = ''
-      document.removeEventListener('keydown', onKeydown)
-    }
+    document.body.style.overflow = newVal ? 'hidden' : ''
   },
   { immediate: true }
 )
 
 onBeforeUnmount(() => {
   document.body.style.overflow = ''
-  document.removeEventListener('keydown', onKeydown)
 })
 </script>
 

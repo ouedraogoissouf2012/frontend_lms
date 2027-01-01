@@ -23,6 +23,7 @@ export const TAILLES = Object.freeze([
 const EXCLU_843 = 'décision du user 14/12, #843 : interface d’avant #801 (carte blanche de 28rem sur un dégradé), mesurée par parcours-pages-acces.mjs'
 const EXCLU_847 = 'décision du user 14/12, #847 : maquette « Proposition 2 » validée (formulaire de 440px au plus, à côté d’un panneau), mesurée par parcours-ouvrir-une-ecole.mjs'
 const EXCLU_856 = 'décision du user 15/12, #856 : maquette « Rejoindre une classe » validée (carte de 480px au plus, centrée), mesurée par parcours-rejoindre-une-classe.mjs'
+const EXCLU_867 = 'décision du user 23/12, #867 : la création de classe s’ouvre en fenêtre modale sur la liste, mesurée par parcours-fenetre-classes.mjs'
 export const ECRANS = Object.freeze([
   { id: 'connexion', compte: 'public', chemin: '/login', exclu: EXCLU_843 },
   { id: 'mot-de-passe-oublie', compte: 'public', chemin: '/forgot-password', exclu: EXCLU_843 },
@@ -47,7 +48,7 @@ export const ECRANS = Object.freeze([
   { id: 'admin-periodes', compte: 'admin', chemin: '/admin/training-sessions' },
   { id: 'admin-emplois-du-temps', compte: 'admin', chemin: '/admin/emplois-du-temps' },
   { id: 'admin-emploi-du-temps', compte: 'admin', chemin: '/admin/emplois-du-temps/:id', nonTeste: 'le jeu ne crée aucun emploi du temps' },
-  { id: 'admin-classes', compte: 'admin', chemin: '/admin/enrolment-codes' },
+  { id: 'admin-classes', compte: 'admin', chemin: '/admin/enrolment-codes', exclu: EXCLU_867 },
   { id: 'admin-classe-capacite', compte: 'admin', chemin: '/admin/enrolment-codes', ouvrir: [{ bouton: 'Modifier la capacité' }] },
   { id: 'admin-classe-periode', compte: 'admin', chemin: '/admin/enrolment-codes', ouvrir: [{ bouton: 'Choisir la période' }] },
   { id: 'admin-classe-gestes', compte: 'admin', chemin: '/admin/enrolment-codes', ouvrir: [{ bouton: 'Modifier la classe' }] },
