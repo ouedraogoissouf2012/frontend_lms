@@ -52,9 +52,14 @@ const contientLeFocus = (loc) => loc.evaluate((el) => el.contains(document.activ
 const texte = async (loc) => (await loc.first().textContent({ timeout: 3000 }).catch(() => '')) ?? ''
 const carte = (page) => page.locator('article.period-card').first()
 
-/** La lecture de la liste des sessions (GET …/training-sessions, avec ou sans `archivees`), et le POST de création. */
-const estLaListe = (requete) => requete.method() === 'GET' && /\/training-sessions$/.test(new URL(requete.url()).pathname)
-const estLaCreation = (requete) => requete.method() === 'POST' && /\/training-sessions$/.test(new URL(requete.url()).pathname)
+/**
+ * L'API des sessions (…/api/training-sessions), JAMAIS la page /admin/training-sessions, dont le chemin finit pareil :
+ * la lecture de la liste (GET, avec ou sans `archivees`) et le POST de création.
+ */
+const API_SESSIONS = /\/api\/(?:v1\/)?training-sessions$/
+const estLApi = (url) => API_SESSIONS.test(url.pathname)
+const estLaListe = (requete) => requete.method() === 'GET' && estLApi(new URL(requete.url()))
+const estLaCreation = (requete) => requete.method() === 'POST' && estLApi(new URL(requete.url()))
 const avecArchivees = (requete) => new URL(requete.url()).searchParams.get('archivees') === '1'
 
 async function ouvrirLesSessions(page) {
@@ -107,7 +112,7 @@ async function sessionEnFenetre(page, taille, lectures, libelle) {
   await capturer(page, 'session-ouverte', taille)
   const refuse = `Refus 867 ${taille.nom}`
   await fenetre.locator('#libelle').fill(refuse)
-  await page.route((url) => /\/training-sessions$/.test(url.pathname), (route) => (estLaCreation(route.request())
+  await page.route(estLApi, (route) => (estLaCreation(route.request())
     ? route.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify({ success: false, message: 'Données invalides.', errors: { libelle: ['Refus simulé (E2E #867-b).'] } }) })
     : route.continue()), { times: 1 })
   await bouton(fenetre, 'Créer la période').click()
@@ -161,7 +166,7 @@ const UNE_ARCHIVEE = { ...VIDE, body: JSON.stringify({ success: true, data: [ARC
 
 /** Simule la SEULE lecture de la liste des sessions : `sans` pour la liste, `avec` pour la lecture avec les archivées. */
 async function simuler(page, sans, avec = sans) {
-  await page.route((url) => /\/training-sessions$/.test(url.pathname), (route) => (
+  await page.route(estLApi, (route) => (
     estLaListe(route.request()) ? route.fulfill(avecArchivees(route.request()) ? avec : sans) : route.continue()
   ))
 }

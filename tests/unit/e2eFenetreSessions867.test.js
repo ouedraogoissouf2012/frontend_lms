@@ -87,5 +87,8 @@ describe('#867-b — le pas du flux E2E', () => {
     expect(parcours).toContain('estLaCreation(route.request())')
     expect(parcours).toContain('{ times: 1 }')
     expect(parcours).toContain('estLaListe(route.request())')
+    // APRÈS 53210505791 : un motif en « …/training-sessions$ » remplaçait la PAGE /admin/training-sessions elle-même.
+    expect(parcours).toContain(String.raw`const API_SESSIONS = /\/api\/(?:v1\/)?training-sessions$/`)
+    expect(parcours.match(/page\.route\(estLApi,/g)).toHaveLength(2)
   })
 })
