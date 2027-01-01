@@ -134,7 +134,10 @@ describe('#865 — E04 minimal : avant l’envoi, quoi faire si le lien tarde', 
   it('après l’envoi, le même conseil reste sur l’écran « Demande envoyée »', async () => {
     submitSchoolRequest.mockResolvedValue({ data: { success: true } })
     const w = monter()
-    for (const [id, valeur] of Object.entries(VALIDE)) await w.find(`#${id}`).setValue(valeur)
+    const { type_etablissement: type, ...textes } = VALIDE
+    for (const [id, valeur] of Object.entries(textes)) await w.find(`#${id}`).setValue(valeur)
+    // #865 E01 : le type d'établissement, exigé, se choisit par un bouton radio.
+    await w.find(`input[type="radio"][name="type_etablissement"][value="${type}"]`).setValue(true)
     await w.find('form').trigger('submit')
     await flushPromises()
     expect(w.find('[role="status"]').text()).toContain(CONSEIL)
