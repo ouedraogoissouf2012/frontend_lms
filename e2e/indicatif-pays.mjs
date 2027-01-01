@@ -62,7 +62,7 @@ export function controlerLeBouton(bouton, attendu = ATTENDU_T53.defaut) {
 /**
  * (b) La liste ouverte.
  * @param {null|{ expanded: string|null, options: { nom: string, indicatif: string }[], rechercheAuFocus: boolean,
- *   role: string|null, relie: boolean, activeValide: boolean, dansLaFenetre: boolean }} liste
+ *   role: string|null, relie: boolean, activeValide: boolean, dansLaFenetre: boolean, pageImmobile: boolean }} liste
  */
 export function controlerLaListe(liste) {
   if (!liste) return 'aucune liste ouverte'
@@ -75,6 +75,9 @@ export function controlerLaListe(liste) {
   if (liste.role !== 'combobox' || !liste.relie) defauts.push('la recherche n’est pas un combobox relié à la liste (aria-controls)')
   if (!liste.activeValide) defauts.push('aria-activedescendant ne désigne pas une option de la liste')
   if (!liste.dansLaFenetre) defauts.push('la liste déborde de la fenêtre (largeur ou hauteur)')
+  // Une liste qui ne tient pas sous le bouton fait défiler la page (l'option active est ramenée à l'écran) : c'est
+  // ce défilement qui se mesure, la position finale de la liste étant alors toujours dans la fenêtre.
+  if (!liste.pageImmobile) defauts.push('la page défile à l’ouverture de la liste : elle ne tient pas sous le bouton')
   return defauts.join(' ; ') || null
 }
 

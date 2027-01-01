@@ -18,7 +18,7 @@ const OPTIONS = Object.freeze([
   ...Array.from({ length: 244 }, (_, i) => ({ nom: `Pays ${i}`, indicatif: `+${i + 1}` })),
   { nom: 'Côte d’Ivoire', indicatif: '+225' },
 ])
-const LISTE = Object.freeze({ expanded: 'true', options: OPTIONS, rechercheAuFocus: true, role: 'combobox', relie: true, activeValide: true, dansLaFenetre: true })
+const LISTE = Object.freeze({ expanded: 'true', options: OPTIONS, rechercheAuFocus: true, role: 'combobox', relie: true, activeValide: true, dansLaFenetre: true, pageImmobile: true })
 
 describe('#865 T53 — ce que le parcours attend', () => {
   it('la décision du user, écrite en clair et figée', () => {
@@ -66,6 +66,8 @@ describe('#865 T53 — (b) la liste et (c) la recherche', () => {
     expect(controlerLaListe({ ...LISTE, relie: false })).toMatch(/combobox/)
     expect(controlerLaListe({ ...LISTE, activeValide: false })).toMatch(/aria-activedescendant/)
     expect(controlerLaListe({ ...LISTE, dansLaFenetre: false })).toMatch(/déborde/)
+    // La page de b44088f0 à 1920 : la liste ne tient pas sous le bouton, la page défile pour montrer l'option active.
+    expect(controlerLaListe({ ...LISTE, pageImmobile: false })).toMatch(/la page défile/)
   })
   it('la recherche « burk » : le seul Burkina Faso, +226', () => {
     expect(controlerLaRecherche([{ nom: 'Burkina Faso', indicatif: '+226' }])).toBeNull()
@@ -114,6 +116,7 @@ describe('#865 T53 — le parcours et son pas dans le flux E2E', () => {
     expect(parcours).toContain('nomDeCaptureT53(schema.nom, t.nom)')
     // La liste entière dans la fenêtre, en hauteur aussi (défaut vu sur la capture 1920 du 01/01).
     expect(parcours).toContain('panneau.bottom <= window.innerHeight + 1')
+    expect(parcours).toContain('ouverte.liste.pageImmobile = defilementAvant !== null && defilementApres === defilementAvant')
   })
 
   it('joué même si un parcours précédent a rougi, avant le relevé #894, sa sortie lue et gardée', () => {

@@ -100,9 +100,13 @@ async function leSelecteur(page, schema, t) {
   await ouvrir(page, t)
   const ferme = await mesure(page)
   noter(`bouton ${cas} : (a) « +225 » par défaut, nommé par son pays`, ferme.erreur ?? controlerLeBouton(ferme.bouton), ferme.bouton?.nom ?? null)
+  await page.locator(BOUTON).scrollIntoViewIfNeeded({ timeout: 5000 }).catch(() => {})
+  const defilementAvant = await page.evaluate(() => window.scrollY).catch(() => null)
   await page.locator(BOUTON).click({ timeout: 5000 }).catch(() => {})
   await page.waitForTimeout(STABILISATION_MS)
   const ouverte = await mesure(page)
+  const defilementApres = await page.evaluate(() => window.scrollY).catch(() => null)
+  if (ouverte.liste) ouverte.liste.pageImmobile = defilementAvant !== null && defilementApres === defilementAvant
   noter(`liste ${cas} : (b) tous les pays, recherche reliée et au focus`, ouverte.erreur ?? controlerLaListe(ouverte.liste), ouverte.liste ? `${ouverte.liste.options.length} pays` : null)
   const { defaut, pire } = controlerLesContrastes(ouverte.textes ?? [])
   noter(`liste ${cas} : (b) chaque texte se lit (≥ 4,5:1)`, defaut, pire ? `pire : « ${pire.texte} » ${pire.rapport}:1` : null)
