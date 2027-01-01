@@ -27,6 +27,18 @@ export const studentRoutes = [
       title: 'Mes Cours'
     }
   },
+  // #913 (F3) : la fiche d'une classe de l'apprenant, par l'id de l'espace source de l'école (lms_backend#1975).
+  // « Mes classes » (Mes Cours) y mène. Le serveur décide de l'accès (inscrit et actif, sinon 403 `not_in_class`).
+  {
+    path: '/student/classes/:id',
+    name: 'student-classe-fiche',
+    component: () => import('@/views/student/StudentClasseFiche.vue'),
+    meta: {
+      requiresAuth: true,
+      roles: ['etudiant'],
+      title: 'Fiche de classe'
+    }
+  },
   // Détails d'un cours (leçon) - Étudiant (vue apprenant dédiée)
   {
     path: '/student/lessons/:id',
