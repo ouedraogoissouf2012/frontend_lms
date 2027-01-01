@@ -94,7 +94,8 @@ const lireLEcran = (page) => page.evaluate(() => {
     geste: texte(m.querySelector('[data-geste]')) || null,
   }))
   return {
-    titre: texte(document.querySelector('h1')),
+    // Le titre de la FICHE (#fiche-titre) : au grand écran, le bandeau de l'appli porte aussi un h1 (titre de la route).
+    titre: texte(document.querySelector('#fiche-titre')),
     fuseau: texte(document.querySelector('[data-test="fiche-fuseau"]')),
     periodeAffichee: document.querySelector('[data-test="fiche-periode"]') !== null,
     lignes, manques,
