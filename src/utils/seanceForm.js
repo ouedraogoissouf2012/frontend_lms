@@ -7,6 +7,9 @@
  * cause, lues ici dans `conflicts` et traduites (`MOTIFS_DE_CONFLIT`).
  *
  * #913 (lms_backend#1958) : la séance facultative, une case des deux formulaires (`chargeFacultative`).
+ *
+ * #871 (lms_backend#1941, point 3) : le responsable choisi par la gestion ; un 422 `responsable_non_eligible` est dit
+ * sous son champ (`responsable`).
  */
 import { clearCache, clearCacheByPrefix } from '@/services/cache'
 import { messageDe } from '@/services/errorHandler'
@@ -31,10 +34,12 @@ export const MESSAGES_SEANCE = Object.freeze({
   fin: 'La fin doit suivre le début.',
   type: 'Choisissez un type de la liste.',
   facultative: 'Cochez la case si la séance est facultative, sinon laissez-la vide.',
+  responsable: 'Choisissez un enseignant de la liste, ou « Aucun (la gestion) ».',
 })
 const CHAMP_DU_SERVEUR = Object.freeze({
   titre: 'titre', date_seance: 'date_seance', matiere_id: 'matiere', matiere_nom: 'matiere',
   classe_id: 'classe', classe_nom: 'classe', fin_seance: 'fin', type_seance: 'type', facultative: 'facultative',
+  responsable_id: 'responsable',
 })
 
 /**
@@ -120,6 +125,7 @@ export function lireRefusSeance(err) {
   }
   const reason = err?.response?.data?.reason ?? null
   if (reason === 'seance_end_before_start') erreurs.fin = MESSAGES_SEANCE.fin
+  if (reason === 'responsable_non_eligible') erreurs.responsable = MESSAGES_SEANCE.responsable
   return {
     erreurs,
     erreur: err?.fieldErrors ? ERROR_MESSAGES.validation : messageDe(err),
