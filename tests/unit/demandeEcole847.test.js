@@ -2,7 +2,8 @@
 /**
  * #847 — décision du user (14/12, remarque 2 du test 2) : /ouvrir-une-ecole suit la maquette « Proposition 2 ».
  * Les règles du client RECOPIENT celles du serveur (lms, StoreSchoolRegistrationRequest) : nom, e-mail et école requis,
- * 191 caractères au plus ; téléphone 40 au plus ; code d'école /^[a-z0-9-]+$/ de 50 au plus ; formations de 10 à 2000.
+ * 191 caractères au plus ; téléphone 40 au plus ; formations de 10 à 2000. Le code d'école souhaité n'est plus demandé
+ * (#865, décision du 23/12) : ce qui en dépend est vérifié dans tests/unit/demandeEcole865.test.js.
  * Le serveur retire les blancs (TrimStrings) et compte en caractères (mb_strlen) : le client aussi.
  * Une seule règle est PLUS stricte que le serveur, par la maquette : l'adresse sans fin (« direction@monecole »).
  * Les textes reprennent ceux de la maquette tels quels, apostrophe droite comprise.
@@ -26,13 +27,12 @@ const VALIDE = Object.freeze({
   nom_ecole: "Institut Supérieur d'Abidjan",
   usage_prevu: 'Licence informatique et BTS gestion, en ligne',
   telephone_demandeur: '',
-  slug_souhaite: '',
 })
 const SANS_FIN = 'Adresse incomplète : il manque la fin, par exemple « .ci » ou « .com ».'
 const MAL_FORMEE = "Cette adresse n'est pas valide : elle doit ressembler à direction@monecole.ci."
 
 describe("#847 — les champs, dans l'ordre de la maquette", () => {
-  it('4 champs exigés puis 2 facultatifs, figés, avec leur libellé et leur nom court', () => {
+  it('4 champs exigés puis le téléphone, facultatif, figés, avec leur libellé et leur nom court', () => {
     expect(Object.isFrozen(CHAMPS)).toBe(true)
     expect(CHAMPS.map((c) => [c.cle, c.libelle, c.court, c.facultatif])).toEqual([
       ['nom_demandeur', 'Votre nom', 'Votre nom', false],
@@ -40,7 +40,6 @@ describe("#847 — les champs, dans l'ordre de la maquette", () => {
       ['nom_ecole', "Nom de l'école", "Nom de l'école", false],
       ['usage_prevu', 'Formations prévues', 'Formations prévues', false],
       ['telephone_demandeur', 'Téléphone', 'Téléphone', true],
-      ['slug_souhaite', "Code d'école souhaité", "Code d'école", true],
     ])
     expect(MIN_FORMATIONS).toBe(10)
   })
@@ -107,17 +106,6 @@ describe('#847 — validerChamp : chaque borne du serveur', () => {
     expect(validerChamp('telephone_demandeur', x(41, '1'))).toBe('40 caractères au plus.')
   })
 
-  it("code d'école : facultatif, /^[a-z0-9-]+$/, 50 caractères au plus", () => {
-    expect(validerChamp('slug_souhaite', '')).toBeNull()
-    expect(validerChamp('slug_souhaite', '   ')).toBeNull()
-    expect(validerChamp('slug_souhaite', 'mon-ecole-2')).toBeNull()
-    for (const faux of ['Mon-Ecole', 'mon_ecole', 'mon école', 'école', 'mon.ecole']) {
-      expect(validerChamp('slug_souhaite', faux), faux).toBe('Lettres minuscules sans accent, chiffres et tirets seulement, par exemple « mon-ecole ».')
-    }
-    expect(validerChamp('slug_souhaite', x(50))).toBeNull()
-    expect(validerChamp('slug_souhaite', x(51))).toBe('50 caractères au plus.')
-  })
-
   it('une clé inconnue est une erreur de programmation, jamais un champ réputé valide', () => {
     expect(() => validerChamp('statut', 'validee')).toThrow(/statut/)
   })
@@ -140,28 +128,28 @@ describe('#847 — validerLeFormulaire', () => {
 
 describe('#847 — chargeUtile : ce que reçoit le serveur', () => {
   it('les 4 champs, sans blancs ; les facultatifs vides ne partent pas', () => {
-    expect(chargeUtile({ ...VALIDE, nom_demandeur: '  Awa Koné ', telephone_demandeur: '  ', slug_souhaite: '' })).toEqual({
+    expect(chargeUtile({ ...VALIDE, nom_demandeur: '  Awa Koné ', telephone_demandeur: '  ' })).toEqual({
       nom_demandeur: 'Awa Koné',
       email_demandeur: 'direction@monecole.ci',
       nom_ecole: "Institut Supérieur d'Abidjan",
       usage_prevu: 'Licence informatique et BTS gestion, en ligne',
     })
   })
-  it('les facultatifs remplis partent, sans blancs ; aucune autre clé', () => {
-    const charge = chargeUtile({ ...VALIDE, telephone_demandeur: ' +225 07 00 00 00 ', slug_souhaite: 'mon-ecole', statut: 'validee' })
-    expect(charge).toEqual(expect.objectContaining({ telephone_demandeur: '+225 07 00 00 00', slug_souhaite: 'mon-ecole' }))
-    expect(Object.keys(charge).sort()).toEqual(['email_demandeur', 'nom_demandeur', 'nom_ecole', 'slug_souhaite', 'telephone_demandeur', 'usage_prevu'])
+  it('le téléphone rempli part, sans blancs ; aucune autre clé', () => {
+    const charge = chargeUtile({ ...VALIDE, telephone_demandeur: ' +225 07 00 00 00 ', statut: 'validee' })
+    expect(charge).toEqual(expect.objectContaining({ telephone_demandeur: '+225 07 00 00 00' }))
+    expect(Object.keys(charge).sort()).toEqual(['email_demandeur', 'nom_demandeur', 'nom_ecole', 'telephone_demandeur', 'usage_prevu'])
   })
 })
 
 describe('#847 — erreursDuServeur : une 422 rattachée à son champ', () => {
   it('le premier message de chaque champ connu ; les clés inconnues à part', () => {
     expect(erreursDuServeur({
-      slug_souhaite: ['Ce code est déjà demandé.', 'second'],
+      nom_ecole: ['Cette école a déjà une demande en cours.', 'second'],
       email_demandeur: ['Adresse refusée.'],
       statut: ['Interdit.'],
     })).toEqual({
-      parChamp: { slug_souhaite: 'Ce code est déjà demandé.', email_demandeur: 'Adresse refusée.' },
+      parChamp: { nom_ecole: 'Cette école a déjà une demande en cours.', email_demandeur: 'Adresse refusée.' },
       autres: ['Interdit.'],
     })
   })

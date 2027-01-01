@@ -8,6 +8,9 @@
 // Enfin une 422 SIMULÉE (page.route, déclarée) : un client qui recopie les règles du serveur n'en provoque jamais une
 // vraie ; on vérifie qu'elle est rattachée à son champ. Les jugements sont dans ouvrir-une-ecole.mjs. Une capture par
 // situation, sous les mêmes noms avant et après.
+// #865 (recette du 22/12) : avant l'envoi, le titre, le téléphone seul en facultatif, l'exemple des formations et le
+// conseil des courriers indésirables ; le corps de chaque VRAI POST est relu (les seuls champs saisis). La 422 simulée
+// accuse le téléphone, partie facultative refermée avant l'envoi : c'est la 422 qui doit la rouvrir.
 //
 // Usage : node e2e/parcours-ouvrir-une-ecole.mjs <dossier de sortie>
 import { chromium } from 'playwright'
@@ -15,9 +18,10 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CHARGEURS, STABILISATION_MS, controlerLaCapture } from './demandes.mjs'
 import {
-  CAPTURES_ATTENDUES, CAPTURE_422, CHEMIN, ERREURS_ATTENDUES, MESSAGES_ATTENDUS, REPONSE_422, SAISIE_ERREURS, SCHEMAS, TAILLES_847,
-  comparerLesThemes, controlerLEnvoi, controlerLaMiseEnPage, controlerLesBordures, controlerLesChamps, controlerLesContrastes,
-  controlerLesErreurs, nomDeCapture, resumeMarkdown, saisieValide, signatureDesCouleurs,
+  ATTENDU_865, CAPTURES_ATTENDUES, CAPTURE_422, CHEMIN, ERREURS_ATTENDUES, MESSAGES_ATTENDUS, REPONSE_422, SAISIE_ERREURS, SCHEMAS,
+  TAILLES_847, TELEPHONE_422, comparerLesThemes, controlerLEnvoi, controlerLaCharge, controlerLaDemande, controlerLaMiseEnPage,
+  controlerLesBordures, controlerLesChamps, controlerLesContrastes, controlerLesErreurs, nomDeCapture, resumeMarkdown, saisieValide,
+  signatureDesCouleurs,
 } from './ouvrir-une-ecole.mjs'
 
 const [sortie] = process.argv.slice(2)
@@ -108,6 +112,7 @@ function mesurer(etat) {
     descriptions[e.id] = refs.map((id) => document.getElementById(id)).filter(Boolean).map((d) => d.textContent.replace(/\s+/g, ' ').trim()).join(' ')
   }
   const alerte = premier('[role="alert"]', (e) => /à corriger/.test(e.textContent)) ?? premier('[role="alert"]')
+  const normal = (e) => e.textContent.replace(/\s+/g, ' ').trim()
 
   return {
     fenetre,
@@ -121,7 +126,14 @@ function mesurer(etat) {
     textes,
     bordures,
     visibles: champs.map((e) => e.id),
-    facultatifs: bouton && { expanded: bouton.getAttribute('aria-expanded'), zoneCachee: Boolean(zoneFacultative) && !visible(zoneFacultative) },
+    facultatifs: bouton && {
+      expanded: bouton.getAttribute('aria-expanded'),
+      zoneCachee: Boolean(zoneFacultative) && !visible(zoneFacultative),
+      libelle: normal(bouton),
+      champs: zoneFacultative ? [...zoneFacultative.querySelectorAll('input, textarea, select')].map((e) => e.id) : [],
+    },
+    titres: [...document.querySelectorAll('h1')].filter(visible).map(normal),
+    exemple: form?.querySelector('#usage_prevu')?.getAttribute('placeholder') ?? null,
     invalides: champsDuFormulaire.filter((e) => e.getAttribute('aria-invalid') === 'true').map((e) => e.id),
     descriptions,
     alerte: alerte && { texte: alerte.textContent.replace(/\s+/g, ' ').trim(), liens: [...alerte.querySelectorAll('a')].map((a) => a.getAttribute('href')) },
@@ -136,7 +148,7 @@ function mesurer(etat) {
 async function ouvrir(page, t) {
   await page.setViewportSize({ width: t.width, height: t.height })
   await page.goto(`${BASE}${CHEMIN}`, { waitUntil: 'domcontentloaded' }).catch(() => {})
-  await page.locator('h1:visible', { hasText: 'Ouvrir une école' }).first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {})
+  await page.locator('h1:visible', { hasText: ATTENDU_865.titre }).first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {})
   await attendreSansChargeur(page)
 }
 
@@ -172,6 +184,7 @@ async function situation(page, schema, etat, t, saisie = null) {
     if (etat === 'formulaire') noter(`${cas} : (c) 4 champs visibles, facultatifs derrière aria-expanded`, controlerLesChamps(mesure), mesure.visibles.join(', '))
     if (etat === 'erreurs') noter(`${cas} : (c) erreurs annoncées (aria-invalid, aria-describedby, role="alert")`, controlerLesErreurs(mesure, ERREURS_ATTENDUES, MESSAGES_ATTENDUS))
     if (etat === 'envoyee') noter(`${cas} : (c) demande envoyée (role="status")`, controlerLEnvoi(mesure.statut, saisie))
+    if (etat !== 'envoyee') noter(`${cas} : (e) #865 titre, téléphone seul, exemple, conseil avant l’envoi`, controlerLaDemande(mesure))
     signatures.set(`${schema.nom}|${etat}|${t.nom}`, signatureDesCouleurs(mesure))
   }
   await capturer(page, cas, nomDeCapture(etat, schema.nom, t.nom))
@@ -200,7 +213,12 @@ for (const schema of SCHEMAS) {
   // Le seul envoi réel de ce thème, au téléphone ; la même page est ensuite mesurée à 1024 puis 1920.
   const saisie = saisieValide(schema.nom)
   await saisir(page, saisie)
+  const post = page.waitForRequest((r) => r.method() === 'POST' && /\/school-requests$/.test(new URL(r.url()).pathname), { timeout: 15000 }).catch(() => null)
   await envoyer(page)
+  const requete = await post
+  let corps = null
+  try { corps = requete?.postDataJSON() ?? null } catch { corps = null }
+  noter(`envoi (${schema.nom}) : (e) #865 le POST ne porte que les champs saisis`, controlerLaCharge(corps, saisie), corps ? Object.keys(corps).join(', ') : null)
   await page.locator('[role="status"]', { hasText: 'Demande envoyée' }).first().waitFor({ state: 'visible', timeout: 15000 }).catch(() => {})
   for (const nom of ['telephone', 'portable', 'grand']) {
     const t = taille(nom)
@@ -218,7 +236,7 @@ for (const [cle, clair] of signatures) {
   noter(`${etat} (${nom}) : (d) mêmes couleurs en clair et en sombre`, comparerLesThemes(clair, signatures.get(`sombre|${etat}|${nom}`) ?? null))
 }
 
-// La 422 SIMULÉE (déclarée) : rattachée au champ du code d'école, la partie facultative ouverte.
+// La 422 SIMULÉE (déclarée) : rattachée au téléphone ; la partie facultative, refermée avant l'envoi, est rouverte.
 {
   const contexte = await navigateur.newContext({ colorScheme: 'light' })
   const page = await contexte.newPage()
@@ -228,15 +246,19 @@ for (const [cle, clair] of signatures) {
   await ouvrir(page, taille('grand'))
   await saisir(page, saisieValide('clair'))
   const bouton = page.locator('form button[aria-expanded]').first()
-  if (await bouton.count().catch(() => 0)) await bouton.click({ timeout: 5000 }).catch(() => {})
-  await saisir(page, { slug_souhaite: 'mon-ecole' })
+  await bouton.click({ timeout: 5000 }).catch(() => {})
+  await saisir(page, { telephone_demandeur: TELEPHONE_422 })
+  await bouton.click({ timeout: 5000 }).catch(() => {})
+  const fermee = await bouton.getAttribute('aria-expanded', { timeout: 5000 }).catch(() => null)
   await envoyer(page)
   const cas = '422 du serveur (clair, grand, simulée)'
   const mesure = await page.evaluate(mesurer, 'erreurs').catch((e) => ({ erreur: String(e?.message ?? e).split('\n')[0] }))
   if (mesure.erreur) noter(`${cas} : mesure`, `mesure impossible : ${mesure.erreur}`)
   else {
-    noter(`${cas} : le message est rattaché au code d’école`, controlerLesErreurs(mesure, ['slug_souhaite'], { slug_souhaite: REPONSE_422.errors.slug_souhaite[0] }))
-    noter(`${cas} : la partie facultative est ouverte`, mesure.facultatifs?.expanded === 'true' ? null : `aria-expanded = « ${mesure.facultatifs?.expanded ?? 'aucun bouton'} »`)
+    noter(`${cas} : le message est rattaché au téléphone`, controlerLesErreurs(mesure, ['telephone_demandeur'], { telephone_demandeur: REPONSE_422.errors.telephone_demandeur[0] }))
+    noter(`${cas} : la partie facultative, refermée avant l’envoi, est rouverte`,
+      fermee !== 'false' ? `non refermée avant l’envoi : aria-expanded = « ${fermee ?? 'aucun bouton'} »`
+        : mesure.facultatifs?.expanded === 'true' ? null : `aria-expanded = « ${mesure.facultatifs?.expanded ?? 'aucun bouton'} »`)
   }
   await capturer(page, cas, CAPTURE_422)
   await contexte.close()
