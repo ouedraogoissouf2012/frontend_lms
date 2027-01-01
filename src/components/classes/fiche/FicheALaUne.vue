@@ -7,6 +7,7 @@
     </div>
     <div class="une-titre">{{ titre }}</div>
     <div v-if="meta" class="une-meta">{{ meta }}</div>
+    <div v-if="connectes" class="une-meta" data-test="fiche-a-la-une-connectes">{{ connectes }}</div>
     <router-link
       :to="{ name: 'seance-details', params: { id: String(aLaUne.seance.id) } }"
       class="une-bouton"
@@ -27,6 +28,7 @@
 import { computed } from 'vue'
 import FichePuces from './FichePuces.vue'
 import { decalageDuFuseau, heureDansLeFuseau, jourCourt, jourDansLeFuseau } from '@/utils/ficheDeClasseTemps'
+import { chiffresDeSeance } from '@/utils/ficheDeClasseChiffres'
 
 const props = defineProps({
   aLaUne: { type: Object, required: true },
@@ -45,6 +47,8 @@ const quand = computed(() => {
 
 const titre = computed(() => s.value.titre || (s.value.matiere ? `Séance de ${s.value.matiere}` : 'Séance'))
 const meta = computed(() => [s.value.matiere, s.value.enseignant].filter(Boolean).join(' · '))
+// #913 (F5a) : pour le personnel qui en a les chiffres, les connectés de la séance en direct.
+const connectes = computed(() => (direct.value ? chiffresDeSeance(s.value, props.fuseau).find((c) => c.cle === 'connectes')?.texte ?? null : null))
 
 const ensuite = computed(() => {
   const e = props.aLaUne.ensuite

@@ -21,6 +21,8 @@ export function useFicheDeClasse(idRef) {
   const peutReessayer = ref(false)
   const lueA = ref(new Date())
   const filtre = ref('tout')
+  // #913 (F5a) : la portée de l'enseignant de la classe, « Mes séances » par défaut (maquette validée le 25/12).
+  const portee = ref('miennes')
 
   const aujourdhui = computed(() => (fiche.value ? jourDansLeFuseau(lueA.value, fiche.value.fuseau) : null))
   const heureAffichee = computed(() => (fiche.value ? heureDeLEcole(fiche.value.fuseau, lueA.value) : ''))
@@ -45,5 +47,5 @@ export function useFicheDeClasse(idRef) {
     }
   }
 
-  return { fiche, chargement, erreur, peutReessayer, filtre, aujourdhui, heureAffichee, semaines, manques, aLaUne, rangDeLaSemaine, charger }
+  return { fiche, chargement, erreur, peutReessayer, filtre, portee, aujourdhui, heureAffichee, semaines, manques, aLaUne, rangDeLaSemaine, charger }
 }

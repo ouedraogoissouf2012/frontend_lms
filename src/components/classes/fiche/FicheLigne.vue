@@ -19,6 +19,7 @@
       <div v-if="meta" class="ligne-meta">{{ meta }}</div>
       <div v-if="detail" class="ligne-detail"><i class="fa fa-clock-o" aria-hidden="true"></i> {{ detail }}</div>
       <div v-if="raison" class="ligne-detail" data-test="fiche-raison"><i class="fa fa-lock" aria-hidden="true"></i> {{ raison }}</div>
+      <FicheChiffres v-if="personnel" :element="element" :fuseau="fuseau" :lecteur="lecteur" />
     </div>
     <div class="ligne-statuts" data-test="fiche-ligne-statuts">
       <FichePuces :puces="puces" />
@@ -50,19 +51,26 @@
 /**
  * #913 (F3) : une ligne du programme, séance ou évaluation, telle que le serveur la dit (lms_backend#1975) : la date
  * et l'heure dans le fuseau de l'école, le titre, la matière et l'enseignant, les puces d'état, et le geste.
+ * #913 (F5a) : lue par le personnel (`lecteur` formateur ou gestion), elle porte ses chiffres (lms_backend#1983) et
+ * les gestes du personnel, jamais ceux de l'apprenant (ses pages lui sont réservées).
  */
 import { computed } from 'vue'
 import FichePuces from './FichePuces.vue'
+import FicheChiffres from './FicheChiffres.vue'
 import { caseDeDate, decalageDuFuseau, heureDansLeFuseau, jourCourt, jourDansLeFuseau } from '@/utils/ficheDeClasseTemps'
 import { gesteDEvaluation, gesteDeSeance, pucesDEvaluation, pucesDeSeance, raisonDuMasquage } from '@/utils/ficheDeClasseStatuts'
 import { duree } from '@/utils/ficheDeClasseSemaines'
+import { gesteDuPersonnel } from '@/utils/ficheDeClasseChiffres'
 import { useStartEvaluation } from '@/composables/useStartEvaluation'
 
 const props = defineProps({
   element: { type: Object, required: true },
   fuseau: { type: String, required: true },
   aujourdhui: { type: String, default: null },
+  lecteur: { type: String, default: 'apprenant' },
 })
+
+const personnel = computed(() => props.lecteur !== 'apprenant')
 
 const seance = computed(() => props.element.genre === 'seance')
 const date = computed(() => caseDeDate(props.element.instant, props.fuseau))
@@ -102,7 +110,10 @@ const detail = computed(() => {
 
 const raison = computed(() => (seance.value ? raisonDuMasquage(props.element) : null))
 const puces = computed(() => (seance.value ? pucesDeSeance(props.element) : pucesDEvaluation(props.element)))
-const geste = computed(() => (seance.value ? gesteDeSeance(props.element) : gesteDEvaluation(props.element)))
+const geste = computed(() => {
+  if (personnel.value) return gesteDuPersonnel(props.element, props.lecteur)
+  return seance.value ? gesteDeSeance(props.element) : gesteDEvaluation(props.element)
+})
 // « Commencer » : la seule porte de démarrage d'une évaluation (copie créée par le serveur, motif d'un refus dit).
 const { startEvaluation } = useStartEvaluation()
 </script>
