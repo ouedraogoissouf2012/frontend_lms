@@ -98,7 +98,7 @@ const {
 
 // #707 : après les filtres de l'écran, la période. #921-a (décision du user du 25/12) : par défaut toutes les périodes,
 // une classe sans période paraît sans manipulation.
-const { periodes, choix, charger: chargerPeriodes, classeRetenue } = useFiltreDePeriode({ periodeEnCoursParDefaut: false })
+const { periodes, choix, charger: chargerPeriodes, classeRetenue } = useFiltreDePeriode({ periodeEnCoursParDefaut: true })
 const classesAffichees = computed(() => filteredClasses.value.filter(classeRetenue))
 onMounted(chargerPeriodes)
 </script>
