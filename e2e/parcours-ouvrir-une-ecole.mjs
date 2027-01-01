@@ -26,6 +26,7 @@ import {
   controlerLaMiseEnPage, controlerLaPrecision, controlerLesBordures, controlerLesChamps, controlerLesContrastes, controlerLesErreurs,
   nomDeCapture, nomDeCaptureAutre, resumeMarkdown, saisieValide, signatureDesCouleurs,
 } from './ouvrir-une-ecole.mjs'
+import { saisirLaDemande } from './saisie-demande.mjs'
 
 const [sortie] = process.argv.slice(2)
 if (!sortie) { console.error('usage : parcours-ouvrir-une-ecole.mjs <sortie>'); process.exit(2) }
@@ -174,19 +175,6 @@ async function ouvrir(page, t) {
   await attendreSansChargeur(page)
 }
 
-async function saisir(page, valeurs) {
-  for (const [id, valeur] of Object.entries(valeurs)) {
-    if (id === 'type_etablissement') {
-      // #865 E01 : un bouton radio par type ; la valeur est celle du contrat serveur.
-      await page.locator(`input[type="radio"][name="${id}"][value="${valeur}"]`).check({ timeout: 5000 }).catch(() => {})
-      continue
-    }
-    const champ = page.locator(`#${id}`)
-    await champ.fill(valeur, { timeout: 5000 }).catch(() => {})
-    await champ.press('Tab', { timeout: 5000 }).catch(() => {})
-  }
-}
-
 async function envoyer(page) {
   await page.locator('form button[type="submit"]').first().click({ timeout: 5000 }).catch(() => {})
   await attendreSansChargeur(page)
@@ -243,7 +231,7 @@ for (const schema of SCHEMAS) {
     const t = taille(nom)
     await ouvrir(page, t)
     await situation(page, schema, 'formulaire', t)
-    await saisir(page, SAISIE_ERREURS)
+    await saisirLaDemande(page, SAISIE_ERREURS)
     await envoyer(page)
     await situation(page, schema, 'erreurs', t)
   }
@@ -251,15 +239,15 @@ for (const schema of SCHEMAS) {
   const saisie = saisieValide(schema.nom)
   if (schema.nom === 'sombre') {
     // #865 E01 : le détour par « Autre » ; la précision paraît, puis le type retenu (saisie) la retire.
-    await saisir(page, DETOUR_AUTRE)
+    await saisirLaDemande(page, DETOUR_AUTRE)
     await attendreSansChargeur(page)
     const apresAutre = await lirePrecision(page)
     await capturer(page, `autre (${schema.nom}, telephone)`, nomDeCaptureAutre(schema.nom))
-    await saisir(page, saisie)
+    await saisirLaDemande(page, saisie)
     await attendreSansChargeur(page)
     noter(`détour par « Autre » (${schema.nom}) : (f) #865 E01 la précision paraît puis disparaît`, controlerLaPrecision(apresAutre, await lirePrecision(page)))
   } else {
-    await saisir(page, saisie)
+    await saisirLaDemande(page, saisie)
     await attendreSansChargeur(page)
     await capturer(page, `autre (${schema.nom}, telephone)`, nomDeCaptureAutre(schema.nom))
   }
@@ -294,10 +282,10 @@ for (const [cle, clair] of signatures) {
     ? route.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify(REPONSE_422) })
     : route.continue()))
   await ouvrir(page, taille('grand'))
-  await saisir(page, saisieValide('clair'))
+  await saisirLaDemande(page, saisieValide('clair'))
   const bouton = page.locator('form button[aria-expanded]').first()
   await bouton.click({ timeout: 5000 }).catch(() => {})
-  await saisir(page, { telephone_demandeur: TELEPHONE_422 })
+  await saisirLaDemande(page, { telephone_demandeur: TELEPHONE_422 })
   await bouton.click({ timeout: 5000 }).catch(() => {})
   const fermee = await bouton.getAttribute('aria-expanded', { timeout: 5000 }).catch(() => null)
   await envoyer(page)
