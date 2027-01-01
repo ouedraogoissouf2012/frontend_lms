@@ -141,13 +141,14 @@ describe('#913 F3 — le pas du flux E2E', () => {
   const flux = lire('.github/workflows/e2e.yml')
   const NOM = '- name: La fiche de classe de l apprenant, deux volets (#913 F3'
 
-  it('joué même si un parcours précédent a rougi, juste avant le relevé #894 (qui reste le dernier parcours)', () => {
+  it('joué même si un parcours précédent a rougi, avant le relevé #894 (qui reste le dernier parcours)', () => {
     const debut = flux.indexOf(NOM)
     const releve = flux.indexOf('- name: Connexions par minute contre le limiteur (#894)')
     expect(debut).toBeGreaterThan(-1)
     expect(debut).toBeLessThan(releve)
+    // Un pas peut suivre avant le relevé (#921-a, modèle de #871-b) ; le pas se lit jusqu'au suivant.
     const suivant = flux.indexOf('- name: ', debut + NOM.length)
-    expect(suivant).toBe(releve)
+    expect(suivant).toBeLessThanOrEqual(releve)
     const etape = flux.slice(debut, suivant)
     expect(etape).toMatch(/^- name: La fiche de classe de l apprenant, deux volets \(#913 F3[^\n]*\n\s+if: \$\{\{ !cancelled\(\) \}\}/)
     expect(etape).toContain('en_e2e php "$PWD/mesure/e2e/fiche-de-classe.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/jeu-klassci.json" "$PWD/sortie/fiche-de-classe-prepare.json"')
