@@ -26,6 +26,7 @@ import { endpointsProfilEnseignant } from './endpointsProfilEnseignant.js'
 import { endpointsEleves } from './endpointsEleves.js'
 import { endpointsNotifications } from './endpointsNotifications.js'
 import { endpointsReglagesDeLEcole } from './endpointsReglagesDeLEcole.js'
+import { endpointsFicheDeClasse } from './endpointsFicheDeClasse.js'
 
 // Préfixes de frontière (#26) — source unique, évite la dérive proxy/lms.
 const KLASSCI = '/proxy'
@@ -272,6 +273,8 @@ export const endpoints = {
   ...endpointsNotifications,
   // lms_backend#1936 : les rappels de séance et le fuseau de l'école (endpointsReglagesDeLEcole.js).
   ...endpointsReglagesDeLEcole,
+  // frontend_lms#913 : les classes de l'apprenant et la fiche d'une classe (endpointsFicheDeClasse.js).
+  ...endpointsFicheDeClasse,
 
   knowledgeChecks: {
     list: '/knowledge-checks',
