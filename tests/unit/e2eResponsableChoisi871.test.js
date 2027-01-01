@@ -22,7 +22,7 @@ const apres = (compte) => ({
   prerempli: 'Enseignant Un E2E',
   creation: { envoye: choixDuCompte(compte, PREPARE).id, statut: 201, rendu: choixDuCompte(compte, PREPARE).id },
   modification: { offertes: OFFERTES, choisi: 'Enseignant Un E2E' },
-  conflit: { statut: 409, message: 'Ce créneau chevauche une autre séance du même enseignant ou de la même classe.', conflits: 'Séances en conflit sur ce créneau : Autre séance de l invité E2E Même enseignant' },
+  conflit: { statut: 409, message: 'Ce créneau chevauche une autre séance du même enseignant ou de la même classe.', conflits: 'Séances en conflit sur ce créneau : Autre séance de l invité E2E — 05/01/2027 07:00 à 09:00 (même enseignant)' },
   aucun: { envoye: null, statut: 200, rendu: null },
   retour: { choisi: 'Admin E2E (actuel)', envoye: 10, statut: 200, rendu: 10 },
   refus: { statut: 422, message: 'Cet enseignant ne peut pas être responsable de cette séance.', champ: 'Choisissez un enseignant de la liste.', relectures: 2 },
@@ -82,7 +82,7 @@ describe('#871 — les constats du parcours (gestion)', () => {
     expect(rouges).toEqual(CONSTATS.filter((c) => ['conflit', 'refus'].includes(c.ou)).map((c) => c.libelle))
   })
 
-  it('le 422 sans relecture de la liste est rouge ; le 409 sans « Même enseignant » aussi', () => {
+  it('le 422 sans relecture de la liste est rouge ; le 409 sans « même enseignant » aussi', () => {
     const lu = apres('coordinateur')
     lu.refus = { ...lu.refus, relectures: 1 }
     lu.conflit = { ...lu.conflit, conflits: 'Séances en conflit sur ce créneau :' }

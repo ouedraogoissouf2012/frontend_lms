@@ -257,7 +257,7 @@ describe('#871 — Modifier, la gestion change le responsable', () => {
     expect(m.eligibles).toHaveBeenLastCalledWith({ classeId: 12, matiereId: 5 })
   })
 
-  it('409 : le nouveau responsable est pris à ce créneau, dit lisiblement (« Même enseignant »)', async () => {
+  it('409 : le nouveau responsable est pris à ce créneau, dit lisiblement (« même enseignant »)', async () => {
     m.updateSeance.mockRejectedValue(refus(409, 'seance_schedule_conflict', {
       conflicts: [{ id: 5, titre: 'Autre séance', date_seance: '2027-01-05T10:00:00+00:00', fin_effective: '2027-01-05T12:00:00+00:00', motifs: ['teacher'] }],
     }))
@@ -265,7 +265,7 @@ describe('#871 — Modifier, la gestion change le responsable', () => {
     await choisir(w, 'Paul Yao (invitation en attente)')
     await enregistrer(w)
     expect(w.find('.form-error').text()).toContain(messageForReason('seance_schedule_conflict'))
-    expect(w.find('.seance-conflits').text()).toContain('Même enseignant')
+    expect(w.find('.seance-conflits').text()).toContain('(même enseignant)')
     expect(w.text()).not.toMatch(/seance_schedule_conflict|Texte du serveur/)
   })
 })

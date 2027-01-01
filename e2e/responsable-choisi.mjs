@@ -67,8 +67,8 @@ export const CONSTATS = Object.freeze([
   {
     ou: 'conflit',
     libelle: 'Modifier : un responsable pris à ce créneau est refusé (409), dit lisiblement',
-    attendu: 'HTTP 409 ; un message sans code brut, la séance en cause « Même enseignant »',
-    juger: (lu) => lu?.statut === 409 && sansCodeBrut(lu?.message) && estTexte(lu?.conflits) && lu.conflits.includes('Même enseignant'),
+    attendu: 'HTTP 409 ; un message sans code brut, la séance en cause « (même enseignant) »',
+    juger: (lu) => lu?.statut === 409 && sansCodeBrut(lu?.message) && estTexte(lu?.conflits) && lu.conflits.toLowerCase().includes('même enseignant'),
   },
   {
     ou: 'aucun',
