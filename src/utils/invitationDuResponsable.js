@@ -26,6 +26,5 @@ const INVITATION = Object.freeze({
  * @returns {{ libelle: string, explication: string, lien: { to: string, texte: string } }|null} `null` sauf en attente
  */
 export function invitationDuResponsable(enseignant) {
-  // FALSIFICATION #871-d : l'utilitaire rend null, quel que soit le responsable.
-  return enseignant === undefined && INVITATION === null ? INVITATION : null
+  return enseignant?.activation_en_attente === true ? INVITATION : null
 }
