@@ -30,7 +30,6 @@ export const focalisables = (racine) => [...racine.querySelectorAll(FOCALISABLES
  */
 export function useFocusDeFenetre({ visible, conteneur, surEchap }) {
   const fenetre = Object.freeze({})
-  let ouvreur = null
 
   const auDessus = () => pile[pile.length - 1] === fenetre
 
@@ -69,8 +68,6 @@ export function useFocusDeFenetre({ visible, conteneur, surEchap }) {
   }
 
   function ouvrir() {
-    const actif = document.activeElement
-    ouvreur = actif instanceof HTMLElement && actif !== document.body ? actif : null
     pile.push(fenetre)
     document.addEventListener('keydown', surTouche)
     nextTick(entrer)
@@ -81,7 +78,6 @@ export function useFocusDeFenetre({ visible, conteneur, surEchap }) {
     if (rang === -1) return
     pile.splice(rang, 1)
     document.removeEventListener('keydown', surTouche)
-    ouvreur = null
   }
 
   watch(visible, (ouverte, avant) => {
