@@ -105,7 +105,17 @@ describe('#632 — le formulaire « Nouvelle classe »', () => {
       if (max) expect(c.attributes('maxlength')).toBe(max)
     }
     expect(champ(w, 'libelle').attributes('aria-required')).toBe('true')
-    expect(w.find('h2').text()).toBe('Nouvelle classe')
+    // #867-a (modification DÉCLARÉE) : le titre « Nouvelle classe » est celui de la fenêtre, plus un <h2> du formulaire.
+    expect(w.find('h2').exists()).toBe(false)
+  })
+
+  it('#867-a : « Annuler » est un bouton simple, qui n’envoie rien et émet `annuler`', async () => {
+    const w = mount(ClasseCreation)
+    const annuler = w.findAll('button').find((b) => b.text() === 'Annuler')
+    expect(annuler.attributes('type')).toBe('button')
+    await annuler.trigger('click')
+    expect(w.emitted('annuler')).toHaveLength(1)
+    expect(requetes).toHaveLength(0)
   })
 
   it('201 : la classe créée est émise, le formulaire est vidé, l’écran le dit', async () => {
@@ -199,7 +209,10 @@ describe('#632 — l’écran s’appelle « Classes et codes d’inscription »
   it('le titre de l’écran, et le formulaire relié à la liste', () => {
     const vue = source('src/views/admin/AdminEnrolmentCodes.vue')
     expect(vue).toContain("<h1 class=\"page-title\">Classes et codes d'inscription</h1>")
-    expect(vue).toMatch(/<ClasseCreation\s+@creee="load\(\)"\s+@incertaine="load\(\)"\s*\/>/)
+    // #867-a (modification DÉCLARÉE de ce test figé) : le formulaire n'est plus posé avant la liste ; il s'ouvre en
+    // fenêtre, et la liste est relue après une création, ou une création incertaine.
+    expect(vue).not.toContain('<ClasseCreation')
+    expect(vue).toMatch(/<NouvelleClasseFenetre\s+v-model="fenetreOuverte"\s+@creee="surCreee"\s+@incertaine="load\(\)"\s*\/>/)
   })
 
   it('la route reste /admin/enrolment-codes, gardée par la capacité', () => {
