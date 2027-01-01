@@ -38,6 +38,8 @@
                 {{ seance.salle }}
               </span>
             </div>
+            <!-- #871-d : le compte du responsable attend son activation ; rien sinon. -->
+            <InvitationEnAttente :enseignant="seance.enseignant" />
 
             <!-- Badge visio si activé -->
             <div v-if="seance.visio_enabled" class="mt-2">
@@ -70,6 +72,7 @@
  * pour que la vue recharge les séances. Style centralisé dans la vue via `:deep()`.
  */
 import VisioManager from '@/components/visio/VisioManager.vue'
+import InvitationEnAttente from '@/components/seances/InvitationEnAttente.vue'
 import { formatDate, formatTime, calculateDuration } from '@/utils/classeDetails'
 import { finEstimee } from '@/utils/seanceStatut'
 
