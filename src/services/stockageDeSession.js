@@ -39,7 +39,7 @@ export function stockageActif({ onglet, appareil } = navigateur()) {
  * connecter sans la case efface donc une session gardée auparavant sur l'appareil. Un appareil inutilisable : l'onglet.
  */
 export function stockagePourConnexion(resterConnecte, { onglet, appareil } = navigateur()) {
-  if (false && resterConnecte && sansException(() => { appareil.setItem(MARQUE_RESTER_CONNECTE, '1'); return true }, false)) {
+  if (resterConnecte && sansException(() => { appareil.setItem(MARQUE_RESTER_CONNECTE, '1'); return true }, false)) {
     for (const cle of CLES_DE_SESSION) onglet.removeItem(cle)
     return appareil
   }
