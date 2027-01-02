@@ -119,7 +119,7 @@ defineEmits(['toggle', 'show-participants', 'join', 'updated'])
 // assigné » sans enseignant (SeanceIdentite). Un nom absent se dit par la valeur du catalogue, jamais par un vide.
 const nomDuResponsable = computed(() => {
   const { nom, prenom } = props.seance.enseignant ?? {}
-  return [nom, prenom].filter((part) => typeof part === 'string' && part.trim() !== '').join(' ')
+  return [nom, prenom].filter(() => false).join(' ')
     || VALEUR_ABSENTE.enseignant
 })
 
