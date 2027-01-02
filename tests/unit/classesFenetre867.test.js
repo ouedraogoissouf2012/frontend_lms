@@ -151,6 +151,8 @@ describe('#867-a — la fenêtre « Nouvelle classe » sur la liste', () => {
     const w = monter(AdminClasses)
     const fenetre = await ouvrir(w)
     await fenetre.find('[data-champ="libelle"]').setValue('6e C fictive')
+    // #868-a (modification DÉCLARÉE) : la capacité est un choix obligatoire (CL09).
+    await fenetre.find('input[type="radio"][value="sans_limite"]').setValue(true)
     await fenetre.find('form').trigger('submit')
     await flushPromises()
     expect(w.find('[role="dialog"]').exists()).toBe(true)
@@ -163,6 +165,8 @@ describe('#867-a — la fenêtre « Nouvelle classe » sur la liste', () => {
     const w = monter(AdminClasses)
     const fenetre = await ouvrir(w)
     await fenetre.find('[data-champ="libelle"]').setValue('6e C fictive')
+    // #868-a (modification DÉCLARÉE) : la capacité est un choix obligatoire (CL09).
+    await fenetre.find('input[type="radio"][value="sans_limite"]').setValue(true)
     await fenetre.find('form').trigger('submit')
     await flushPromises()
     expect(creerClasse).toHaveBeenCalledTimes(1)
@@ -238,6 +242,8 @@ describe('#867-a CL12 — « Classes et codes d’inscription » : la liste d’
     await boutons(w, 'Nouvelle classe')[0].trigger('click')
     await flushPromises()
     await w.find('[role="dialog"] [data-champ="libelle"]').setValue('5e D fictive')
+    // #868-a (modification DÉCLARÉE) : la capacité est un choix obligatoire (CL09).
+    await w.find('[role="dialog"] input[type="radio"][value="sans_limite"]').setValue(true)
     await w.find('[role="dialog"] form').trigger('submit')
     await flushPromises()
     expect(w.find('[role="dialog"]').exists()).toBe(false)

@@ -41,6 +41,9 @@ const champ = (w, nom) => w.find(`[data-champ="${nom}"]`)
 
 async function remplirEtCreer(valeurs) {
   const w = mount(ClasseCreation)
+  // #868-a (modification DÉCLARÉE) : la capacité est un CHOIX obligatoire (CL09) ; une capacité saisie choisit
+  // « Nombre de places », son absence « Sans limite ». Les assertions de ces tests sont inchangées.
+  await w.find(`input[type="radio"][value="${'effectif' in valeurs ? 'places' : 'sans_limite'}"]`).setValue(true)
   for (const [nom, valeur] of Object.entries(valeurs)) await champ(w, nom).setValue(valeur)
   await w.find('form').trigger('submit')
   await flushPromises()
@@ -98,7 +101,8 @@ describe('#632 — le motif du code en double (lms_backend#1521)', () => {
 describe('#632 — le formulaire « Nouvelle classe »', () => {
   it('quatre champs ÉTIQUETÉS, avec les bornes du serveur', () => {
     const w = mount(ClasseCreation)
-    const attendus = { libelle: ['Libellé', '191'], code: ['Code (facultatif)', '50'], effectif: ['Capacité (facultative)', null], description: ['Description (facultative)', '2000'] }
+    // #868-a (modification DÉCLARÉE, recette CL03, CL06, CL09) : les libellés de la fenêtre changent, les bornes non.
+    const attendus = { libelle: ['Nom de la classe', '191'], code: ['Référence interne (facultative)', '50'], effectif: ['Places', null], description: ['Description (facultative)', '2000'] }
     for (const [nom, [etiquette, max]] of Object.entries(attendus)) {
       const c = champ(w, nom)
       expect(w.find(`label[for="${c.attributes('id')}"]`).text()).toBe(etiquette)
