@@ -10,7 +10,8 @@ import { ERROR_MESSAGES } from '../../src/constants/errorMessages.js'
 const D = DONNEES_CREATION
 const page = (...lignes) => ({ statut: 200, corps: { data: lignes } })
 const LIGNE = { libelle: D.libelle, code: D.code, effectif: D.capacite }
-const creation = (champs = {}) => ({ statut: 201, carte: `${D.libelle}\nCapacité : ${D.capacite} élèves`, api: page(LIGNE), ...champs })
+// #868-a (modification DÉCLARÉE) : la création relue porte le code rendu par le serveur et celui de l'annonce.
+const creation = (champs = {}) => ({ statut: 201, codeRendu: 'K7Q2-M9XA', codeAnnonce: 'K7Q2-M9XA', carte: `${D.libelle}\nCapacité : ${D.capacite} élèves`, api: page(LIGNE), ...champs })
 const doublon = (champs = {}) => ({ statut: 422, decritCode: TEXTE_CODE_DEJA_EMPLOYE, invalide: 'true', api: page(LIGNE), ...champs })
 
 describe('parcours-creation-classe — les étapes', () => {
@@ -39,6 +40,12 @@ describe('parcours-creation-classe — la création relue', () => {
     expect(jugerCreation(creation({ carte: `${D.libelle}\nCapacité : sans limite` }), D).ecart).toMatch(/Capacité : 20/)
     expect(jugerCreation(creation({ api: page() }), D).ecart).toMatch(/ne porte pas/)
     expect(jugerCreation(creation({ api: page({ ...LIGNE, effectif: 0 }) }), D).confirme).toBe(false)
+  })
+
+  it('#868-a — ROUGE : le serveur ne rend pas le code, ou l’annonce en montre un autre', () => {
+    expect(jugerCreation(creation({ codeRendu: undefined }), D).ecart).toMatch(/ne rend pas le code/)
+    expect(jugerCreation(creation({ codeAnnonce: null }), D).ecart).toMatch(/l’annonce montre/)
+    expect(jugerCreation(creation({ codeAnnonce: 'AUTRE' }), D).ecart).toMatch(/« AUTRE »/)
   })
 })
 

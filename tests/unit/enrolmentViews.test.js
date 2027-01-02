@@ -34,7 +34,8 @@ describe('AdminEnrolmentCodes (#391)', () => {
     expect(cartes).toHaveLength(2)
     await cartes[0].find('button').trigger('click')
     expect(codes.emettre).toHaveBeenCalledWith(codes.classes.value[0])
-    await cartes[1].findAll('button')[1].trigger('click')
+    // #868-a (modification DÉCLARÉE) : « Copier le code » précède les gestes du code ; « Retirer » se cherche parmi eux.
+    await cartes[1].findAll('.code-actions button')[1].trigger('click')
     expect(codes.retirer).toHaveBeenCalledWith(codes.classes.value[1])
   })
 
