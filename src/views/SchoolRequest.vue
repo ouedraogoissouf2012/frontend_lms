@@ -17,47 +17,66 @@
           {{ erreurGenerale }}
         </p>
 
-        <form novalidate class="m-0 flex flex-col gap-[18px]" @submit.prevent="onSubmit">
-          <ChampDemande
-            v-for="champ in exiges"
-            :key="champ.cle"
-            :champ="champ"
-            :model-value="valeurs[champ.cle]"
-            :erreur="erreurs[champ.cle] ?? null"
-            :valide="valides.includes(champ.cle)"
-            @update:model-value="modifier(champ.cle, $event)"
-            @quitter="quitter(champ.cle)"
-          />
-
-          <button
-            type="button"
-            :aria-expanded="facultatifsOuverts ? 'true' : 'false'"
-            aria-controls="demande-facultatifs"
-            class="flex min-h-11 items-center gap-1.5 self-start border-0 bg-transparent p-0 text-left text-sm font-medium text-blue-700 hover:text-blue-900"
-            @click="basculerFacultatifs"
+        <form novalidate class="m-0 flex flex-col gap-7" @submit.prevent="onSubmit">
+          <section
+            v-for="bloc in blocs"
+            :key="bloc.cle"
+            :aria-labelledby="`bloc-${bloc.cle}`"
+            class="flex flex-col gap-[18px]"
           >
-            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="flex-none">
-              <path v-if="!facultatifsOuverts" d="M12 5v14" />
-              <path d="M5 12h14" />
-            </svg>
-            Ajouter un téléphone (facultatif)
-          </button>
-          <div v-show="facultatifsOuverts" id="demande-facultatifs" class="flex flex-col gap-[18px]">
-            <ChampDemande
-              v-for="champ in facultatifs"
-              :key="champ.cle"
-              :champ="champ"
-              :model-value="valeurs[champ.cle]"
-              :erreur="erreurs[champ.cle] ?? null"
-              :valide="valides.includes(champ.cle)"
-              @update:model-value="modifier(champ.cle, $event)"
-              @quitter="quitter(champ.cle)"
-            >
-              <template v-if="champ.cle === 'telephone_demandeur'" #avant>
-                <IndicatifPays :id="`${champ.cle}-indicatif`" :model-value="valeurs.pays_telephone" @update:model-value="choisirPays" />
-              </template>
-            </ChampDemande>
-          </div>
+            <h2 :id="`bloc-${bloc.cle}`" class="m-0 text-[17px] font-bold leading-6 text-slate-900">{{ bloc.titre }}</h2>
+            <template v-for="champ in bloc.exiges" :key="champ.cle">
+              <ChoixDemande
+                v-if="champ.choix"
+                :champ="champ"
+                :model-value="valeurs[champ.cle]"
+                :erreur="erreurs[champ.cle] ?? null"
+                @update:model-value="modifier(champ.cle, $event)"
+                @quitter="quitter(champ.cle)"
+              />
+              <ChampDemande
+                v-else-if="champActif(champ, valeurs)"
+                :champ="champ"
+                :model-value="valeurs[champ.cle]"
+                :erreur="erreurs[champ.cle] ?? null"
+                :valide="valides.includes(champ.cle)"
+                @update:model-value="modifier(champ.cle, $event)"
+                @quitter="quitter(champ.cle)"
+              />
+            </template>
+
+            <template v-if="bloc.facultatifs.length">
+              <button
+                type="button"
+                :aria-expanded="facultatifsOuverts ? 'true' : 'false'"
+                aria-controls="demande-facultatifs"
+                class="flex min-h-11 items-center gap-1.5 self-start border-0 bg-transparent p-0 text-left text-sm font-medium text-blue-700 hover:text-blue-900"
+                @click="basculerFacultatifs"
+              >
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="flex-none">
+                  <path v-if="!facultatifsOuverts" d="M12 5v14" />
+                  <path d="M5 12h14" />
+                </svg>
+                Ajouter un téléphone (facultatif)
+              </button>
+              <div v-show="facultatifsOuverts" id="demande-facultatifs" class="flex flex-col gap-[18px]">
+                <ChampDemande
+                  v-for="champ in bloc.facultatifs"
+                  :key="champ.cle"
+                  :champ="champ"
+                  :model-value="valeurs[champ.cle]"
+                  :erreur="erreurs[champ.cle] ?? null"
+                  :valide="valides.includes(champ.cle)"
+                  @update:model-value="modifier(champ.cle, $event)"
+                  @quitter="quitter(champ.cle)"
+                >
+                  <template v-if="champ.cle === 'telephone_demandeur'" #avant>
+                    <IndicatifPays :id="`${champ.cle}-indicatif`" :model-value="valeurs.pays_telephone" @update:model-value="choisirPays" />
+                  </template>
+                </ChampDemande>
+              </div>
+            </template>
+          </section>
 
           <button
             type="submit"
@@ -88,14 +107,17 @@
  * À partir de 1024px, l'écran est coupé en deux (panneau bleu, formulaire en une colonne de 440px) ; en dessous, un
  * bandeau en haut, le formulaire, puis les étapes et les atouts. La page garde ses couleurs propres dans les deux
  * thèmes (aucune variante de thème). L'état vit dans useDemandeEcole ; cette vue assemble et gère le focus.
+ * #865 E01 : deux blocs titrés (BLOCS), « Vos coordonnées » puis « Votre école » ; dans chacun, ses champs exigés, puis
+ * ses facultatifs derrière leur bouton ; la précision d'« Autre » n'existe à l'écran que si « Autre » est choisi.
  */
 import { computed, nextTick, ref } from 'vue'
 import { useDemandeEcole } from '@/composables/useDemandeEcole'
 import { INTRODUCTION, TITRE } from '@/constants/ouvrirEcole'
-import { CHAMPS } from '@/utils/demandeEcole'
+import { BLOCS, CHAMPS, champActif } from '@/utils/demandeEcole'
 import AtoutsEcole from '@/components/ouvrirEcole/AtoutsEcole.vue'
 import BandeauOuvrirEcole from '@/components/ouvrirEcole/BandeauOuvrirEcole.vue'
 import ChampDemande from '@/components/ouvrirEcole/ChampDemande.vue'
+import ChoixDemande from '@/components/ouvrirEcole/ChoixDemande.vue'
 import DemandeEnvoyee from '@/components/ouvrirEcole/DemandeEnvoyee.vue'
 import IndicatifPays from '@/components/ouvrirEcole/IndicatifPays.vue'
 import PanneauOuvrirEcole from '@/components/ouvrirEcole/PanneauOuvrirEcole.vue'
@@ -106,8 +128,10 @@ const {
   modifier, choisirPays, quitter, basculerFacultatifs, envoyer,
 } = useDemandeEcole()
 
-const exiges = CHAMPS.filter((c) => !c.facultatif)
-const facultatifs = CHAMPS.filter((c) => c.facultatif)
+const blocs = BLOCS.map((bloc) => {
+  const champs = CHAMPS.filter((c) => c.bloc === bloc.cle)
+  return { ...bloc, exiges: champs.filter((c) => !c.facultatif), facultatifs: champs.filter((c) => c.facultatif) }
+})
 const resume = ref(null)
 
 const variante = computed(() => (envoyee.value ? 'envoyee' : aCorriger.value.length ? 'erreurs' : 'formulaire'))
@@ -121,9 +145,12 @@ async function onSubmit() {
   }
 }
 
+/** Le focus va au champ ; pour un groupe de boutons radio, au choix retenu, sinon au premier. */
 async function allerAuChamp(cle) {
   if (CHAMPS.find((c) => c.cle === cle)?.facultatif) facultatifsOuverts.value = true
   await nextTick()
-  document.getElementById(cle)?.focus()
+  const cible = document.getElementById(cle)
+  const saisie = cible?.matches('fieldset') ? (cible.querySelector('input:checked') ?? cible.querySelector('input')) : cible
+  saisie?.focus()
 }
 </script>

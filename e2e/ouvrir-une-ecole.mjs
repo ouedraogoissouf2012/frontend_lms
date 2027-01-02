@@ -13,6 +13,10 @@
 //   (e) #865 (recette du 22/12), avant l'envoi : le titre « Demander un espace pour mon école », le téléphone SEUL
 //       derrière son bouton (le code d'école souhaité est retiré, décision du 23/12), l'exemple de la recette sous
 //       « Formations prévues », le conseil des courriers indésirables ; la demande envoyée ne porte que les champs saisis.
+//   (f) #865 E01 (décision du user du 01/01/2027) : deux blocs, « Vos coordonnées » (nom, e-mail, téléphone) puis « Votre
+//       école » (nom, type, formations) ; le type d'établissement, OBLIGATOIRE, en boutons radio groupés sous leur légende,
+//       les 5 libellés de la décision, aucun coché d'avance ; « Autre (préciser) » fait paraître la précision, un autre
+//       type la retire, et elle ne part jamais hors « Autre ».
 import { CONTRASTE_TEXTE_MIN, SCHEMAS, contrasteDuTexte, controlerLesContrastes } from './pages-acces.mjs'
 
 export { CONTRASTE_TEXTE_MIN, SCHEMAS, controlerLesContrastes }
@@ -38,7 +42,7 @@ export const PANNEAU_PART = 0.42
 export const COLONNE_MAX = Object.freeze({ formulaire: 440, erreurs: 440, envoyee: 480 })
 export const BORDURE_MIN = 3
 
-export const CHAMPS_VISIBLES = Object.freeze(['nom_demandeur', 'email_demandeur', 'nom_ecole', 'usage_prevu'])
+export const CHAMPS_VISIBLES = Object.freeze(['nom_demandeur', 'email_demandeur', 'nom_ecole', 'type_etablissement', 'usage_prevu'])
 export const CHAMPS_FACULTATIFS = Object.freeze(['telephone_demandeur'])
 
 /** (e) #865 : ce que la page dit avant l'envoi (recette du 22/12 : E02, E03, E04 minimal, le titre de la connexion). */
@@ -56,22 +60,49 @@ export const SAISIE_ERREURS = Object.freeze({
   nom_ecole: "Institut Supérieur d'Abidjan",
   usage_prevu: 'Licence',
 })
-export const ERREURS_ATTENDUES = Object.freeze(['email_demandeur', 'usage_prevu'])
+/** #865 E01 : le type n'est pas choisi dans cet état ; il est exigé, donc accusé entre l'e-mail et les formations. */
+export const ERREURS_ATTENDUES = Object.freeze(['email_demandeur', 'type_etablissement', 'usage_prevu'])
 /** Les messages de la maquette, sous leur champ. */
 export const MESSAGES_ATTENDUS = Object.freeze({
   email_demandeur: 'Adresse incomplète : il manque la fin, par exemple « .ci » ou « .com ».',
+  type_etablissement: 'Choisissez le type de votre établissement.',
   usage_prevu: 'Décrivez-les en 10 caractères au moins.',
 })
 
-/** Une demande valide ; l'adresse est propre au thème (deux vrais envois, sur le serveur E2E seulement). */
+/**
+ * Une demande valide ; l'adresse est propre au thème (deux vrais envois, sur le serveur E2E seulement). #865 E01 : en
+ * clair, « Autre » et sa précision ; en sombre, « Lycée ou collège », choisi APRÈS un détour par « Autre » (DETOUR_AUTRE) :
+ * la précision saisie puis abandonnée ne doit pas partir (le serveur la refuserait).
+ */
 export function saisieValide(theme) {
   return {
     nom_demandeur: 'Awa Koné',
     email_demandeur: `e2e-847-${theme}@e2e.test`,
     nom_ecole: "Institut Supérieur d'Abidjan",
     usage_prevu: 'Licence informatique et BTS gestion, en ligne',
+    ...(theme === 'clair'
+      ? { type_etablissement: 'autre', type_etablissement_precision: 'École de langues et de bureautique' }
+      : { type_etablissement: 'lycee_ou_college' }),
   }
 }
+export const DETOUR_AUTRE = Object.freeze({ type_etablissement: 'autre', type_etablissement_precision: 'Précision abandonnée' })
+
+/** (f) #865 E01 : ce que la page doit montrer, écrit EN CLAIR (décision du user du 01/01/2027, lms_backend#1981). */
+export const ATTENDU_E01 = Object.freeze({
+  blocs: Object.freeze([
+    Object.freeze({ titre: 'Vos coordonnées', champs: Object.freeze(['nom_demandeur', 'email_demandeur', 'telephone_demandeur']) }),
+    Object.freeze({ titre: 'Votre école', champs: Object.freeze(['nom_ecole', 'type_etablissement', 'usage_prevu']) }),
+  ]),
+  legende: "Type d'établissement",
+  types: Object.freeze([
+    Object.freeze(['universite_ou_grande_ecole', 'Université ou grande école']),
+    Object.freeze(['superieur_prive', "Établissement d'enseignement supérieur privé (BTS, licence)"]),
+    Object.freeze(['lycee_ou_college', 'Lycée ou collège']),
+    Object.freeze(['centre_de_formation_professionnelle', 'Centre de formation professionnelle']),
+    Object.freeze(['autre', 'Autre (préciser)']),
+  ]),
+  precision: "Précisez le type d'établissement",
+})
 
 /**
  * La 422 SIMULÉE (page.route, déclarée) : un client qui recopie les règles du serveur ne peut en provoquer une vraie.
@@ -88,7 +119,11 @@ export function nomDeCapture(etat, theme, taille) {
   return `ouvrir-une-ecole/${etat}_${theme}_${taille}.png`
 }
 export const CAPTURE_422 = 'ouvrir-une-ecole/422_clair_grand.png'
-export const CAPTURES_ATTENDUES = ETATS.length * SCHEMAS.length * TAILLES_847.length + 1
+/** #865 E01 : « Autre » choisi et sa précision à l'écran, au téléphone, un par thème (avant le vrai envoi). */
+export function nomDeCaptureAutre(theme) {
+  return `ouvrir-une-ecole/autre_${theme}_telephone.png`
+}
+export const CAPTURES_ATTENDUES = ETATS.length * SCHEMAS.length * TAILLES_847.length + 1 + SCHEMAS.length
 
 /** La largeur attendue du panneau : clamp(360px, 42 %, 600px) de la fenêtre. */
 export function largeurDuPanneau(fenetre) {
@@ -254,6 +289,47 @@ export function controlerLaCharge(charge, saisie) {
   const attendues = Object.keys(saisie).sort()
   if (JSON.stringify(cles) !== JSON.stringify(attendues)) defauts.push(`clés envoyées : ${cles.join(', ') || 'aucune'} ; attendues : ${attendues.join(', ')}`)
   for (const cle of attendues) if (cle in charge && charge[cle] !== saisie[cle]) defauts.push(`${cle} : « ${charge[cle]} » au lieu de « ${saisie[cle]} »`)
+  return defauts.join(' ; ') || null
+}
+
+/**
+ * (f) #865 E01, état « formulaire » : les deux blocs (titre et champs, par leur attribut name, dans l'ordre), puis le
+ * type : un groupe sous sa légende, exigé, les 5 types dans l'ordre avec leurs libellés, aucun coché ; la précision
+ * absente tant qu'« Autre » n'est pas choisi.
+ * @param {{ blocs: { titre: string|null, champs: string[] }[],
+ *   type: null|{ legende: string|null, requis: boolean, options: { valeur: string, libelle: string, coche: boolean }[] },
+ *   precision: { visible: boolean, libelle: string|null } }} mesure
+ */
+export function controlerE01(mesure) {
+  const defauts = []
+  const blocs = JSON.stringify(mesure.blocs.map((b) => ({ titre: b.titre, champs: b.champs })))
+  if (blocs !== JSON.stringify(ATTENDU_E01.blocs)) {
+    defauts.push(`blocs : ${mesure.blocs.map((b) => `« ${b.titre ?? 'sans titre'} » (${b.champs.join(', ')})`).join(' puis ') || 'aucun'}`)
+  }
+  const t = mesure.type
+  if (!t) defauts.push('aucun groupe de boutons radio pour le type d’établissement')
+  else {
+    if (t.legende !== ATTENDU_E01.legende) defauts.push(`légende du type : « ${t.legende ?? 'aucune'} »`)
+    if (!t.requis) defauts.push('le type n’est pas annoncé comme exigé')
+    const lues = JSON.stringify(t.options.map((o) => [o.valeur, o.libelle]))
+    if (lues !== JSON.stringify(ATTENDU_E01.types)) defauts.push(`types : ${t.options.map((o) => `${o.valeur} « ${o.libelle} »`).join(', ') || 'aucun'}`)
+    const coches = t.options.filter((o) => o.coche).map((o) => o.valeur)
+    if (coches.length) defauts.push(`type coché d’avance : ${coches.join(', ')}`)
+  }
+  if (mesure.precision?.visible) defauts.push('la précision se montre sans « Autre »')
+  return defauts.join(' ; ') || null
+}
+
+/**
+ * (f) #865 E01 : « Autre » fait paraître la précision sous son libellé ; un autre type choisi ensuite la retire.
+ * @param {null|{ visible: boolean, libelle: string|null }} apresAutre
+ * @param {null|{ visible: boolean, libelle: string|null }} apresUnAutreType
+ */
+export function controlerLaPrecision(apresAutre, apresUnAutreType) {
+  const defauts = []
+  if (!apresAutre?.visible) defauts.push('« Autre (préciser) » choisi : aucune précision ne paraît')
+  else if (apresAutre.libelle !== ATTENDU_E01.precision) defauts.push(`précision libellée « ${apresAutre.libelle ?? 'sans libellé'} »`)
+  if (!apresUnAutreType || apresUnAutreType.visible) defauts.push('un autre type choisi : la précision reste à l’écran')
   return defauts.join(' ; ') || null
 }
 

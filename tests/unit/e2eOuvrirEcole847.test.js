@@ -29,17 +29,18 @@ const CARTE_843 = {
 }
 
 describe('#847 — situations, tailles, captures', () => {
-  it('3 états × 2 thèmes × 3 tailles (dont 1024, la plus petite coupée en deux), plus la 422', () => {
+  it('3 états × 2 thèmes × 3 tailles (dont 1024, la plus petite coupée en deux), plus la 422 et « Autre » par thème (#865 E01)', () => {
     expect(ETATS).toEqual(['formulaire', 'erreurs', 'envoyee'])
     expect(TAILLES_847.map((t) => [t.nom, t.width])).toEqual([['grand', 1920], ['portable', 1024], ['telephone', 390]])
-    expect(CAPTURES_ATTENDUES).toBe(19)
+    expect(CAPTURES_ATTENDUES).toBe(21)
     expect(nomDeCapture('erreurs', 'sombre', 'portable')).toBe('ouvrir-une-ecole/erreurs_sombre_portable.png')
   })
 
   it('les saisies : l’état « erreurs » de la maquette ; une adresse valide propre à chaque thème', () => {
     expect(SAISIE_ERREURS.email_demandeur).toBe('direction@monecole')
     expect(SAISIE_ERREURS.usage_prevu).toBe('Licence')
-    expect(ERREURS_ATTENDUES).toEqual(['email_demandeur', 'usage_prevu'])
+    // #865 E01 : le type d'établissement, exigé et non choisi dans cet état, est accusé avec eux.
+    expect(ERREURS_ATTENDUES).toEqual(['email_demandeur', 'type_etablissement', 'usage_prevu'])
     expect(Object.keys(MESSAGES_ATTENDUS)).toEqual(ERREURS_ATTENDUES)
     expect(saisieValide('clair').email_demandeur).not.toBe(saisieValide('sombre').email_demandeur)
     expect(saisieValide('clair').email_demandeur).toMatch(/@e2e\.test$/)
@@ -112,7 +113,7 @@ describe('#847 — (b) les bordures de champ', () => {
 })
 
 describe('#847 — (c) les champs, les erreurs, l’envoi', () => {
-  it('les champs : VERT pour 4 visibles et la zone facultative fermée ; ROUGE sinon', () => {
+  it('les champs : VERT pour 5 visibles (dont le type, #865 E01) et la zone facultative fermée ; ROUGE sinon', () => {
     const bon = { visibles: [...CHAMPS_VISIBLES], facultatifs: { expanded: 'false', zoneCachee: true } }
     expect(controlerLesChamps(bon)).toBeNull()
     expect(controlerLesChamps({ ...bon, visibles: [...CHAMPS_VISIBLES, 'telephone_demandeur'] })).toMatch(/champs visibles/)
@@ -122,9 +123,16 @@ describe('#847 — (c) les champs, les erreurs, l’envoi', () => {
 
   it('les erreurs : VERT pour l’état de la maquette ; ROUGE pour la page d’avant (validation native, rien d’annoncé)', () => {
     const bon = {
-      invalides: ['usage_prevu', 'email_demandeur'],
-      descriptions: { email_demandeur: 'Adresse incomplète : il manque la fin', usage_prevu: 'Décrivez-les en 10 caractères au moins.' },
-      alerte: { texte: "2 champs à corriger avant l'envoi Adresse e-mail · Formations prévues", liens: ['#email_demandeur', '#usage_prevu'] },
+      invalides: ['usage_prevu', 'type_etablissement', 'email_demandeur'],
+      descriptions: {
+        email_demandeur: 'Adresse incomplète : il manque la fin',
+        type_etablissement: 'Choisissez le type de votre établissement.',
+        usage_prevu: 'Décrivez-les en 10 caractères au moins.',
+      },
+      alerte: {
+        texte: "3 champs à corriger avant l'envoi Adresse e-mail · Type d'établissement · Formations prévues",
+        liens: ['#email_demandeur', '#type_etablissement', '#usage_prevu'],
+      },
     }
     expect(controlerLesErreurs(bon, ERREURS_ATTENDUES, { usage_prevu: 'Décrivez-les en 10 caractères au moins.' })).toBeNull()
     const avant = controlerLesErreurs({ invalides: [], descriptions: {}, alerte: null }, ERREURS_ATTENDUES)

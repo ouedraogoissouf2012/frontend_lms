@@ -12,6 +12,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CHARGEURS, STABILISATION_MS } from './demandes.mjs'
 import { REPONSE_422, SCHEMAS, controlerLesContrastes, saisieValide } from './ouvrir-une-ecole.mjs'
+import { saisirLaDemande } from './saisie-demande.mjs'
 import {
   ATTENDU_T53, CAPTURES_T53, CHEMIN, SAISIES_T53, SAISIE_TROP_LONGUE, TAILLES_T53, controlerLaFermeture, controlerLaListe,
   controlerLaLongueur, controlerLaRecherche, controlerLeBouton, controlerLeTelephone, nomDeCaptureT53, resumeMarkdownT53,
@@ -137,9 +138,8 @@ async function lesEnvois(page, schema) {
     corps = null
     await ouvrir(page, t)
     if (s.recherche) await choisirParRecherche(page, s.recherche)
-    for (const [id, valeur] of Object.entries({ ...saisieValide(schema.nom), telephone_demandeur: s.saisie })) {
-      await page.locator(`#${id}`).fill(valeur, { timeout: 5000 }).catch(() => {})
-    }
+    // #865 E01 : le type d'établissement est exigé, en boutons radio ; sans lui, la page refuse l'envoi (aucun POST).
+    await saisirLaDemande(page, { ...saisieValide(schema.nom), telephone_demandeur: s.saisie })
     await page.locator('form button[type="submit"]').first().click({ timeout: 5000 }).catch(() => {})
     await attendreSansChargeur(page)
     const lu = await mesure(page)

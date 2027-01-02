@@ -27,19 +27,24 @@ const VALIDE = Object.freeze({
   nom_ecole: "Institut Supérieur d'Abidjan",
   usage_prevu: 'Licence informatique et BTS gestion, en ligne',
   telephone_demandeur: '',
+  type_etablissement: 'lycee_ou_college',
 })
 const SANS_FIN = 'Adresse incomplète : il manque la fin, par exemple « .ci » ou « .com ».'
 const MAL_FORMEE = "Cette adresse n'est pas valide : elle doit ressembler à direction@monecole.ci."
 
 describe("#847 — les champs, dans l'ordre de la maquette", () => {
-  it('4 champs exigés puis le téléphone, facultatif, figés, avec leur libellé et leur nom court', () => {
+  // #865 E01 (décision du user du 01/01/2027) : deux blocs, « Vos coordonnées » puis « Votre école » ; le téléphone,
+  // seul facultatif, ferme le premier ; le type d'établissement et sa précision (« Autre » seulement) rejoignent l'école.
+  it('les champs dans l’ordre des deux blocs, figés, avec leur libellé et leur nom court', () => {
     expect(Object.isFrozen(CHAMPS)).toBe(true)
     expect(CHAMPS.map((c) => [c.cle, c.libelle, c.court, c.facultatif])).toEqual([
       ['nom_demandeur', 'Votre nom', 'Votre nom', false],
       ['email_demandeur', 'Adresse e-mail professionnelle', 'Adresse e-mail', false],
-      ['nom_ecole', "Nom de l'école", "Nom de l'école", false],
-      ['usage_prevu', 'Formations prévues', 'Formations prévues', false],
       ['telephone_demandeur', 'Téléphone', 'Téléphone', true],
+      ['nom_ecole', "Nom de l'école", "Nom de l'école", false],
+      ['type_etablissement', "Type d'établissement", "Type d'établissement", false],
+      ['type_etablissement_precision', "Précisez le type d'établissement", 'Précision du type', false],
+      ['usage_prevu', 'Formations prévues', 'Formations prévues', false],
     ])
     expect(MIN_FORMATIONS).toBe(10)
   })
@@ -124,24 +129,25 @@ describe('#847 — validerLeFormulaire', () => {
       usage_prevu: 'Décrivez-les en 10 caractères au moins.',
     })
   })
-  it('un formulaire vide : les 4 champs exigés, jamais les facultatifs', () => {
-    expect(Object.keys(validerLeFormulaire({}))).toEqual(['nom_demandeur', 'email_demandeur', 'nom_ecole', 'usage_prevu'])
+  it('un formulaire vide : les 5 champs exigés, jamais les facultatifs ni la précision d’« Autre »', () => {
+    expect(Object.keys(validerLeFormulaire({}))).toEqual(['nom_demandeur', 'email_demandeur', 'nom_ecole', 'type_etablissement', 'usage_prevu'])
   })
 })
 
 describe('#847 — chargeUtile : ce que reçoit le serveur', () => {
-  it('les 4 champs, sans blancs ; les facultatifs vides ne partent pas', () => {
+  it('les 5 champs, sans blancs ; les facultatifs vides ne partent pas', () => {
     expect(chargeUtile({ ...VALIDE, nom_demandeur: '  Awa Koné ', telephone_demandeur: '  ' })).toEqual({
       nom_demandeur: 'Awa Koné',
       email_demandeur: 'direction@monecole.ci',
       nom_ecole: "Institut Supérieur d'Abidjan",
+      type_etablissement: 'lycee_ou_college',
       usage_prevu: 'Licence informatique et BTS gestion, en ligne',
     })
   })
   it('le téléphone rempli part, sans blancs ; aucune autre clé', () => {
     const charge = chargeUtile({ ...VALIDE, telephone_demandeur: ' +225 07 00 00 00 ', statut: 'validee' })
     expect(charge).toEqual(expect.objectContaining({ telephone_demandeur: '+225 07 00 00 00' }))
-    expect(Object.keys(charge).sort()).toEqual(['email_demandeur', 'nom_demandeur', 'nom_ecole', 'telephone_demandeur', 'usage_prevu'])
+    expect(Object.keys(charge).sort()).toEqual(['email_demandeur', 'nom_demandeur', 'nom_ecole', 'telephone_demandeur', 'type_etablissement', 'usage_prevu'])
   })
 })
 
