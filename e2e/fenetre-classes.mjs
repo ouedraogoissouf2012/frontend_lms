@@ -68,7 +68,15 @@ export function groupesDansLOrdre(groupes) {
 
 /** Le résumé : une section par taille ; un échec du parcours est ROUGE avec sa raison. */
 export function resumeFenetre(resultats) {
-  const lignes = ['### Créer une classe sans quitter la liste (#867-a)', '']
+  return resumeDeFenetre(resultats, { titre: 'Créer une classe sans quitter la liste (#867-a)', dossier: 'fenetre-classes', etapes: ETAPES_867 })
+}
+
+/**
+ * Le résumé d'un parcours de fenêtre de création (#867-a, #867-b) : une section par taille, un échec du parcours ROUGE
+ * avec sa raison, puis le motif des captures (`captures/<dossier>/<étape>_<taille>_<thème>.png`) et le verdict.
+ */
+export function resumeDeFenetre(resultats, { titre, dossier, etapes }) {
+  const lignes = [`### ${titre}`, '']
   let vert = resultats.length > 0
   for (const r of resultats) {
     lignes.push(`#### ${r.taille}`)
@@ -82,7 +90,7 @@ export function resumeFenetre(resultats) {
     }
     lignes.push('')
   }
-  lignes.push(`Captures : \`captures/fenetre-classes/{${ETAPES_867.join(',')}}_{grand,telephone}_{clair,sombre}.png\`. `
+  lignes.push(`Captures : \`captures/${dossier}/{${etapes.join(',')}}_{grand,telephone}_{clair,sombre}.png\`. `
     + `Verdict : ${vert ? 'VERT' : 'ROUGE'}.`)
   return { markdown: `${lignes.join('\n')}\n`, vert }
 }

@@ -4,6 +4,8 @@
 // formation se voit, si des dates désordonnées partent (clic SONDÉ), la bordure d'erreur (getComputedStyle, clair et
 // sombre), et la période créée en tête de liste. Captures en clair et sombre, grand écran et téléphone, mêmes noms
 // avant et après. L'écran d'avant (« Créer le programme ») est reconnu : l'AVANT se mesure avec le même outil.
+// #867-b : les deux formulaires s'ouvrent en FENÊTRE, et la réussite se dit sur la page, près du bouton qui a ouvert
+// la fenêtre (la fenêtre, et son bouton « Créer … », ont disparu). Les deux écrans sont reconnus (ouvrirLaCreation).
 //
 // Usage : node e2e/parcours-sessions-creation.mjs <jeu.json> <dossier de sortie>   (mot de passe : E2E_MOT_DE_PASSE)
 import { chromium } from 'playwright'
@@ -11,6 +13,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { connecter } from './connexion.mjs'
 import { TAILLES } from './formulaires.mjs'
+import { ouvrirLaCreation } from './gestes-sessions.mjs'
 import { CHARGEURS, STABILISATION_MS, THEMES, controlerLaCapture } from './demandes.mjs'
 import {
   DATES_DESORDONNEES, DEBUT_DANS_L_ORDRE, TARIF,
@@ -100,25 +103,28 @@ async function parcourir(page) {
   if (!connecte) throw new Error(`connexion de l'admin impossible : ${alerte || 'aucun message'}`)
   await page.setViewportSize({ width: TAILLES[0].width, height: TAILLES[0].height })
   await page.goto(`${BASE}/admin/training-sessions`, { waitUntil: 'domcontentloaded' })
-  await page.locator('#titre').waitFor({ state: 'visible', timeout: 15000 })
+  await page.locator('#titre').or(bouton(page, 'Nouvelle formation')).first().waitFor({ state: 'visible', timeout: 15000 })
   await attendreSansChargeur(page)
 
-  // 1. La formation (#783). L'écran d'avant disait « Créer le programme ».
+  // 1. La formation (#783). L'écran d'avant disait « Créer le programme ». #867-b : dans sa fenêtre.
   const titre = `Formation E2E ${Date.now()}`
+  const ouvreurFormation = await ouvrirLaCreation(page, 'Nouvelle formation', '#titre')
   await page.fill('#titre', titre)
   const creerFormation = bouton(page, /^\s*Créer (la formation|le programme)\s*$/)
   const reponseFormation = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/programs'), { timeout: 15000 }).catch(() => null)
   await creerFormation.click()
   await reponseFormation
-  const formation = await reussiteProche(page, creerFormation, /créé/)
+  const formation = await reussiteProche(page, ouvreurFormation ?? creerFormation, /créé/)
   mesures['écart bouton → message, formation (px)'] = formation.ecart ?? 'aucun message'
   noter('la réussite de la formation est dite près du bouton, nommée, avec l’étape suivante', controlerLaReussite({ ...formation, nom: titre }))
   await page.locator('li.formation', { hasText: titre }).first().waitFor({ state: 'visible', timeout: 5000 }).catch(() => {})
   noter('la formation créée figure dans « Formations de l’école », marquée « Nouvelle »',
     controlerLaListeDesFormations({ lignes: await page.locator('li.formation').allInnerTexts().catch(() => []), titre }))
+  await capturer(page, 'formation_creee', creerFormation)
+  // #867-b : « Créer une session pour cette formation » ouvre la fenêtre « Nouvelle session » sur elle.
+  const ouvreurSession = await ouvrirLaCreation(page, 'Créer une session pour cette formation', 'select#program_id')
   const choisie = await page.locator('select#program_id option:checked').innerText().catch(() => '')
   noter('la section 2 est présélectionnée sur la nouvelle formation', choisie.includes(titre) ? null : `formation choisie : « ${choisie} »`)
-  await capturer(page, 'formation_creee', creerFormation)
 
   // 2. Des dates désordonnées (#784, R1) : le clic est SONDÉ, puis les POST comptés.
   await page.fill('#libelle', 'Année E2E 2026-2027')
@@ -153,7 +159,7 @@ async function parcourir(page) {
   const reponsePeriode = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/training-sessions'), { timeout: 15000 }).catch(() => null)
   await creerPeriode.click({ timeout: 5000 })
   const rendue = await (await reponsePeriode)?.json().catch(() => null)
-  const periode = await reussiteProche(page, creerPeriode, /créé/)
+  const periode = await reussiteProche(page, ouvreurSession ? bouton(page, 'Nouvelle session') : creerPeriode, /créé/)
   mesures['écart bouton → message, période (px)'] = periode.ecart ?? 'aucun message'
   noter('la réussite de la période est dite près du bouton, nommée, avec l’étape suivante', controlerLaReussite({ ...periode, nom: 'Année E2E 2026-2027' }))
   await page.waitForTimeout(800)
@@ -165,7 +171,7 @@ async function parcourir(page) {
   } : null
   noter('la période créée est en tête de la liste, « Nouvelle », avec son tarif', controlerLaPeriodeCreee({ idCree: rendue?.data?.id, premiere }))
   await capturer(page, 'periode_creee', creerPeriode)
-  const voir = bouton(page, /^\s*Voir la période\s*$/)
+  const voir = bouton(page, /^\s*Voir la (?:période|session)\s*$/)
   if (await voir.count()) {
     await voir.click({ timeout: 5000 })
     await page.waitForTimeout(500)

@@ -14,6 +14,10 @@
  * - R2 : un 422 sur le titre sous le champ, tout autre échec dans l'alerte de la section ; jamais en haut de la page.
  *
  * Le service est simulé ; la vue, les composants et les composables sont les vrais.
+ *
+ * #867-b (modification DÉCLARÉE, décision du user du 23/12) : le formulaire s'ouvre dans la fenêtre « Nouvelle
+ * formation » ; un succès la FERME, et c'est la page qui le dit (CreationAnnoncee), avec l'étape suivante et « Créer une
+ * session pour cette formation ». « Formations de l'école » est une carte de la page. R1 et R2 restent dans la fenêtre.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
@@ -33,9 +37,9 @@ vi.mock('@/services/trainingSessions', () => ({
 
 import AdminTrainingSessions from '@/views/admin/AdminTrainingSessions.vue'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
-import { P, bouton, cliquer, monterLEcran, page, rejet422, sectionFormation } from '../helpers/sessions783'
+import { P, bouton, cliquer, fenetre, monterLEcran, ouvrir, page, rejet422, sectionFormation } from '../helpers/sessions783'
 
-const SUCCES = 'Formation « OHADA » créée. Étape suivante : créez une période pour cette formation, ci-dessous.'
+const SUCCES = 'Formation « OHADA » créée. Étape suivante : créez une session pour cette formation.'
 
 beforeEach(() => {
   document.body.innerHTML = ''
@@ -51,27 +55,29 @@ function creationReussie() {
 }
 
 async function creer(w, titre = 'OHADA') {
+  await ouvrir(w, 'Nouvelle formation')
   await w.find('#titre').setValue(titre)
   await cliquer(sectionFormation(w), 'Créer la formation')
 }
 
-describe('#783 — une formation créée se voit, là où on l’a créée (R3)', () => {
-  it('le succès se dit dans la section, nommé, avec l’étape suivante ; le haut de la page reste muet', async () => {
+describe('#783 — une formation créée se voit (R3) ; #867-b : la fenêtre se ferme, la page le dit', () => {
+  it('le succès ferme la fenêtre et se dit sur la page, nommé, avec l’étape suivante', async () => {
     creationReussie()
     const w = await monterLEcran(AdminTrainingSessions)
     await creer(w)
 
-    const annonce = sectionFormation(w).find('.creation__annonce[role="status"]')
-    expect(annonce.text()).toBe(SUCCES)
+    expect(fenetre(w).exists()).toBe(false)
+    const annonce = w.find('.creation-annoncee[role="status"]')
+    expect(annonce.find('span').text()).toBe(SUCCES)
+    expect(bouton(annonce, 'Créer une session pour cette formation')).toBeDefined()
     expect(w.text()).not.toContain('Texte serveur')
     expect(w.find('.status-region').text()).toBe('')
-    expect(w.find('#titre').element.value).toBe('')
     w.unmount()
   })
 
   it('la région du succès est là dès le montage, vide', async () => {
     const w = await monterLEcran(AdminTrainingSessions)
-    expect(sectionFormation(w).find('.creation__annonce[role="status"]').text()).toBe('')
+    expect(w.find('.creation-annoncee[role="status"]').text()).toBe('')
     w.unmount()
   })
 
@@ -80,7 +86,7 @@ describe('#783 — une formation créée se voit, là où on l’a créée (R3)'
     const w = await monterLEcran(AdminTrainingSessions)
     await creer(w)
 
-    const liste = sectionFormation(w).find('.formations')
+    const liste = w.find('.formations')
     expect(liste.find('h3').text()).toBe("Formations de l'école")
     const lignes = liste.findAll('li.formation')
     expect(lignes.map((l) => l.find('.formation__titre').text())).toEqual(['Alpha', 'OHADA'])
@@ -92,19 +98,22 @@ describe('#783 — une formation créée se voit, là où on l’a créée (R3)'
   it('aucune formation : la liste le dit ; une version au-delà de 1 est dite', async () => {
     listPrograms.mockResolvedValue(page([]))
     let w = await monterLEcran(AdminTrainingSessions)
-    expect(sectionFormation(w).find('.formations').text()).toContain("Aucune formation pour l'instant.")
+    expect(w.find('.formations').text()).toContain("Aucune formation pour l'instant.")
     w.unmount()
 
     listPrograms.mockResolvedValue(page([P(12, 'OHADA', 2)]))
     w = await monterLEcran(AdminTrainingSessions)
-    expect(sectionFormation(w).find('li.formation .formation__titre').text()).toBe('OHADA (version 2)')
+    expect(w.find('li.formation .formation__titre').text()).toBe('OHADA (version 2)')
     w.unmount()
   })
 
-  it('la section 2 est présélectionnée sur la formation qui vient d’être créée', async () => {
+  it('« Créer une session pour cette formation » ouvre « Nouvelle session », présélectionnée sur elle', async () => {
     creationReussie()
     const w = await monterLEcran(AdminTrainingSessions)
     await creer(w)
+    await ouvrir(w, 'Créer une session pour cette formation')
+    expect(fenetre(w).attributes('aria-labelledby')).toBeDefined()
+    expect(fenetre(w).find('.modal-title').text()).toBe('Nouvelle session')
     expect(w.find('select#program_id').element.value).toBe('12')
     w.unmount()
   })
@@ -113,6 +122,7 @@ describe('#783 — une formation créée se voit, là où on l’a créée (R3)'
 describe('#783 — R1 : une formation sans titre ne part pas, et la raison est dite', () => {
   it.each(['', '   '])('titre « %s » : bouton inactif, relié à sa raison, et un clic n’envoie rien', async (titre) => {
     const w = await monterLEcran(AdminTrainingSessions)
+    await ouvrir(w, 'Nouvelle formation')
     await w.find('#titre').setValue(titre)
     const creerBtn = bouton(sectionFormation(w), 'Créer la formation')
 
@@ -126,6 +136,7 @@ describe('#783 — R1 : une formation sans titre ne part pas, et la raison est d
 
   it('avec un titre : actif, et la raison se tait', async () => {
     const w = await monterLEcran(AdminTrainingSessions)
+    await ouvrir(w, 'Nouvelle formation')
     await w.find('#titre').setValue('OHADA')
     expect(bouton(sectionFormation(w), 'Créer la formation').attributes('aria-disabled')).toBe('false')
     expect(w.find('#formation-raison').text()).toBe('')
@@ -146,6 +157,7 @@ describe('#783 — R2 : l’échec se dit dans la section, jamais en haut de la 
     expect(document.activeElement).toBe(titre.element)
     expect(sectionFormation(w).find('.creation__alerte[role="alert"]').text()).toBe('')
     expect(titre.element.value).toBe('OHADA')
+    expect(fenetre(w).exists()).toBe(true)
     w.unmount()
   })
 
@@ -156,7 +168,8 @@ describe('#783 — R2 : l’échec se dit dans la section, jamais en haut de la 
 
     expect(sectionFormation(w).find('.creation__alerte[role="alert"]').text()).toBe(ERROR_MESSAGES.server)
     expect(w.find('.banner[role="alert"]').exists()).toBe(false)
-    expect(sectionFormation(w).find('.creation__annonce').text()).toBe('')
+    expect(fenetre(w).exists()).toBe(true)
+    expect(w.find('.creation-annoncee').text()).toBe('')
     w.unmount()
   })
 })

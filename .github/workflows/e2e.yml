@@ -805,6 +805,18 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/invitation-en-attente.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/invitation-en-attente-prepare.json"
           en_e2e node "$PWD/outils/parcours-invitation-en-attente.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/invitation-en-attente-prepare.json" "$PWD/sortie"
 
+      # #867-b (recette du 22/12 : UX01, CL05 ; decision du user du 23/12) : creer une session, ou une formation, sans
+      # quitter la liste des sessions. L admin de l ecole LMS, a 1920 puis a 390 : « Nouvelle session » et « Nouvelle
+      # formation » au-dessus de la liste ouvrent un dialogue nomme ; le focus y entre, Echap le rend ; un refus garde la
+      # saisie (POST SIMULE en 422, une fois) ; un double clic n envoie qu un POST ; le succes dit « Voir la session ».
+      # Trois etats distincts (aucune session, archivees seulement, panne), SIMULES sur la seule lecture de la liste.
+      - name: Creer une session sans quitter la liste (#867-b, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-fenetre-sessions.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie"
+
       # #894 : le serveur limite la connexion à 10 essais par minute et par IP (`throttle:connexion`) ; en E2E, tous les
       # comptes et tous les pas partagent 127.0.0.1, donc UN compteur. Le journal du serveur (`php artisan serve`) donne
       # l'instant de chaque `POST /api/auth/login` ; le relevé rejoue le limiteur et ROUGIT si un essai aurait été refusé
@@ -884,6 +896,7 @@ jobs:
             cat sortie/fenetre-classes.md 2>/dev/null || echo "(pas de parcours de la fenetre Nouvelle classe)"
             cat sortie/responsable-choisi.md 2>/dev/null || echo "(pas de parcours du responsable choisi)"
             cat sortie/invitation-en-attente.md 2>/dev/null || echo "(pas de parcours de l invitation en attente du responsable)"
+            cat sortie/fenetre-sessions.md 2>/dev/null || echo "(pas de parcours de la fenetre Nouvelle session)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -1024,6 +1037,8 @@ jobs:
             sortie/invitation-en-attente.json
             sortie/invitation-en-attente.md
             sortie/invitation-en-attente-prepare.json
+            sortie/fenetre-sessions.json
+            sortie/fenetre-sessions.md
             sortie/connexions-par-minute.json
             sortie/connexions-par-minute.md
             sortie/captures/

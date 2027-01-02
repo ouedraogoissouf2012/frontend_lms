@@ -98,7 +98,9 @@ describe('#871-d — le pas du flux E2E', () => {
     expect(etape).toContain('en_e2e php "$PWD/mesure/e2e/invitation-en-attente.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/invitation-en-attente-prepare.json"')
     expect(etape).toContain('en_e2e node "$PWD/outils/parcours-invitation-en-attente.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/invitation-en-attente-prepare.json" "$PWD/sortie"')
     expect(etape.match(/- name: /g)).toHaveLength(1)
-    expect(suivant).toBe(releve)
+    // #867-b (modification DÉCLARÉE de ce test, fusion de dev) : le pas de #867-b suit celui-ci, juste avant le relevé.
+    expect(flux.slice(suivant, releve).match(/- name: /g)).toEqual(['- name: '])
+    expect(flux.slice(suivant, releve)).toContain('- name: Creer une session sans quitter la liste (#867-b')
     expect(flux).toContain('cat sortie/invitation-en-attente.md')
     expect(flux).toContain('sortie/invitation-en-attente.json')
     expect(flux).toContain('sortie/invitation-en-attente-prepare.json')

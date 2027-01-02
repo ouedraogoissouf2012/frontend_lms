@@ -1,23 +1,6 @@
-// #783 et #784 — une section de création de l'écran « Sessions de formation » (FormationCreation, PeriodeCreation) :
-// sa carte, ses saisies, et ses trois régions présentes dès le montage (alerte, raison du bouton, succès), vides tant
-// qu'elles n'ont rien à dire. Le message se lit LÀ où l'action a lieu (R2, R3 de src/components/ui/README.md).
-
-.creation {
-  display: grid;
-  gap: var(--spacing-md);
-  padding: var(--spacing-lg);
-  margin-bottom: var(--spacing-md);
-  background: var(--card-bg);
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-lg);
-}
-
-.creation h2,
-.creation h3 {
-  margin: 0;
-  font-weight: 600;
-  color: var(--text-primary);
-}
+// #783 et #784 — un formulaire de création de l'écran « Sessions de formation » (FormationCreation, PeriodeCreation) :
+// ses saisies, et ses deux régions présentes dès le montage (alerte, raison du bouton), vides tant qu'elles n'ont rien
+// à dire. #867-b : le formulaire vit dans une fenêtre, qui porte le titre ; la réussite se dit sur la page.
 
 .creation__form {
   display: grid;
@@ -41,7 +24,6 @@
 }
 
 .creation__alerte,
-.creation__annonce,
 .creation__raison {
   margin: 0;
 }
@@ -56,14 +38,5 @@
   color: var(--error-text);
   background: var(--error-bg);
   border: 1px solid var(--error-border);
-  border-radius: var(--radius-md);
-}
-
-.creation__annonce:not(:empty) {
-  padding: var(--spacing-md) var(--spacing-lg);
-  font-weight: 500;
-  color: var(--success-text);
-  background: var(--success-bg);
-  border: 1px solid var(--success-border);
   border-radius: var(--radius-md);
 }
