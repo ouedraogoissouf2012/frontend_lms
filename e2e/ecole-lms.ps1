@@ -76,6 +76,7 @@ try {
     Appeler '1 demande' 'POST' '/school-requests' @{
         nom_demandeur = 'Admin E2E'; email_demandeur = 'admin@e2e.test'; nom_ecole = 'Ecole creee depuis le LMS E2E'
         # lms_backend#1976 : le type d'etablissement est exige par le serveur.
+        type_etablissement = 'centre_de_formation_professionnelle'
         slug_souhaite = $Slug; usage_prevu = 'E2E en CI, donnees fictives.'
     } -Attendus 201 | Out-Null
 
