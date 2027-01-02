@@ -28,6 +28,7 @@ export const DEMANDES = Object.freeze({
     nom_ecole: 'Institut Horizon E2E',
     slug_souhaite: 'institut-horizon-e2e',
     usage_prevu: 'Licence professionnelle en informatique de gestion, BTS comptabilité (données fictives).',
+    type_etablissement: 'superieur_prive',
   }),
   B: Object.freeze({
     nom_demandeur: 'Moussa Traoré',
@@ -36,6 +37,26 @@ export const DEMANDES = Object.freeze({
     usage_prevu: 'Formations courtes en présentiel (données fictives).',
   }),
 })
+
+/**
+ * #865 E01 : le type d'établissement lu sur chaque carte (le serveur le rend depuis lms_backend#1981). A en porte un ; B,
+ * déposée sans type comme par le formulaire d'avant, dit « Non renseigné », comme le téléphone. Écrit EN CLAIR.
+ */
+export const TYPE_ATTENDU = Object.freeze({
+  A: "Établissement d'enseignement supérieur privé (BTS, licence)",
+  B: 'Non renseigné',
+})
+
+/**
+ * #865 E01 : chaque carte dit le type d'établissement de sa demande, sous l'intitulé « Type d'établissement ».
+ * @param {Record<string, string>} lus le texte lu sous l'intitulé, par demande ('' si l'intitulé est absent)
+ */
+export function controlerLeType(lus) {
+  const defauts = Object.entries(TYPE_ATTENDU)
+    .filter(([cle, attendu]) => (lus[cle] ?? '').trim() !== attendu)
+    .map(([cle, attendu]) => `demande ${cle} : « ${(lus[cle] ?? '').trim() || 'aucun type affiché'} » au lieu de « ${attendu} »`)
+  return defauts.join(' ; ') || null
+}
 
 /**
  * Les chargeurs de l'application : le voile de démarrage (App.vue → PageLoader, qui s'efface en fondu) et celui

@@ -18,7 +18,8 @@ export const ACCROCHE = Object.freeze({
   texte: 'Classes, cours en visio, évaluations et suivi des élèves, au même endroit.',
 })
 
-export const INTRODUCTION = "Quatre informations suffisent. Aucun compte n'est créé avant la validation."
+/** #865 E01 : cinq informations exigées depuis le type d'établissement (le téléphone reste facultatif). */
+export const INTRODUCTION = "Cinq informations suffisent. Aucun compte n'est créé avant la validation."
 
 /** Les 4 points forts : dans le panneau en grand écran, sous « Ce que votre école aura » au téléphone. */
 export const ATOUTS = Object.freeze([

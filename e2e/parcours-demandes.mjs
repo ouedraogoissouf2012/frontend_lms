@@ -6,7 +6,8 @@
 //    technique, aucun jargon, le refus dans une fenêtre de confirmation ; #780 : un motif trop court laisse le bouton
 //    inactif et n'envoie RIEN, la règle est affichée, et un refus réussi se dit près du titre ; #781 : un identifiant
 //    hors règle ne part pas, l'encadré après « Valider » dit l'école ouverte et qu'aucun courriel ne part (le serveur
-//    E2E n'a pas de canal : `MAIL_MAILER=log`), et « Demandes traitées » dit la validée et la refusée.
+//    E2E n'a pas de canal : `MAIL_MAILER=log`), et « Demandes traitées » dit la validée et la refusée. #865 E01 : chaque
+//    carte dit le type d'établissement (A en porte un ; B, sans type, « Non renseigné »).
 // 3. Capture six états (ETATS de demandes.mjs).
 //
 // Joué aussi sur dev (workflow_dispatch, frontend_ref=dev) : les captures AVANT portent les mêmes noms, et les
@@ -22,7 +23,7 @@ import {
   CHARGEURS, DEFAUT_IDENTIFIANT_AFFICHE, DEMANDES, IDENTIFIANT_HORS_REGLE, MOTIF_TROP_COURT, MOTIF_VALIDE, REGLE_AFFICHEE,
   REGLE_IDENTIFIANT_AFFICHEE, STABILISATION_MS, THEMES,
   apiLocale, controlerLaCapture, controlerLEncadre, controlerLeFil, controlerLeRefusBloque, controlerLeSucces,
-  controlerLeTexte, controlerLIdentifiantBloque, controlerUneTraitee, nomDeCapture, resumeMarkdown,
+  controlerLeTexte, controlerLIdentifiantBloque, controlerLeType, controlerUneTraitee, nomDeCapture, resumeMarkdown,
 } from './demandes.mjs'
 
 const [api, sortie] = process.argv.slice(2)
@@ -120,6 +121,8 @@ async function parcourir(page) {
   // L'écran se lit sans traduction.
   noter('fil d’Ariane tiré des titres', controlerLeFil(await page.locator('.breadcrumbs .breadcrumb-item > :not(.separator)').allInnerTexts()))
   noter('ni date technique ni jargon', controlerLeTexte(await page.locator('main, #app').first().innerText()).join(' ; '))
+  const typeDe = (demande) => lire(carte(page, demande).locator('div', { has: page.locator('dt', { hasText: /^\s*Type d'établissement\s*$/ }) }).locator('dd'))
+  noter('#865 E01 : chaque carte dit le type d’établissement', controlerLeType({ A: await typeDe(DEMANDES.A), B: await typeDe(DEMANDES.B) }))
   await capturer(page, 'liste')
 
   // Le refus passe par une fenêtre. #780 (R1) : un motif trop court laisse « Refuser la demande » inactif, la règle
