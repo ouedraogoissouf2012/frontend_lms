@@ -115,7 +115,7 @@ describe('useClasseDetails (#H9)', () => {
     expect(api.etudiants.value).toHaveLength(1)
   })
 
-  it('expose les 6 onglets du personnel, Résultats et Annonce sans compteur (#683, #690)', async () => {
+  it('expose les 7 onglets du personnel, Programme, Résultats et Annonce sans compteur (#683, #690, #913 F5a)', async () => {
     getClasseDetails.mockResolvedValue({
       success: true,
       data: {
@@ -126,9 +126,10 @@ describe('useClasseDetails (#H9)', () => {
     })
     const { api } = await setup('5')
     const ids = api.tabs.value.map(t => t.id)
-    expect(ids).toEqual(['matieres', 'etudiants', 'evaluations', 'planning', 'resultats', 'annonce'])
-    // Le bilan n'est chargé qu'à l'ouverture de l'onglet : aucun compteur n'est inventé.
+    expect(ids).toEqual(['matieres', 'etudiants', 'evaluations', 'planning', 'programme', 'resultats', 'annonce'])
+    // Le bilan et le programme ne sont chargés qu'à l'ouverture de leur onglet : aucun compteur n'est inventé.
     expect(api.tabs.value[4].count).toBeUndefined()
+    expect(api.tabs.value[5].count).toBeUndefined()
     expect(api.tabs.value[0].count).toBe(1)
     expect(api.tabs.value[2].count).toBe(2)
   })
@@ -157,6 +158,18 @@ describe('useClasseDetails (#H9)', () => {
       getClasseDetails.mockResolvedValue({ success: true, data: { classe: {}, etudiants: [] } })
       const { api } = await setup('1')
       expect(api.tabs.value.map(t => t.id).includes('annonce')).toBe(offert)
+    },
+  )
+
+  // #913 (F5a) : l'onglet Programme est celui du personnel de l'ÉCOLE, les lecteurs `formateur` et `gestion` de
+  // GET /lms/classes/{id}/programme ; l'apprenant a sa propre fiche (/student/classes/:id), le supradmin n'y lit rien.
+  it.each([['enseignant', true], ['coordinateur', true], ['admin', true], ['superAdmin', true], ['supradmin', false], ['etudiant', false], ['invite', false]])(
+    'onglet Programme pour %s : %s',
+    async (role, offert) => {
+      session.role = role
+      getClasseDetails.mockResolvedValue({ success: true, data: { classe: {}, etudiants: [] } })
+      const { api } = await setup('1')
+      expect(api.tabs.value.map(t => t.id).includes('programme')).toBe(offert)
     },
   )
 

@@ -13,7 +13,7 @@
       <i class="fa fa-chevron-right semaine-chevron" aria-hidden="true"></i>
     </summary>
     <ul v-if="visibles.length" class="semaine-lignes">
-      <FicheLigne v-for="e in visibles" :key="`${e.genre}-${e.id}`" :element="e" :fuseau="fuseau" :aujourdhui="aujourdhui" />
+      <FicheLigne v-for="e in visibles" :key="`${e.genre}-${e.id}`" :element="e" :fuseau="fuseau" :aujourdhui="aujourdhui" :lecteur="lecteur" />
     </ul>
     <p v-else class="semaine-vide">{{ elements.length ? 'Rien pour ce filtre cette semaine.' : 'Aucune séance ni évaluation cette semaine.' }}</p>
   </details>
@@ -23,12 +23,14 @@
 /**
  * #913 (F3) : une semaine du programme. La semaine en cours est ouverte ; les autres sont repliées avec leur
  * résumé, et le nombre d'éléments manqués reste visible replié.
+ * #913 (F5a) : la portée de l'enseignant (« Mes séances ») choisit les lignes ET le résumé de la semaine.
  */
 import { computed } from 'vue'
 import FicheLigne from './FicheLigne.vue'
 import FichePuces from './FichePuces.vue'
 import { plageDeJours } from '@/utils/ficheDeClasseTemps'
 import { manquesDeLaSemaine, passeLeFiltre, resumeDeLaSemaine } from '@/utils/ficheDeClasseSemaines'
+import { passeLaPortee } from '@/utils/ficheDeClasseChiffres'
 
 const props = defineProps({
   semaine: { type: Object, required: true },
@@ -37,6 +39,8 @@ const props = defineProps({
   fuseau: { type: String, required: true },
   aujourdhui: { type: String, default: null },
   filtre: { type: String, default: 'tout' },
+  lecteur: { type: String, default: 'apprenant' },
+  portee: { type: String, default: 'classe' },
 })
 
 const ETATS = Object.freeze({
@@ -46,8 +50,9 @@ const ETATS = Object.freeze({
 })
 
 const plage = computed(() => plageDeJours(props.semaine.debut, props.semaine.fin))
-const visibles = computed(() => props.elements.filter((e) => passeLeFiltre(e, props.filtre)))
-const resume = computed(() => resumeDeLaSemaine(props.elements))
+const dansLaPortee = computed(() => props.elements.filter((e) => passeLaPortee(e, props.portee)))
+const visibles = computed(() => dansLaPortee.value.filter((e) => passeLeFiltre(e, props.filtre)))
+const resume = computed(() => resumeDeLaSemaine(dansLaPortee.value))
 const pucesDeTete = computed(() => {
   const manquees = manquesDeLaSemaine(props.elements)
   return [ETATS[props.etat], ...(manquees ? [{ ton: 'err', texte: `${manquees} ${manquees > 1 ? 'manquées' : 'manquée'}` }] : [])]

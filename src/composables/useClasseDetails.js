@@ -100,6 +100,12 @@ export function useClasseDetails() {
    * Le serveur juge la classe elle-même (un enseignant, à ses seules classes).
    */
   const peutAnnoncer = computed(() => hasRole(auth.getUser(), [ROLES.ENSEIGNANT, ROLES.COORDINATEUR, ROLES.ADMIN]))
+  /**
+   * #913 (F5a) : le programme semaine par semaine et ses chiffres sont lus par le personnel de l'ÉCOLE, lecteurs
+   * `formateur` et `gestion` de `GET /lms/classes/{id}/programme` (même ensemble de rôles que l'annonce) ; l'apprenant
+   * a sa propre fiche (`/student/classes/:id`), le supradmin de plateforme n'y lit rien. Le serveur juge la classe.
+   */
+  const voitLeProgramme = peutAnnoncer
 
   const tabs = computed(() => [
     { id: 'matieres', label: 'Matières', count: matieres.value?.length || 0 },
@@ -110,6 +116,8 @@ export function useClasseDetails() {
     // #871-b (SEA04) : l'onglet compte la GRILLE HEBDOMADAIRE (`emploi_temps_semaine`), pas les séances : son nom le
     // dit, pour qu'un « 0 » ne contredise pas une séance programmée (section « Séances à venir »).
     { id: 'planning', label: 'Grille hebdomadaire', count: emploiTemps.value?.length || 0 },
+    // #913 (F5a) : sans compteur, la fiche n'est chargée qu'à l'ouverture de l'onglet.
+    ...(voitLeProgramme.value ? [{ id: 'programme', label: 'Programme' }] : []),
     // #683 : sans compteur, le bilan n'est chargé qu'à l'ouverture de l'onglet.
     { id: 'resultats', label: 'Résultats' },
     ...(peutAnnoncer.value ? [{ id: 'annonce', label: 'Annonce' }] : []),
