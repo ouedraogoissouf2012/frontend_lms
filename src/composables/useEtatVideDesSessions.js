@@ -26,7 +26,7 @@ export function useEtatVideDesSessions({ periodes, loading, error, voirArchivees
       const reponse = await trainingSessionsService.list(1, { archivees: true })
       if (numero === derniere) archiveesExistent.value = extractList(reponse).length > 0
     } catch {
-      if (numero === derniere) archiveesExistent.value = true
+      if (numero === derniere) archiveesExistent.value = false
     }
   }
 
