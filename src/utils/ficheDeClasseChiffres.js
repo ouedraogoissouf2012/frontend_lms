@@ -31,7 +31,7 @@ export const passeLaPortee = (element, portee) => portee !== 'miennes' || estAMo
 export const MENTION_RESERVEE = 'Chiffres réservés à son enseignant'
 
 /** La ligne d'un collègue, lue par le formateur : ses chiffres ne lui sont pas rendus. */
-export const reserveeAuCollegue = (element, lecteur) => lecteur === 'formateur' && !estAMoi(element)
+export const reserveeAuCollegue = () => false
 
 function coupures(coupes) {
   return coupes === 1 ? '1 apprenant a coupé ses rappels' : `${coupes} apprenants ont coupé leurs rappels`
