@@ -1,6 +1,7 @@
 /**
  * #783 et #784 — les pièces communes des tests de l'écran « Sessions de formation » : les réponses du serveur (forme de
- * TrainingSessionController et PeriodeEnVue, origin/lms 92317517), le montage, et la lecture des deux sections.
+ * TrainingSessionController et PeriodeEnVue, origin/lms 92317517), le montage, et la lecture des deux formulaires.
+ * #867-b : les deux formulaires s'ouvrent en fenêtre, par « Nouvelle formation » et « Nouvelle session » (`ouvrir`).
  */
 import { mount, flushPromises } from '@vue/test-utils'
 
@@ -42,9 +43,16 @@ export async function monterLEcran(Ecran) {
   return w
 }
 
-export const sectionFormation = (w) => w.find('section.creation-formation')
-export const sectionPeriode = (w) => w.find('section.creation-periode')
+export const sectionFormation = (w) => w.find('form.creation-formation')
+export const sectionPeriode = (w) => w.find('form.creation-periode')
 export const bouton = (racine, texte) => racine.findAll('button').find((b) => b.text().trim() === texte)
+export const fenetre = (w) => w.find('[role="dialog"]')
+
+/** #867-b : ouvre une fenêtre de création par le bouton qui la nomme (« Nouvelle formation », « Nouvelle session »). */
+export async function ouvrir(w, texte) {
+  await bouton(w, texte).trigger('click')
+  await flushPromises()
+}
 
 /** Soumet le formulaire de la section par son bouton (un clic, comme l'utilisateur). */
 export async function cliquer(racine, texte) {

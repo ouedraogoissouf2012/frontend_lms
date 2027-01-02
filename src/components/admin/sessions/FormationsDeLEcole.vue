@@ -1,7 +1,7 @@
 <template>
   <section class="formations" aria-labelledby="formations-titre">
     <h3 id="formations-titre">Formations de l'école</h3>
-    <!-- La lecture qui a échoué est dite en alerte dans la section 2, où elle bloque la création d'une période. -->
+    <!-- La lecture qui a échoué est aussi dite en alerte dans la fenêtre « Nouvelle session », où elle bloque la création. -->
     <p v-if="erreur" class="formations__vide">{{ erreur }}</p>
     <p v-else-if="programmes.length === 0" class="formations__vide">Aucune formation pour l'instant.</p>
     <!-- tabindex : une liste qui défile se parcourt aussi au clavier. -->
@@ -17,8 +17,8 @@
 
 <script setup>
 /**
- * #783 (D2 de l'ARRÊT 1) — les formations de l'école, sous le formulaire qui les crée : celle qui vient d'être créée
- * se voit, marquée « Nouvelle ». Le contrat d'aujourd'hui (GET /programs) ne rend que le titre et la version : la
+ * #783 (D2 de l'ARRÊT 1) — les formations de l'école : celle qui vient d'être créée se voit, marquée « Nouvelle ».
+ * #867-b : une carte de la page, sur la liste des sessions ; la formation se crée dans sa fenêtre. Le contrat d'aujourd'hui (GET /programs) ne rend que le titre et la version : la
  * description, le nombre de périodes et la modification attendent lms_backend#1904. Rien n'est déduit des périodes
  * chargées (paginées, archivées masquées) : ce serait un compte inventé.
  */
@@ -36,8 +36,17 @@ defineProps({
 .formations {
   display: grid;
   gap: var(--spacing-sm);
-  padding-block-start: var(--spacing-md);
-  border-block-start: 1px solid var(--border-primary);
+  padding: var(--spacing-lg);
+  margin-bottom: var(--spacing-md);
+  background: var(--card-bg);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+}
+
+.formations h3 {
+  margin: 0;
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 .formations__vide {

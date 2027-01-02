@@ -4,6 +4,7 @@ import { trainingSessionsService } from '@/services/trainingSessions'
 import { useConfirm } from '@/composables/useConfirm'
 import { CONSEQUENCES_A_CONFIRMER, IRREVERSIBLES, LIBELLES_TRANSITION } from '@/constants/trainingSessionTransitions'
 import { ERROR_MESSAGES } from '@/constants/errorMessages'
+import { estPannePassagere } from '@/utils/pannePassagere'
 
 const PHASES = {
   a_venir: 'À venir',
@@ -63,6 +64,8 @@ export function useAdminTrainingSessions() {
   const periodes = ref([])
   const loading = ref(false)
   const error = ref('')
+  // #867-b (CL05) : « Réessayer » sur une panne passagère seulement, jamais sur un refus (403, 404…).
+  const peutReessayer = ref(false)
   const notice = ref('')
   const page = ref(1)
   const lastPage = ref(1)
@@ -87,6 +90,7 @@ export function useAdminTrainingSessions() {
   async function load(cible = page.value) {
     loading.value = true
     error.value = ''
+    peutReessayer.value = false
     periodeNouvelleId.value = null
     try {
       const response = await trainingSessionsService.list(cible, { archivees: voirArchivees.value })
@@ -96,6 +100,7 @@ export function useAdminTrainingSessions() {
       return true
     } catch (err) {
       error.value = err.userMessage || 'Impossible de charger les sessions.'
+      peutReessayer.value = estPannePassagere(err)
       periodes.value = []
       return false
     } finally {
@@ -280,7 +285,7 @@ export function useAdminTrainingSessions() {
   }
 
   return {
-    periodes, loading, error, notice, page, lastPage,
+    periodes, loading, error, peutReessayer, notice, page, lastPage,
     programmeNouveauId, periodeNouvelleId, estOccupee, voirArchivees, programmes, programmesErreur, programmesTronques,
     load, formationCreee, periodeCreee, transitionner, basculerArchivees, chargerProgrammes,
     majPeriode, supprimer, designerEnCours,

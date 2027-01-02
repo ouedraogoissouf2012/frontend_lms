@@ -7,33 +7,44 @@
           <!-- #606 : à quoi sert l'écran, en une phrase prouvée par le back (les dates, le brouillon, les transitions). -->
           <p class="page-subtitle">Créez une formation (son programme), puis ses périodes : chacune porte ses dates (inscriptions, début et fin des cours, attestation) et avance de brouillon à publiée, puis close et archivée.</p>
         </div>
-        <button type="button" class="refresh-btn" :disabled="loading" @click="load()">
-          Actualiser
-        </button>
+        <!-- #867-b (UX01, décision du 23/12) : les créations s'ouvrent en fenêtre sur la liste. « Nouvelle session »
+             d'abord : une session se crée pour une formation existante (#866) ; « Nouvelle formation » est secondaire. -->
+        <div class="header-actions">
+          <button ref="boutonNouvelleSession" type="button" class="btn-nouvelle" @click="ouvrirSession">Nouvelle session</button>
+          <button ref="boutonNouvelleFormation" type="button" class="refresh-btn" @click="ouvrirFormation">Nouvelle formation</button>
+          <button type="button" class="refresh-btn" :disabled="loading" @click="load()">
+            Actualiser
+          </button>
+        </div>
       </div>
 
-      <p v-if="error" class="banner" role="alert">{{ error }}</p>
+      <!-- #867-b (CL05) : l'erreur de chargement n'est pas un état vide ; « Réessayer » sur une panne passagère seulement. -->
+      <div v-if="error" class="banner erreur-de-chargement" role="alert">
+        <span>{{ error }}</span>
+        <button v-if="peutReessayer" type="button" class="refresh-btn" @click="load()">Réessayer</button>
+      </div>
       <!-- Présente DÈS LE MONTAGE (revue #441, A4) : une région d'annonce créée avec
            son contenu n'est pas toujours lue. Vide, elle ne prend aucune place. -->
       <p class="status-region" :class="{ banner: notice }" role="status" aria-live="polite">{{ notice }}</p>
+      <!-- #867-b : une création en fenêtre se dit ICI, avec l'étape suivante et le moyen d'y aller. -->
+      <CreationAnnoncee :creation="derniereCreation" @voir="voirPeriode" @creer-session="ouvrirSession" />
 
-      <!-- #783 : la formation se crée, et sa réussite se dit, DANS sa section ; la liste des formations est dessous. -->
-      <FormationCreation
+      <NouvelleFormationFenetre v-model="formationOuverte" @creee="formationCreeeEnFenetre" />
+      <NouvelleSessionFenetre
+        v-model="sessionOuverte"
         :programmes="programmes"
         :programmes-erreur="programmesErreur"
         :programmes-tronques="programmesTronques"
-        :nouveau-id="programmeNouveauId"
-        @creee="formationCreee"
+        :formation-choisie="formationRetenue"
+        @creee="sessionCreeeEnFenetre"
       />
 
-      <!-- #784 : la période se crée, et sa réussite se dit, DANS sa section ; elle est ensuite en tête de la liste. -->
-      <PeriodeCreation
+      <!-- #783 : les formations de l'école ; celle qui vient d'être créée est marquée « Nouvelle ». -->
+      <FormationsDeLEcole
         :programmes="programmes"
-        :programmes-erreur="programmesErreur"
-        :programmes-tronques="programmesTronques"
-        :formation-choisie="programmeNouveauId"
-        @creee="periodeCreee"
-        @voir="voirPeriode"
+        :erreur="programmesErreur"
+        :tronques="programmesTronques"
+        :nouveau-id="programmeNouveauId"
       />
 
       <!-- #611 : les archivées sont masquées par défaut (lms_backend#1290) ; cette case les montre. -->
@@ -43,7 +54,7 @@
       </p>
 
       <ContentLoader v-if="loading" text="Chargement des sessions..." />
-      <p v-else-if="periodes.length === 0">{{ voirArchivees ? 'Aucune période pour le moment.' : ERROR_MESSAGES.periodesArchiveesMasquees }}</p>
+      <SessionsEtatVide v-else-if="etatVide" :etat="etatVide" @creer="ouvrirSession" />
 
       <TrainingPeriodCard
         v-for="p in periodes"
@@ -68,22 +79,53 @@
 </template>
 
 <script setup>
-import { nextTick, onMounted } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 import DashboardLayout from '@/components/layout/DashboardLayout.vue'
 import ContentLoader from '@/components/common/ContentLoader.vue'
 import TrainingPeriodCard from '@/components/admin/TrainingPeriodCard.vue'
-import FormationCreation from '@/components/admin/sessions/FormationCreation.vue'
-import PeriodeCreation from '@/components/admin/sessions/PeriodeCreation.vue'
+import CreationAnnoncee from '@/components/admin/sessions/CreationAnnoncee.vue'
+import FormationsDeLEcole from '@/components/admin/sessions/FormationsDeLEcole.vue'
+import NouvelleFormationFenetre from '@/components/admin/sessions/NouvelleFormationFenetre.vue'
+import NouvelleSessionFenetre from '@/components/admin/sessions/NouvelleSessionFenetre.vue'
+import SessionsEtatVide from '@/components/admin/sessions/SessionsEtatVide.vue'
 import { useAdminTrainingSessions } from '@/composables/useAdminTrainingSessions'
-import { ERROR_MESSAGES } from '@/constants/errorMessages'
+import { useEtatVideDesSessions } from '@/composables/useEtatVideDesSessions'
+import { useFenetreDeCreation } from '@/composables/useFenetreDeCreation'
 
 
 const {
-  periodes, loading, error, notice, page, lastPage,
+  periodes, loading, error, peutReessayer, notice, page, lastPage,
   programmeNouveauId, periodeNouvelleId, estOccupee, voirArchivees, programmes, programmesErreur, programmesTronques,
   load, formationCreee, periodeCreee, transitionner, basculerArchivees, chargerProgrammes,
   majPeriode, supprimer, designerEnCours,
 } = useAdminTrainingSessions()
+
+const { etat: etatVide } = useEtatVideDesSessions({ periodes, loading, error, voirArchivees })
+
+/**
+ * #867-b : les deux fenêtres de création et la dernière création, que la page annonce. Un succès ferme la fenêtre, puis
+ * relit : les formations, ou la liste des sessions (la nouvelle en tête, marquée « Nouvelle »). La fenêtre « Nouvelle
+ * session » rouvre un formulaire vide, sa formation présélectionnée : la dernière créée, ou celle de la dernière
+ * session créée (#784 : la formation reste choisie d'une création à la suivante).
+ */
+const derniereCreation = ref(null)
+const formationRetenue = ref(null)
+const retenir = (id) => { if (Number.isInteger(id)) formationRetenue.value = id }
+// `boutonNouvelle…` : les références de gabarit des boutons de l'en-tête, où le focus revient si l'ouvreur a disparu.
+const {
+  ouverte: formationOuverte, boutonNouveau: boutonNouvelleFormation, ouvrir: ouvrirFormation, surCreation: formationCreeeEnFenetre,
+} = useFenetreDeCreation(async (programme) => {
+  derniereCreation.value = { genre: 'formation', objet: programme }
+  retenir(programme?.id)
+  await formationCreee(programme)
+})
+const {
+  ouverte: sessionOuverte, boutonNouveau: boutonNouvelleSession, ouvrir: ouvrirSession, surCreation: sessionCreeeEnFenetre,
+} = useFenetreDeCreation(async (periode) => {
+  derniereCreation.value = { genre: 'session', objet: periode }
+  retenir(periode?.program_id)
+  await periodeCreee(periode)
+})
 
 /**
  * Après une transition, le bouton cliqué a disparu (il n'est plus permis) : le focus
@@ -105,7 +147,7 @@ onMounted(() => {
   chargerProgrammes()
 })
 
-/** #784 : « Voir la période » porte le focus sur sa carte, en tête de liste. */
+/** #784, #867-b : « Voir la session » porte le focus sur sa carte, en tête de liste. */
 async function voirPeriode(id) {
   await nextTick()
   const carte = document.querySelector(`[data-periode-id="${id}"]`)
@@ -117,9 +159,42 @@ async function voirPeriode(id) {
 <style scoped lang="scss">
 @use '../../assets/styles/admin-shared';
 
-/* #778 : aucune largeur maximale — un formulaire occupe toute la largeur de la page. */
+/* #778 : aucune largeur maximale. #867-b : les formulaires de création s'ouvrent en fenêtre (décision du 23/12). */
 .admin-institutions-container {
   padding: var(--spacing-xl);
+}
+
+.header-section {
+  flex-wrap: wrap;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.btn-nouvelle {
+  padding: var(--spacing-md) var(--spacing-lg);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-nouvelle:hover {
+  background: var(--btn-primary-hover);
+}
+
+.erreur-de-chargement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm) var(--spacing-md);
+  color: var(--error-text);
 }
 
 .banner,

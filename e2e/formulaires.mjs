@@ -24,6 +24,7 @@ const EXCLU_843 = 'décision du user 14/12, #843 : interface d’avant #801 (car
 const EXCLU_847 = 'décision du user 14/12, #847 : maquette « Proposition 2 » validée (formulaire de 440px au plus, à côté d’un panneau), mesurée par parcours-ouvrir-une-ecole.mjs'
 const EXCLU_856 = 'décision du user 15/12, #856 : maquette « Rejoindre une classe » validée (carte de 480px au plus, centrée), mesurée par parcours-rejoindre-une-classe.mjs'
 const EXCLU_867 = 'décision du user 23/12, #867 : la création de classe s’ouvre en fenêtre modale sur la liste, mesurée par parcours-fenetre-classes.mjs'
+const EXCLU_867_B = 'décision du user 23/12, #867 : la création de session et de formation s’ouvre en fenêtre modale sur la liste, mesurée par parcours-fenetre-sessions.mjs'
 export const ECRANS = Object.freeze([
   { id: 'connexion', compte: 'public', chemin: '/login', exclu: EXCLU_843 },
   { id: 'mot-de-passe-oublie', compte: 'public', chemin: '/forgot-password', exclu: EXCLU_843 },
@@ -45,7 +46,7 @@ export const ECRANS = Object.freeze([
   { id: 'admin-matieres', compte: 'admin', chemin: '/admin/matieres', ouvrir: [{ bouton: 'Nouvelle matière' }] },
   { id: 'admin-reglages', compte: 'admin', chemin: '/admin/settings' },
   { id: 'admin-mot-de-passe', compte: 'admin', chemin: '/admin/settings', ouvrir: [{ bouton: 'Ouvrir le formulaire de changement de mot de passe' }], modale: true },
-  { id: 'admin-periodes', compte: 'admin', chemin: '/admin/training-sessions' },
+  { id: 'admin-periodes', compte: 'admin', chemin: '/admin/training-sessions', exclu: EXCLU_867_B },
   { id: 'admin-emplois-du-temps', compte: 'admin', chemin: '/admin/emplois-du-temps' },
   { id: 'admin-emploi-du-temps', compte: 'admin', chemin: '/admin/emplois-du-temps/:id', nonTeste: 'le jeu ne crée aucun emploi du temps' },
   { id: 'admin-classes', compte: 'admin', chemin: '/admin/enrolment-codes', exclu: EXCLU_867 },
