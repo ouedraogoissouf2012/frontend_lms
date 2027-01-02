@@ -42,7 +42,19 @@
               <p class="detail-value">{{ seance.salle || 'Non spécifiée' }}</p>
             </div>
           </div>
+
+          <!-- #947 : l'enseignant responsable, comme sur les cartes de la gestion (SeancesList). -->
+          <div class="detail-item" :title="`Enseignant responsable : ${nomDuResponsable}`">
+            <i class="fa fa-user detail-icon" aria-hidden="true"></i>
+            <div>
+              <p class="detail-label">Responsable</p>
+              <p class="detail-value" data-test="responsable-de-seance">{{ nomDuResponsable }}</p>
+            </div>
+          </div>
         </div>
+        <!-- #947 (#871-d) : le compte du responsable attend son activation ; rien sinon. Pleine largeur sous la grille,
+             comme l'en-tête de la fiche de la séance : dans la colonne d'un détail, l'explication serait trop étroite. -->
+        <InvitationEnAttente :enseignant="seance.enseignant" />
       </div>
 
       <!-- Toggle Visio -->
@@ -77,13 +89,14 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { VALEUR_ABSENTE } from '@/constants/valeursAbsentes'
 import { formatTime as fmtTime } from '@/utils/formatters'
 import { finEstimee } from '@/utils/seanceStatut'
 /**
  * Carte d'une séance côté coordinateur (#H6 ≤300) : infos (date/horaire/classe/
- * salle), bouton d'activation visio et panneau visio (CoordinatorVisioPanel)
- * quand la visio est activée. Présentation pure extraite VERBATIM ; émet
+ * salle, responsable et, #947, l'invitation en attente de ce dernier), bouton d'activation visio et panneau visio
+ * (CoordinatorVisioPanel) quand la visio est activée. Présentation pure extraite VERBATIM ; émet
  * `toggle`, `show-participants`, `join`, et `updated` (lms_backend#1121). `formatDate`/`formatTime` redéfinis
  * localement (copie verbatim) pour l'indépendance du composant.
  */
@@ -92,14 +105,23 @@ import SeanceEditAction from '@/components/seances/SeanceEditAction.vue'
 import SeanceAppelAction from '@/components/seances/SeanceAppelAction.vue'
 import SeanceTypeBadge from '@/components/seances/SeanceTypeBadge.vue'
 import SeanceFacultativeBadge from '@/components/seances/SeanceFacultativeBadge.vue'
+import InvitationEnAttente from '@/components/seances/InvitationEnAttente.vue'
 
-defineProps({
+const props = defineProps({
   seance: { type: Object, required: true },
   // #794 : la séance qu'on vient de créer, mise en évidence au retour à la liste.
   enEvidence: { type: Boolean, default: false }
 })
 
 defineEmits(['toggle', 'show-participants', 'join', 'updated'])
+
+// #947 : le nom puis le prénom, comme la carte de « Séances » ; le serveur rend le nom complet dans `nom`, et « Non
+// assigné » sans enseignant (SeanceIdentite). Un nom absent se dit par la valeur du catalogue, jamais par un vide.
+const nomDuResponsable = computed(() => {
+  const { nom, prenom } = props.seance.enseignant ?? {}
+  return [nom, prenom].filter((part) => typeof part === 'string' && part.trim() !== '').join(' ')
+    || VALEUR_ABSENTE.enseignant
+})
 
 // #283 : délègue au formatter canonique (repli local conservé).
 const formatTime = (isoTimestamp) => fmtTime(isoTimestamp, { fallback: VALEUR_ABSENTE.heureNonFixee })

@@ -792,6 +792,19 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/responsable-choisi.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/responsable-choisi-prepare.json"
           en_e2e node "$PWD/outils/parcours-responsable-choisi.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/responsable-choisi-prepare.json" "$PWD/sortie"
 
+      # #947 : la carte de seance du coordinateur (« Seances & Visio ») dit son responsable. Une classe neuve, deux
+      # eligibles : un TP dont le responsable est un enseignant DEDIE en attente d activation, et un TP de controle dont
+      # le responsable est le formateur active. Le coordinateur, a 1920 puis a 390, clair et sombre : le nom sur chaque
+      # carte, la mention sur le TP seul ; « Modifier » le controle (#964) vers l enseignant en attente, puis retour au
+      # formateur : la carte relue dit chaque fois le responsable, et la mention seulement pendant l attente.
+      - name: La carte de seance du coordinateur dit son responsable (#947, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e php "$PWD/mesure/e2e/carte-coordinateur.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/carte-coordinateur-prepare.json"
+          en_e2e node "$PWD/outils/parcours-carte-coordinateur.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/carte-coordinateur-prepare.json" "$PWD/sortie"
+
       # #871-d (recette du 22/12, VIS04, p. 24) : l invitation en attente du responsable. Un enseignant DEDIE, compte en
       # attente d activation, responsable d un TP de demain ; un TP de controle dont le responsable est active. L admin
       # puis le coordinateur, a 1920 puis a 390, clair et sombre : la carte de « Seances », la confirmation « Programmer en
@@ -910,6 +923,7 @@ jobs:
             cat sortie/fenetre-classes.md 2>/dev/null || echo "(pas de parcours de la fenetre Nouvelle classe)"
             cat sortie/responsable-choisi.md 2>/dev/null || echo "(pas de parcours du responsable choisi)"
             cat sortie/invitation-en-attente.md 2>/dev/null || echo "(pas de parcours de l invitation en attente du responsable)"
+            cat sortie/carte-coordinateur.md 2>/dev/null || echo "(pas de parcours de la carte de seance du coordinateur)"
             cat sortie/fenetre-sessions.md 2>/dev/null || echo "(pas de parcours de la fenetre Nouvelle session)"
             cat sortie/fiche-personnel.md 2>/dev/null || echo "(pas de parcours de l onglet Programme du personnel)"
             cat sortie/connexions-par-minute.md 2>/dev/null || echo "(pas de releve des connexions par minute)"
@@ -1052,6 +1066,9 @@ jobs:
             sortie/invitation-en-attente.json
             sortie/invitation-en-attente.md
             sortie/invitation-en-attente-prepare.json
+            sortie/carte-coordinateur.json
+            sortie/carte-coordinateur.md
+            sortie/carte-coordinateur-prepare.json
             sortie/fenetre-sessions.json
             sortie/fenetre-sessions.md
             sortie/fiche-personnel.json
