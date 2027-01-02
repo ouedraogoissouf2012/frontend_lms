@@ -71,12 +71,14 @@ export async function reserverUneConnexion({
 }
 
 /**
+ * @param {{ resterConnecte?: boolean }} [options] #956 : coche « Rester connecté » (décochée par défaut, comme l'écran)
  * @returns {Promise<{ connecte: boolean, alerte: string }>} l'alerte affichée quand la connexion échoue
  */
-export async function connecter(page, base, email, motDePasse) {
+export async function connecter(page, base, email, motDePasse, { resterConnecte = false } = {}) {
   await page.goto(`${base}/login`, { waitUntil: 'domcontentloaded' })
   await page.fill('#username', email)
   await page.fill('#password', motDePasse)
+  if (resterConnecte) await page.check('#rester-connecte')
   const attente = await reserverUneConnexion()
   if (attente > 0) console.log(`[connexion] ${Math.round(attente / 1000)} s d'attente : budget de connexions pris (#894)`)
   await page.click('button[type="submit"]')

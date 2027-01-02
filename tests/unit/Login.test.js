@@ -41,7 +41,8 @@ describe('Login.vue (#278)', () => {
     await w.find('#username').setValue('prof.bede')
     await w.find('#password').setValue('secret1')
     await submit(w)
-    expect(authMock.login).toHaveBeenCalledWith('prof.bede', 'secret1')
+    // #956 (modification DÉCLARÉE) : la case « Rester connecté », décochée par défaut, est transmise.
+    expect(authMock.login).toHaveBeenCalledWith('prof.bede', 'secret1', { resterConnecte: false })
   })
 
   it('succès enseignant → redirige vers /teacher/dashboard (rôle réel normalisé)', async () => {
@@ -173,5 +174,24 @@ describe('Login.vue — l’échec de connexion est annoncé (role="alert")', ()
   it('sans échec, aucune région alert', () => {
     const { w } = mountLogin()
     expect(w.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  // front#956 (lms_backend#1913, T56, décision du user du 01/01/2027).
+  it('#956 — une case « Rester connecté », étiquetée, DÉCOCHÉE par défaut', () => {
+    const { w } = mountLogin()
+    const caseAcocher = w.find('input#rester-connecte[type="checkbox"]')
+    expect(caseAcocher.exists()).toBe(true)
+    expect(caseAcocher.element.checked).toBe(false)
+    expect(w.find('label[for="rester-connecte"]').text()).toBe('Rester connecté')
+  })
+
+  it('#956 — cochée, la connexion demande de garder la session sur cet appareil', async () => {
+    authMock.login.mockResolvedValue({ success: true, data: { user: { role: 'enseignant' } } })
+    const { w } = mountLogin()
+    await w.find('#username').setValue('prof.bede')
+    await w.find('#password').setValue('secret1')
+    await w.find('#rester-connecte').setValue(true)
+    await submit(w)
+    expect(authMock.login).toHaveBeenCalledWith('prof.bede', 'secret1', { resterConnecte: true })
   })
 })
