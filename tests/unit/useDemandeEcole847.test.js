@@ -25,6 +25,7 @@ const VALIDE = {
   email_demandeur: 'direction@monecole.ci',
   nom_ecole: "Institut Supérieur d'Abidjan",
   usage_prevu: 'Licence informatique et BTS gestion, en ligne',
+  type_etablissement: 'lycee_ou_college',
 }
 
 describe('#847 — useDemandeEcole : quand une erreur se montre', () => {
@@ -57,7 +58,7 @@ describe('#847 — useDemandeEcole : quand une erreur se montre', () => {
     expect(d.envoiRefuse.value).toBe(true)
     expect(d.aCorriger.value.map((c) => c.cle)).toEqual(['email_demandeur', 'usage_prevu'])
     expect(d.erreurs.value).toEqual({ email_demandeur: SANS_FIN, usage_prevu: COURT })
-    expect(d.valides.value).toEqual(['nom_demandeur', 'nom_ecole'])
+    expect(d.valides.value).toEqual(['nom_demandeur', 'nom_ecole', 'type_etablissement'])
     d.modifier('usage_prevu', 'Licence informatique')
     expect(d.aCorriger.value.map((c) => c.cle)).toEqual(['email_demandeur'])
   })

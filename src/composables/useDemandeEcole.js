@@ -1,6 +1,6 @@
 import { computed, reactive, ref } from 'vue'
 import { useSchoolRequest } from '@/composables/useSchoolRequest'
-import { CHAMPS, chargeUtile, erreursDuServeur, validerChamp, validerLeFormulaire } from '@/utils/demandeEcole'
+import { CHAMPS, champActif, chargeUtile, erreursDuServeur, validerChamp, validerLeFormulaire } from '@/utils/demandeEcole'
 import { PAYS_PAR_DEFAUT, paysDuNumero, remplacerIndicatif } from '@/utils/indicatifsPays'
 
 const FACULTATIFS = new Set(CHAMPS.filter((c) => c.facultatif).map((c) => c.cle))
@@ -14,6 +14,9 @@ const FACULTATIFS = new Set(CHAMPS.filter((c) => c.facultatif).map((c) => c.cle)
  *
  * #865 T53 : le pays de l'indicatif du téléphone (`pays_telephone`, « CI » par défaut) est rangé avec les valeurs ; un
  * indicatif saisi en tête du numéro le fait suivre, et choisir un pays remplace l'indicatif saisi.
+ *
+ * #865 E01 : changer le type d'établissement efface aussi la 422 de sa précision, qui peut disparaître de la page ; un
+ * champ inactif n'est jamais coché ni listé dans l'encadré.
  *
  * L'envoi passe par useSchoolRequest (le service et le message d'échec du front) ; ce composable n'appelle jamais le
  * réseau lui-même.
@@ -34,7 +37,9 @@ export function useDemandeEcole() {
 
   const erreurs = computed(() => {
     const out = {}
-    for (const { cle } of CHAMPS) {
+    for (const champ of CHAMPS) {
+      const { cle } = champ
+      if (!champActif(champ, valeurs)) continue
       const message = serveur[cle] ?? (juge(cle) ? validerChamp(cle, valeurs[cle], valeurs) : null)
       if (message) out[cle] = message
     }
@@ -46,7 +51,7 @@ export function useDemandeEcole() {
 
   /** Les champs jugés, remplis et sans erreur : la maquette les coche. */
   const valides = computed(() => CHAMPS
-    .filter((c) => juge(c.cle) && !erreurs.value[c.cle] && String(valeurs[c.cle]).trim())
+    .filter((c) => champActif(c, valeurs) && juge(c.cle) && !erreurs.value[c.cle] && String(valeurs[c.cle]).trim())
     .map((c) => c.cle))
 
   const erreurGenerale = computed(() => echec.value || horsChamp.value.join(' '))
@@ -54,6 +59,7 @@ export function useDemandeEcole() {
   function modifier(cle, valeur) {
     valeurs[cle] = valeur
     delete serveur[cle]
+    for (const lie of CHAMPS) if (lie.condition?.cle === cle) delete serveur[lie.cle]
     if (cle === 'telephone_demandeur') valeurs.pays_telephone = paysDuNumero(valeur, valeurs.pays_telephone) ?? valeurs.pays_telephone
   }
 

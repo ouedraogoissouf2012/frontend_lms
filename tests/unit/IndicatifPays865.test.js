@@ -165,6 +165,8 @@ describe('#865 T53 — la page : ce qui part au serveur', () => {
   const monter = () => mount(SchoolRequest, { attachTo: document.body, global: { stubs: { 'router-link': RouterLinkStub, RouterLink: RouterLinkStub } } })
   async function remplir(w, telephone) {
     for (const [cle, valeur] of Object.entries(VALIDE)) await w.find(`#${cle}`).setValue(valeur)
+    // #865 E01 : le type d'établissement, exigé, se choisit par un bouton radio.
+    await w.find('input[type="radio"][name="type_etablissement"][value="lycee_ou_college"]').setValue(true)
     await w.findAll('button').find((b) => b.attributes('aria-expanded') && b.attributes('aria-controls') === 'demande-facultatifs').trigger('click')
     await w.find('#telephone_demandeur').setValue(telephone)
   }
