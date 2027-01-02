@@ -12,6 +12,10 @@
 
     <dl class="demande__details">
       <div class="demande__detail">
+        <dt>Type d'établissement</dt>
+        <dd>{{ libelleDuType(demande.type_etablissement, demande.type_etablissement_precision) }}</dd>
+      </div>
+      <div class="demande__detail">
         <dt>Demandeur</dt>
         <dd>{{ demande.nom_demandeur }}</dd>
       </div>
@@ -93,6 +97,8 @@ import { computed, nextTick, ref, useId, watch } from 'vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ChampFormulaire from '@/components/ui/ChampFormulaire.vue'
 import { defautDeLIdentifiant, REGLE_IDENTIFIANT } from '@/utils/identifiantEcole'
+// #865 E01 : le type de l'école (lms_backend#1981), « Non renseigné » pour une demande déposée sans lui.
+import { libelleDuType } from '@/constants/typesEtablissement'
 import { formatDateHeure } from '@/utils/formatters'
 
 /** Les statuts du contrat serveur (lms#1882). Un statut inconnu n'a pas de badge : jamais un libellé brut. */

@@ -75,7 +75,10 @@ describe('#779 — une demande se lit d’un coup d’œil', () => {
   it('chaque information porte son libellé : plus de « nom — courriel » collés', async () => {
     const w = await monter()
 
+    // #865 E01 : le type d'établissement, « Non renseigné » pour une demande déposée sans lui (le serveur l'accepte
+    // depuis lms_backend#1981 ; la fixture n'en porte pas).
     expect(details(carte(w, 1))).toEqual({
+      "Type d'établissement": 'Non renseigné',
       Demandeur: 'Demandeur 1',
       Courriel: 'demandeur1@ecole.test',
       Téléphone: '+225 07 00 00 00',
