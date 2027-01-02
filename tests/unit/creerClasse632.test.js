@@ -190,6 +190,8 @@ describe('#632 — le formulaire « Nouvelle classe »', () => {
     })
     const w = mount(ClasseCreation)
     await champ(w, 'libelle').setValue('6e C fictive')
+    // #868-a (modification DÉCLARÉE) : la capacité est un choix obligatoire (CL09).
+    await w.find('input[type="radio"][value="sans_limite"]').setValue(true)
     await w.find('form').trigger('submit')
     await w.find('form').trigger('submit')
     liberer()

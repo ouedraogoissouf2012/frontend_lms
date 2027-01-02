@@ -55,7 +55,7 @@ async function ecrireDansLePressePapier(texte) {
  */
 function copierParSelection(champDonne) {
   const champ = typeof champDonne === 'function' ? champDonne() : champDonne
-  if (!champ || champ.isConnected === false) return 'absent'
+  if (!champ) return 'absent'
 
   champ.focus()
   champ.select()

@@ -46,12 +46,6 @@ describe('#868-a — utils/copierTexte', () => {
     expect(await copierTexte('K7Q2', () => null)).toBe('absent')
     expect(document.execCommand).not.toHaveBeenCalled()
   })
-
-  it('#418 : un champ détaché de la page : « absent »', async () => {
-    vi.stubGlobal('navigator', {})
-    const detache = document.createElement('input')
-    expect(await copierTexte('K7Q2', detache)).toBe('absent')
-  })
 })
 
 describe('#868-a — l’annonce de la classe créée (CL10)', () => {

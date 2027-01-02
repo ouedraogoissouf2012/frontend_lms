@@ -204,7 +204,7 @@ defineExpose({ occupe })
 
 .creation-places {
   display: grid;
-  gap: var(--spacing-xs, var(--spacing-sm));
+  gap: var(--spacing-xs);
   padding-left: var(--spacing-lg);
 }
 
