@@ -86,7 +86,9 @@ describe('#871-d — le pas du flux E2E', () => {
   const flux = lire('.github/workflows/e2e.yml')
   const NOM_PAS = '- name: L invitation en attente du responsable (#871-d'
 
-  it('joué même si un parcours précédent a rougi, juste avant le relevé #894', () => {
+  // #947 : le pas de la carte du coordinateur prend la dernière place avant #894 ; celui-ci reste avant le relevé, et
+  // son propre pas se lit jusqu'au suivant (harmonisation des gardes d'ordre : frontend_lms#970).
+  it('joué même si un parcours précédent a rougi, avant le relevé #894', () => {
     const debut = flux.indexOf(NOM_PAS)
     const releve = flux.indexOf('- name: Connexions par minute contre le limiteur (#894)')
     expect(debut).toBeGreaterThan(-1)
