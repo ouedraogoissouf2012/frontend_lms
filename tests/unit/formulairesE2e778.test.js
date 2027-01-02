@@ -85,10 +85,12 @@ describe('#843 — les écrans exclus par décision du user', () => {
   it('exactement les 3 pages d’accès mesurées ; l’activation reste NON TESTÉE pour sa propre raison', () => {
     // #856 (modification DÉCLARÉE de ce test figé) : « Rejoindre une classe » suit sa maquette validée (carte de 480px).
     // #867-a (modification DÉCLARÉE de ce test figé) : la création de classe s'ouvre en FENÊTRE (décision du 23/12).
-    expect(ECRANS.filter((e) => 'exclu' in e).map((e) => e.id)).toEqual(['connexion', 'mot-de-passe-oublie', 'ouvrir-une-ecole', 'eleve-rejoindre', 'admin-classes'])
+    // #867-b (idem) : la création de session et de formation aussi.
+    expect(ECRANS.filter((e) => 'exclu' in e).map((e) => e.id)).toEqual(['connexion', 'mot-de-passe-oublie', 'ouvrir-une-ecole', 'eleve-rejoindre', 'admin-periodes', 'admin-classes'])
     // #847 (modification DÉCLARÉE de ce test figé) : /ouvrir-une-ecole reste exclu, pour la maquette validée.
     expect(ECRANS.filter((e) => 'exclu' in e).map((e) => [e.id, (/#8\d\d/.exec(e.exclu) ?? [''])[0]])).toEqual([
-      ['connexion', '#843'], ['mot-de-passe-oublie', '#843'], ['ouvrir-une-ecole', '#847'], ['eleve-rejoindre', '#856'], ['admin-classes', '#867'],
+      ['connexion', '#843'], ['mot-de-passe-oublie', '#843'], ['ouvrir-une-ecole', '#847'], ['eleve-rejoindre', '#856'], ['admin-periodes', '#867'],
+      ['admin-classes', '#867'],
     ])
     expect(ECRANS.filter((e) => 'exclu' in e).every((e) => /^décision du user (?:1[45]|23)\/12, #8(?:4[37]|56|67) : .*mesurée? par parcours-/.test(e.exclu))).toBe(true)
     expect(ECRANS.find((e) => e.id === 'activation')).toEqual(expect.objectContaining({ nonTeste: expect.any(String) }))

@@ -138,7 +138,7 @@ describe('#947 — le pas du flux E2E', () => {
   const flux = lire('.github/workflows/e2e.yml')
   const NOM_PAS = '- name: La carte de seance du coordinateur dit son responsable (#947'
 
-  it('joué même si un parcours précédent a rougi, juste avant le relevé #894 ; résumé et sorties gardés', () => {
+  it('joué même si un parcours précédent a rougi, avant le relevé #894 ; résumé et sorties gardés', () => {
     const debut = flux.indexOf(NOM_PAS)
     const releve = flux.indexOf('- name: Connexions par minute contre le limiteur (#894)')
     expect(debut).toBeGreaterThan(-1)
@@ -148,7 +148,10 @@ describe('#947 — le pas du flux E2E', () => {
     expect(etape).toContain('mkdir -p outils && cp mesure/e2e/*.mjs outils/')
     expect(etape).toContain('en_e2e php "$PWD/mesure/e2e/carte-coordinateur.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/carte-coordinateur-prepare.json"')
     expect(etape).toContain('en_e2e node "$PWD/outils/parcours-carte-coordinateur.mjs" "$PWD/sortie/jeu.json" "$PWD/sortie/carte-coordinateur-prepare.json" "$PWD/sortie"')
-    expect(suivant).toBe(releve)
+    // Modification DÉCLARÉE (fusion de dev : #867-b et #913 F5a, dont la garde exige d'être juste avant #894) : le pas
+    // est AVANT le relevé, modèle de #871-b (frontend_lms#970 alignera toutes les gardes).
+    expect(debut).toBeLessThan(releve)
+    expect(suivant).toBeLessThanOrEqual(releve)
     expect(flux).toContain('cat sortie/carte-coordinateur.md')
     expect(flux).toContain('sortie/carte-coordinateur.json')
     expect(flux).toContain('sortie/carte-coordinateur-prepare.json')

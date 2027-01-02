@@ -244,10 +244,16 @@ describe('#856 — l’exception de la maquette « Rejoindre une classe »', () 
 // #867-a : la décision du 23/12 remplace #778 pour les créations ; la fenêtre « Nouvelle classe » est une fenêtre
 // modale de taille `lg`, pas une surimpression pleine largeur. Exception EXACTE : ce fichier, cette taille.
 const FENETRE_867 = '<Modal> qui contient un formulaire : size="lg" au lieu de size="formulaire"'
-describe('#867-a — l’exception de la fenêtre « Nouvelle classe »', () => {
-  it('exactement la fenêtre de création de classe, à la taille lg, figée, avec sa raison', () => {
+// #867-b (modification DÉCLARÉE de ce test figé) : les fenêtres « Nouvelle formation » et « Nouvelle session » s'ajoutent.
+const FENETRES_867 = [
+  'src/components/admin/NouvelleClasseFenetre.vue',
+  'src/components/admin/sessions/NouvelleFormationFenetre.vue',
+  'src/components/admin/sessions/NouvelleSessionFenetre.vue',
+]
+describe('#867 — l’exception des fenêtres de création (classe, formation, session)', () => {
+  it('exactement les trois fenêtres de création, à la taille lg, figées, avec leur raison', () => {
     expect(Object.isFrozen(EXCEPTIONS_DECISION_USER_867)).toBe(true)
-    expect(EXCEPTIONS_DECISION_USER_867.map((e) => [e.fichier, e.regle, e.detail])).toEqual([['src/components/admin/NouvelleClasseFenetre.vue', 'modale', FENETRE_867]])
+    expect(EXCEPTIONS_DECISION_USER_867.map((e) => [e.fichier, e.regle, e.detail])).toEqual(FENETRES_867.map((f) => [f, 'modale', FENETRE_867]))
     expect(EXCEPTIONS_DECISION_USER_867.every((e) => Object.isFrozen(e) && /décision du user 23\/12, #867/.test(e.raison))).toBe(true)
   })
 
@@ -255,6 +261,7 @@ describe('#867-a — l’exception de la fenêtre « Nouvelle classe »', () => 
     const fenetre = { fichier: 'src/components/admin/NouvelleClasseFenetre.vue', ligne: 2, regle: 'modale', detail: FENETRE_867 }
     const autres = [
       { ...fenetre, fichier: 'src/components/seances/SeanceCreateAction.vue' },
+      { ...fenetre, fichier: 'src/components/admin/sessions/PeriodeCreation.vue' },
       { ...fenetre, detail: '<Modal> qui contient un formulaire : size="md par défaut" au lieu de size="formulaire"' },
     ]
     expect(appliquerLesExceptions([fenetre, ...autres])).toEqual({ restantes: autres, exceptees: [fenetre] })
@@ -263,6 +270,7 @@ describe('#867-a — l’exception de la fenêtre « Nouvelle classe »', () => 
 
 describe('#778 — le dépôt', () => {
   // #867-a (modification DÉCLARÉE de ce test figé) : la fenêtre « Nouvelle classe » s'ajoute aux exceptions exactes.
+  // #867-b (idem) : les fenêtres « Nouvelle formation » et « Nouvelle session » aussi.
   it('aucun formulaire bridé, hors les exceptions exactes de #843, #847, #856 et #867', () => {
     const fichiers = execSync('git ls-files -- "src/*.vue"', { cwd: RACINE, encoding: 'utf8' }).split('\n').filter(Boolean)
     const lire = (f) => readFileSync(resolve(RACINE, f), 'utf8')
@@ -277,7 +285,7 @@ describe('#778 — le dépôt', () => {
       ...PAGES_ACCES_843.map((f) => `${f} ${CARTE_843}`),
       `src/views/SchoolRequest.vue ${COLONNE_847}`,
       `src/views/student/StudentJoinClass.vue ${CARTE_856}`,
-      `src/components/admin/NouvelleClasseFenetre.vue ${FENETRE_867}`,
+      ...FENETRES_867.map((f) => `${f} ${FENETRE_867}`),
     ].sort())
   })
 })

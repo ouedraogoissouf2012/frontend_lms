@@ -5,7 +5,7 @@
  * routes/api/sessions.php:39-54). Rien sur la visibilité, les dates d'inscription, les listes ou l'attestation, que le
  * back ne garantit pas (lms_backend#1208). Le choix du programme dans une liste viendra avec lms_backend#1206 (PR 2).
  */
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { ref } from 'vue'
 import { describe, it, expect, vi } from 'vitest'
 
@@ -60,7 +60,8 @@ describe('#606 — l’écran dit à quoi il sert, et nomme ses deux étapes', (
   const monter = () => {
     etat = {
       periodes: ref([]), loading: ref(false), error: ref(''), notice: ref(''), page: ref(1), lastPage: ref(1),
-      programmeNouveauId: ref(null), estOccupee: () => false,
+      // #867-b (double complété, déclaré) : la case des archivées, lue par l'état vide de la liste.
+      programmeNouveauId: ref(null), estOccupee: () => false, voirArchivees: ref(false),
       load: vi.fn(), formationCreee: vi.fn(), periodeCreee: vi.fn(), transitionner: vi.fn(),
       // #606 (2ᵉ PR) : la liste des formations, doublée.
       programmes: ref([]), programmesErreur: ref(''), programmesTronques: ref(false), chargerProgrammes: vi.fn(async () => true),
@@ -76,16 +77,20 @@ describe('#606 — l’écran dit à quoi il sert, et nomme ses deux étapes', (
     expect(w.text()).not.toContain('Programme, puis période datée')
   })
 
-  // #783/#784 : les étapes sont des SECTIONS (le formulaire et ce qui le suit) ; un seul mot, « période ».
-  it('les deux formulaires sont deux étapes nommées', () => {
-    const titres = monter().findAll('section.creation > h2').map((h) => h.text())
-    expect(titres).toEqual(['1. La formation (son programme)', '2. Une période de cette formation'])
+  // #783/#784 : les étapes étaient deux SECTIONS de la page. #867-b (modification DÉCLARÉE, décision du user du 23/12) :
+  // ce sont deux fenêtres ouvertes à la demande, « Nouvelle session » d'abord ; aucun formulaire n'est ouvert au chargement.
+  it('les deux créations sont deux fenêtres nommées, ouvertes à la demande', () => {
+    const w = monter()
+    expect(w.findAll('.header-actions button').map((b) => b.text())).toEqual(['Nouvelle session', 'Nouvelle formation', 'Actualiser'])
+    expect(w.findAll('form')).toHaveLength(0)
   })
 
   // #606 (2ᵉ PR), RENVERSÉ et déclaré : lms_backend#1206 est livrée, la formation se CHOISIT dans une liste ; le champ
   // numérique « Programme (numéro donné à sa création) » disparaît.
-  it('la formation se choisit dans une liste, plus par son numéro', () => {
+  it('la formation se choisit dans une liste, plus par son numéro', async () => {
     const w = monter()
+    await w.findAll('.header-actions button')[0].trigger('click')
+    await flushPromises()
     expect(w.find('label[for="program_id"]').text()).toBe('Formation (programme)')
     expect(w.find('select#program_id').exists()).toBe(true)
     expect(w.text()).not.toContain('numéro donné à sa création')

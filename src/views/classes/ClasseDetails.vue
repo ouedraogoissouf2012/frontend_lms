@@ -56,6 +56,7 @@
             <ClassePlanningTab :emploi-temps="emploiTemps" />
           </div>
           <!-- Onglet Résultats (#683) : chargé à sa première activation, puis gardé. -->
+          <ClasseProgrammeTab v-if="tabs.some((t) => t.id === 'programme')" v-show="activeTab === 'programme'" :actif="activeTab === 'programme'" :classe-id="idEspaceSource" />
           <ClasseResultatsTab v-show="activeTab === 'resultats'" :actif="activeTab === 'resultats'" :classe-id="idEspaceSource" />
           <AnnonceAClasse v-if="activeTab === 'annonce'" :classe-id="idEspaceSource" />
         </div>
@@ -86,6 +87,7 @@ import ClasseEvaluationsTab from '@/components/classes/ClasseEvaluationsTab.vue'
 import ClassePlanningTab from '@/components/classes/ClassePlanningTab.vue'
 import ClasseUpcomingSeances from '@/components/classes/ClasseUpcomingSeances.vue'
 import ClasseResultatsTab from '@/components/classes/ClasseResultatsTab.vue'
+import ClasseProgrammeTab from '@/components/classes/ClasseProgrammeTab.vue'
 import AnnonceAClasse from '@/components/classes/AnnonceAClasse.vue'
 import { useClasseDetails } from '@/composables/useClasseDetails'
 import ProgrammeGestion from '@/components/classes/ProgrammeGestion.vue'

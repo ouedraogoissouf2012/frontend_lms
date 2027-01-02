@@ -5,7 +5,16 @@
         <h2 id="fiche-programme-titre" class="programme-titre">Programme semaine par semaine</h2>
         <p class="programme-note">Heures affichées : {{ heureAffichee }}</p>
       </div>
-      <div class="programme-filtres" role="group" aria-label="Filtrer le programme">
+      <div v-if="formateur" class="programme-filtres" role="group" aria-label="Portée du programme" data-test="fiche-portee">
+        <button
+          v-for="p in PORTEES"
+          :key="p.valeur"
+          type="button"
+          :aria-pressed="portee === p.valeur"
+          @click="emit('update:portee', p.valeur)"
+        >{{ p.libelle }}</button>
+      </div>
+      <div v-else class="programme-filtres" role="group" aria-label="Filtrer le programme">
         <button
           v-for="f in FILTRES"
           :key="f.valeur"
@@ -23,7 +32,9 @@
         :elements="item.elements"
         :fuseau="fuseau"
         :aujourdhui="aujourdhui"
-        :filtre="filtre"
+        :filtre="formateur ? 'tout' : filtre"
+        :lecteur="lecteur"
+        :portee="formateur ? portee : 'classe'"
       />
       <p v-else-if="item.genre === 'plus-tot'" class="programme-plus-tot" data-test="fiche-plus-tot">
         {{ item.nombre }} semaines sans séance ni évaluation · {{ plageDeJours(item.du, item.au) }}
@@ -45,20 +56,27 @@
  * facultatif). Aucune légende : chaque puce dit son état en toutes lettres, et une légende fixe nommerait des états
  * que le serveur ne rend pas dans toutes les écoles (« Suivie », « Manquée »). Les semaines viennent de
  * `semainesAAfficher` (état, éléments, semaines vides à venir regroupées).
+ * #913 (F5a) : l'enseignant de la classe (`lecteur` formateur) choisit la portée, « Mes séances » ou « Toute la
+ * classe », à la place du filtre (maquette validée le 25/12) ; la gestion garde le filtre : elle a tout.
  */
+import { computed } from 'vue'
 import FicheSemaine from './FicheSemaine.vue'
+import { PORTEES } from '@/utils/ficheDeClasseChiffres'
 import { FILTRES } from '@/utils/ficheDeClasseSemaines'
 import { plageDeJours } from '@/utils/ficheDeClasseTemps'
 
-defineProps({
+const props = defineProps({
   semaines: { type: Array, required: true },
   fuseau: { type: String, required: true },
   heureAffichee: { type: String, required: true },
   aujourdhui: { type: String, default: null },
   filtre: { type: String, default: 'tout' },
+  lecteur: { type: String, default: 'apprenant' },
+  portee: { type: String, default: 'miennes' },
 })
 
-const emit = defineEmits(['update:filtre'])
+const emit = defineEmits(['update:filtre', 'update:portee'])
+const formateur = computed(() => props.lecteur === 'formateur')
 </script>
 
 <style scoped>

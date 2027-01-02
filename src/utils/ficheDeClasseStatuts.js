@@ -87,7 +87,8 @@ export function gesteDeSeance(seance) {
   return null
 }
 
-const note = (n) => `${String(Math.round(n * 100) / 100).replace('.', ',')}/20`
+/** « 12,5/20 » : une note sur 20, au centième, à la virgule. */
+export const noteSurVingt = (n) => `${String(Math.round(n * 100) / 100).replace('.', ',')}/20`
 
 const STATUTS_D_EVALUATION = Object.freeze({
   a_venir: puce('info', 'À venir'),
@@ -104,7 +105,7 @@ export function pucesDEvaluation(evaluation) {
   const statut = STATUTS_D_EVALUATION[evaluation?.statut]
   if (!statut) return []
   if (evaluation.statut === 'corrige' && typeof evaluation.note_sur_20 === 'number') {
-    return [puce('ok', `Corrigé · ${note(evaluation.note_sur_20)}`)]
+    return [puce('ok', `Corrigé · ${noteSurVingt(evaluation.note_sur_20)}`)]
   }
   return [statut]
 }

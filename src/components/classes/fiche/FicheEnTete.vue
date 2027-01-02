@@ -1,9 +1,11 @@
 <template>
-  <section class="fiche-entete" aria-labelledby="fiche-titre">
+  <section class="fiche-entete" :aria-labelledby="integree ? undefined : 'fiche-titre'" :aria-label="integree ? 'La classe en bref' : undefined">
     <div class="entete-grille" :class="{ 'entete-grille--sans-cote': !aLaUne }">
       <div class="entete-principal">
-        <p class="entete-surtitre">Classe</p>
-        <h1 id="fiche-titre" class="entete-titre">{{ fiche.classe.libelle }}</h1>
+        <template v-if="!integree">
+          <p class="entete-surtitre">Classe</p>
+          <h1 id="fiche-titre" class="entete-titre">{{ fiche.classe.libelle }}</h1>
+        </template>
         <div class="entete-faits">
           <span v-if="fiche.periode" data-test="fiche-periode">
             <i class="fa fa-calendar" aria-hidden="true"></i> {{ periode }}
@@ -60,6 +62,8 @@ const props = defineProps({
   heureAffichee: { type: String, required: true },
   rangDeLaSemaine: { type: Object, default: null },
   aLaUne: { type: Object, default: null },
+  // #913 (F5a) : dans l'onglet « Programme » de la page de la classe, qui porte déjà son titre : ni surtitre ni h1.
+  integree: { type: Boolean, default: false },
 })
 
 const periode = computed(() => {
