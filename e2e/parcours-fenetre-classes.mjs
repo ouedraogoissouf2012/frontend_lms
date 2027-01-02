@@ -79,6 +79,8 @@ async function fenetreSurLaListe(page, taille, lectures) {
   const libelleRefuse = `Refus 867 ${taille.nom}`
   await fenetre.locator('[data-champ="libelle"]').fill(libelleRefuse)
   await fenetre.locator('[data-champ="code"]').fill(CODE_PRIS)
+  // #868-a (recette CL09) : la capacité est un choix obligatoire ; sans lui, aucun POST ne partirait.
+  await fenetre.locator('input[type="radio"][value="sans_limite"]').check()
   const refus = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname.endsWith('/classes'), { timeout: ATTENTE }).catch(() => null)
   await fenetre.getByRole('button', { name: 'Créer la classe' }).click()
   await refus

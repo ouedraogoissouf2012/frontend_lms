@@ -18,13 +18,17 @@ function ligneRendue(classeId, response) {
 }
 
 export const localClassesService = {
-  async creerClasse({ libelle, code, description, effectif } = {}) {
+  async creerClasse({ libelle, code, description, effectif, sansLimite, emettreCode } = {}) {
     const corps = { libelle: String(libelle ?? '').trim() }
     const codePropre = String(code ?? '').trim()
     if (codePropre) corps.code = codePropre
     const descriptionPropre = String(description ?? '').trim()
     if (descriptionPropre) corps.description = descriptionPropre
-    if (Number.isInteger(effectif)) corps.effectif = effectif
+    // #868-a (CL09, lms_backend#1988) : un nombre de places, OU « Sans limite » explicite ; jamais les deux.
+    if (sansLimite === true) corps.sans_limite = true
+    else if (Number.isInteger(effectif)) corps.effectif = effectif
+    // #868-a (CL10) : le code d'inscription émis avec la classe ; rendu dans `data.code_inscription`.
+    if (typeof emettreCode === 'boolean') corps.emettre_code = emettreCode
     const response = await api.post(endpoints.enrolment.classes, corps)
     if (response?.success !== true || !Number.isInteger(response.data?.id)) throw invalidResponseError('POST classe sans classe relisible', response)
     return response

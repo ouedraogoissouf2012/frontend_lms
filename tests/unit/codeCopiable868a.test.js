@@ -38,6 +38,20 @@ describe('#868-a — utils/copierTexte', () => {
     expect(await copierTexte('K7Q2', champ)).toBe('copie')
     champ.remove()
   })
+
+  // Ajoutés AVEC le code (déclaré) : la relecture a trouvé qu'un champ lu AVANT l'attente rouvrait #418.
+  it('#418 : le champ, lu APRÈS l’attente par une fonction, a disparu : « absent », jamais « sélectionné »', async () => {
+    vi.stubGlobal('navigator', {})
+    document.execCommand = vi.fn(() => true)
+    expect(await copierTexte('K7Q2', () => null)).toBe('absent')
+    expect(document.execCommand).not.toHaveBeenCalled()
+  })
+
+  it('#418 : un champ détaché de la page : « absent »', async () => {
+    vi.stubGlobal('navigator', {})
+    const detache = document.createElement('input')
+    expect(await copierTexte('K7Q2', detache)).toBe('absent')
+  })
 })
 
 describe('#868-a — l’annonce de la classe créée (CL10)', () => {

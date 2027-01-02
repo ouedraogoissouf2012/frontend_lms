@@ -143,7 +143,8 @@ describe('#632 — le formulaire « Nouvelle classe »', () => {
     const w = await remplirEtCreer({ libelle: '6e C fictive', effectif: '12 élèves' })
     expect(requetes).toEqual([])
     expect(champ(w, 'effectif').attributes('aria-invalid')).toBe('true')
-    expect(description(w, 'effectif')).toContain(ERROR_MESSAGES.capaciteIllisible)
+    // #868-a (modification DÉCLARÉE) : le texte propre au choix « Nombre de places » (l'ancien disait « laissez vide »).
+    expect(description(w, 'effectif')).toContain(ERROR_MESSAGES.capacitePlacesIllisible)
   })
 
   it('422 class_code_already_used : le texte du catalogue RELIÉ au champ du code ; la saisie est gardée', async () => {

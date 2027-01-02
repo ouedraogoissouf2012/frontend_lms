@@ -5,25 +5,13 @@
     <p class="creation-erreur" role="alert">{{ erreur }}</p>
     <p class="creation-annonce" role="status" aria-live="polite">{{ annonce }}</p>
 
-    <div v-for="c in CHAMPS" :key="c.nom" class="creation-champ">
+    <div v-for="c in CHAMPS_TEXTE" :key="c.nom" class="creation-champ">
       <label :for="id(c.nom)">{{ c.etiquette }}</label>
-      <textarea
-        v-if="c.nom === 'description'"
-        :id="id(c.nom)"
-        v-model="saisie[c.nom]"
-        :data-champ="c.nom"
-        :maxlength="c.max"
-        rows="2"
-        :aria-invalid="erreurs[c.nom] ? 'true' : 'false'"
-        :aria-describedby="decrit(c)"
-      />
       <input
-        v-else
         :id="id(c.nom)"
         v-model="saisie[c.nom]"
         :data-champ="c.nom"
         type="text"
-        :inputmode="c.nom === 'effectif' ? 'numeric' : undefined"
         :maxlength="c.max"
         autocomplete="off"
         :aria-required="c.exige ? 'true' : undefined"
@@ -32,6 +20,54 @@
       >
       <p v-if="c.aide" :id="`${id(c.nom)}-aide`" class="creation-aide">{{ c.aide }}</p>
       <p :id="`${id(c.nom)}-erreur`" class="creation-champ-erreur">{{ erreurs[c.nom] }}</p>
+    </div>
+
+    <!-- #868-a (CL09, décision du 23/12) : la capacité est un CHOIX obligatoire ; un champ vide ne vaut plus « illimité ». -->
+    <fieldset class="creation-champ creation-capacite" data-champ="capacite" :aria-describedby="`${id('effectif')}-erreur`">
+      <legend>Capacité</legend>
+      <label class="creation-choix">
+        <input v-model="choixCapacite" type="radio" :name="id('capacite')" value="places">
+        Nombre de places
+      </label>
+      <div class="creation-places">
+        <label :for="id('effectif')">Places</label>
+        <input
+          :id="id('effectif')"
+          v-model="saisie.effectif"
+          data-champ="effectif"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          :disabled="choixCapacite !== 'places'"
+          :aria-invalid="erreurs.effectif ? 'true' : 'false'"
+          :aria-describedby="`${id('effectif')}-erreur`"
+        >
+      </div>
+      <label class="creation-choix">
+        <input v-model="choixCapacite" type="radio" :name="id('capacite')" value="sans_limite">
+        Sans limite
+      </label>
+      <p :id="`${id('effectif')}-erreur`" class="creation-champ-erreur">{{ erreurs.effectif }}</p>
+    </fieldset>
+
+    <div class="creation-champ">
+      <label :for="id('description')">Description (facultative)</label>
+      <textarea
+        :id="id('description')"
+        v-model="saisie.description"
+        data-champ="description"
+        maxlength="2000"
+        rows="2"
+        :aria-invalid="erreurs.description ? 'true' : 'false'"
+        :aria-describedby="`${id('description')}-erreur`"
+      />
+      <p :id="`${id('description')}-erreur`" class="creation-champ-erreur">{{ erreurs.description }}</p>
+    </div>
+
+    <!-- #868-a (CL10, décision du 23/12) : cochée par défaut ; décochée, la classe naît sans code (« Émettre un code » reste sur sa carte). -->
+    <div class="creation-case">
+      <input id="emettre-code" v-model="emettreCode" type="checkbox">
+      <label for="emettre-code">Créer le code d’inscription maintenant</label>
     </div>
 
     <div class="creation-actions">
@@ -45,20 +81,27 @@
 <script setup>
 /**
  * « Nouvelle classe » (#632) : crée une classe locale, `POST /classes`. La logique vit dans useClasseCreation.
- * Émet `creee` (la classe relue du serveur) et `incertaine` (la création a pu se faire sans réponse lisible) :
- * dans les deux cas, l'écran relit sa liste. La période est omise : le rattachement est un autre geste.
+ * Émet `creee` (la classe relue du serveur, avec son `code_inscription` quand il a été demandé) et `incertaine` (la
+ * création a pu se faire sans réponse lisible) : dans les deux cas, l'écran relit sa liste. La période est omise : le
+ * rattachement est un autre geste.
+ *
+ * #868-a (recette CL03, CL06, CL09, CL10) : « Nom de la classe » avec un exemple ; « Référence interne », qui ne donne
+ * jamais accès à la classe ; la capacité, un choix obligatoire ; « Créer le code d'inscription maintenant », cochée.
  */
 import { useId } from 'vue'
 import { useClasseCreation } from '@/composables/useClasseCreation'
 
 const emit = defineEmits(['creee', 'incertaine', 'annuler'])
 
-// Les bornes sont celles de StoreClasseRequest. La capacité se contrôle comme sur la carte (#631).
-const CHAMPS = Object.freeze([
-  { nom: 'libelle', etiquette: 'Libellé', max: 191, exige: true },
-  { nom: 'code', etiquette: 'Code (facultatif)', max: 50 },
-  { nom: 'effectif', etiquette: 'Capacité (facultative)', aide: 'Laissez vide pour ne pas limiter le nombre d’élèves.' },
-  { nom: 'description', etiquette: 'Description (facultative)', max: 2000 },
+// Les bornes sont celles de StoreClasseRequest.
+const CHAMPS_TEXTE = Object.freeze([
+  { nom: 'libelle', etiquette: 'Nom de la classe', aide: 'Par exemple : BTS 1 – Groupe A', max: 191, exige: true },
+  {
+    nom: 'code',
+    etiquette: 'Référence interne (facultative)',
+    aide: 'Elle ne donne pas accès à la classe : le code d’inscription est à part.',
+    max: 50,
+  },
 ])
 
 // Un id utilisable en sélecteur CSS, quel que soit le préfixe de useId.
@@ -66,7 +109,7 @@ const base = `creation-${useId().replace(/[^\w-]/g, '-')}`
 const id = (nom) => `${base}-${nom}`
 const decrit = (c) => [c.aide ? `${id(c.nom)}-aide` : null, `${id(c.nom)}-erreur`].filter(Boolean).join(' ')
 
-const { saisie, erreurs, erreur, annonce, occupe, creer } = useClasseCreation({
+const { saisie, erreurs, erreur, annonce, occupe, choixCapacite, emettreCode, creer } = useClasseCreation({
   onCreee: (classe) => emit('creee', classe),
   onIncertaine: () => emit('incertaine'),
 })
@@ -138,6 +181,35 @@ defineExpose({ occupe })
   background: var(--btn-primary-bg);
   border-color: transparent;
   color: var(--btn-primary-text);
+}
+
+.creation-capacite {
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-sm) var(--spacing-md);
+}
+
+.creation-capacite legend {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.creation-choix,
+.creation-case {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  color: var(--text-primary);
+}
+
+.creation-places {
+  display: grid;
+  gap: var(--spacing-xs, var(--spacing-sm));
+  padding-left: var(--spacing-lg);
+}
+
+.creation-places input:disabled {
+  opacity: 0.6;
 }
 
 .creation-btn[aria-disabled='true'] {

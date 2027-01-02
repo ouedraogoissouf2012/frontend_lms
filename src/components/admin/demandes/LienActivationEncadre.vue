@@ -54,6 +54,7 @@ import { computed, ref, toRef } from 'vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { toast } from '@/composables/useToast'
 import { annonceDeLaValidation } from '@/utils/envoiDuLien'
+import { copierTexte } from '@/utils/copierTexte'
 
 const props = defineProps({
   /** Le lien, tant que l'encadré n'est pas fermé ; '' sinon. */
@@ -109,7 +110,9 @@ async function copier() {
   const lien = lienActivation.value
   if (!lien) return
 
-  const issue = (await ecrireDansLePressePapier(lien)) ? 'copie' : copierParSelection()
+  // #868-a : les deux chemins vivent dans utils/copierTexte, partagé avec « Copier le code ».
+  // Le champ est lu APRÈS l'attente (#418) : une boîte fermée entre-temps rend « absent ».
+  const issue = await copierTexte(lien, () => champLien.value)
   if (issue === 'copie') {
     toast.success('Lien copié : il ne sera plus affiché.')
   } else if (issue === 'selectionne') {
@@ -118,59 +121,6 @@ async function copier() {
   } else {
     // #418 : le champ a disparu, rien n'est sélectionné. Le dire, sans l'affirmer.
     toast.error("Copie impossible : le lien n'est plus affiché. S'il n'a pas été transmis, il ne peut pas être réaffiché.")
-  }
-}
-
-/**
- * Chemin moderne. Répond « est-ce copié ? » — et rien d'autre.
- *
- * Deux échecs y convergent : `navigator.clipboard` est absent hors contexte
- * sécurisé (origine `http://`, adresse IP), et `writeText` REJETTE quand la
- * permission est refusée ou que le document n'a pas le focus.
- *
- * @param {string} texte
- * @returns {Promise<boolean>}
- */
-async function ecrireDansLePressePapier(texte) {
-  if (!navigator.clipboard) return false
-
-  try {
-    await navigator.clipboard.writeText(texte)
-
-    return true
-  } catch {
-    return false
-  }
-}
-
-/**
- * Chemin de repli : sélectionner le champ, puis `execCommand('copy')`.
- *
- * `execCommand` est déprécié, mais c'est la SEULE voie qui copie encore là où
- * `navigator.clipboard` n'existe pas — et ce cas est réel, pas théorique.
- * MESURÉ dans un Chrome réel sur un contexte non sécurisé (`isSecureContext`
- * faux, `navigator.clipboard` indéfini) : `execCommand('copy')` rend `true`, et
- * un Ctrl+V authentique recolle ensuite le lien au caractère près. Ce n'est donc
- * pas un geste symbolique, le texte atteint bien le presse-papier du système.
- *
- * La sélection est posée AVANT la copie et laissée en place : si `execCommand`
- * échoue à son tour, l'utilisateur n'a plus qu'un Ctrl+C à faire. Le champ est
- * en lecture seule, le sélectionner ne risque aucune modification.
- *
- * @returns {'copie' | 'selectionne' | 'absent'} « absent » : le champ n'existe plus, RIEN
- *   n'est sélectionné (#418 : l'écran affirmait le contraire).
- */
-function copierParSelection() {
-  const champ = champLien.value
-  if (!champ) return 'absent'
-
-  champ.focus()
-  champ.select()
-
-  try {
-    return document.execCommand('copy') ? 'copie' : 'selectionne'
-  } catch {
-    return 'selectionne'
   }
 }
 </script>

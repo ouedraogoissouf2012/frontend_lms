@@ -186,6 +186,10 @@ export const ERROR_MESSAGES = Object.freeze({
   periodesIndisponibles: 'Les périodes n’ont pas pu être chargées : actualisez la page pour en choisir une.',
   // #632 : la création d'une classe locale à l'écran.
   classeLibelleRequis: 'Indiquez le libellé de la classe.',
+  // #868-a (recette CL09) : la capacité d'une NOUVELLE classe est un choix obligatoire.
+  capaciteChoixRequis: 'Choisissez un nombre de places ou « Sans limite ».',
+  capacitePlacesMinimum: 'Indiquez au moins 1 place.',
+  capacitePlacesIllisible: 'Indiquez un nombre entier de places, de 1 à 10 000.',
   classeCodeDejaEmploye: 'Ce code est déjà employé par une autre classe de votre établissement : choisissez-en un autre, ou laissez-le vide.',
   classeCreationIncertaine: 'La création n’a pas pu être confirmée. La classe existe peut-être déjà : vérifiez la liste avant de recommencer.',
   // #648 : la création d'un compte (contrôle local, avant POST /users). #788 : renvoyer le lien (409 et 429 motivés).

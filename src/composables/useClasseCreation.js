@@ -15,6 +15,10 @@ import { lireSaisieCapacite } from '@/composables/useClasseCapacite'
  *     incertaine et la liste est relue, pour qu'un second clic ne crée pas un doublon sans code ;
  *   - tout autre refus (403, 409, 429) : le message du catalogue, rien n'a été créé.
  * La saisie est GARDÉE sur un refus, VIDÉE sur un succès.
+ *
+ * #868-a (recette CL09, CL10 ; décisions du 23/12/2026, lms_backend#1988) : la capacité est un CHOIX obligatoire
+ * (`choixCapacite` : « places », au moins 1, ou « sans_limite ») ; le code d'inscription est émis avec la classe quand
+ * `emettreCode` est coché (le défaut). Une erreur du serveur sur `sans_limite` va sous la capacité.
  */
 export const CHAMPS_CLASSE = Object.freeze(['libelle', 'code', 'effectif', 'description'])
 
@@ -29,15 +33,27 @@ export function useClasseCreation({ onCreee, onIncertaine }) {
   const erreur = ref('')
   const annonce = ref('')
   const occupe = ref(false)
+  const choixCapacite = ref('')
+  const emettreCode = ref(true)
 
   const effacer = (cible) => { for (const c of CHAMPS_CLASSE) cible[c] = '' }
 
+  /** #868-a (CL09) : la capacité choisie, ou le texte du refus. `sans_limite` n'envoie aucun nombre. */
+  function capaciteChoisie() {
+    if (choixCapacite.value === 'sans_limite') return { sansLimite: true }
+    if (choixCapacite.value !== 'places') return { refus: ERROR_MESSAGES.capaciteChoixRequis }
+    const places = lireSaisieCapacite(saisie.effectif)
+    if (places === undefined) return { refus: ERROR_MESSAGES.capacitePlacesIllisible }
+    if (!places) return { refus: ERROR_MESSAGES.capacitePlacesMinimum }
+    return { effectif: places }
+  }
+
   function controler() {
     const libelle = saisie.libelle.trim()
-    const effectif = lireSaisieCapacite(saisie.effectif)
+    const { refus, ...capacite } = capaciteChoisie()
     if (!libelle) erreurs.libelle = ERROR_MESSAGES.classeLibelleRequis
-    if (effectif === undefined) erreurs.effectif = ERROR_MESSAGES.capaciteIllisible
-    return erreurs.libelle || erreurs.effectif ? null : { libelle, effectif }
+    if (refus) erreurs.effectif = refus
+    return erreurs.libelle || erreurs.effectif ? null : { libelle, ...capacite }
   }
 
   /** Range un refus du serveur à sa place ; rend true si la création est peut-être faite. */
@@ -50,8 +66,10 @@ export function useClasseCreation({ onCreee, onIncertaine }) {
     const parChamp = err?.fieldErrors
     if (parChamp) {
       const ailleurs = []
-      for (const [champ, textes] of Object.entries(parChamp)) {
+      for (const [champRecu, textes] of Object.entries(parChamp)) {
         const texte = [].concat(textes).filter((t) => typeof t === 'string').join(' ')
+        // #868-a : le choix « Sans limite » se lit sous la capacité, comme le nombre de places.
+        const champ = champRecu === 'sans_limite' ? 'effectif' : champRecu
         if (CHAMPS_CLASSE.includes(champ)) erreurs[champ] = texte || ERROR_MESSAGES.validation
         else ailleurs.push(texte)
       }
@@ -76,9 +94,13 @@ export function useClasseCreation({ onCreee, onIncertaine }) {
     if (!valeurs) return false
     occupe.value = true
     try {
-      const response = await localClassesService.creerClasse({ ...valeurs, code: saisie.code, description: saisie.description })
+      const response = await localClassesService.creerClasse({
+        ...valeurs, code: saisie.code, description: saisie.description, emettreCode: emettreCode.value,
+      })
       annonce.value = `Classe « ${response.data.libelle ?? valeurs.libelle} » créée.`
       effacer(saisie)
+      choixCapacite.value = ''
+      emettreCode.value = true
       onCreee(response.data)
       return true
     } catch (err) {
@@ -89,5 +111,5 @@ export function useClasseCreation({ onCreee, onIncertaine }) {
     }
   }
 
-  return { saisie, erreurs, erreur, annonce, occupe, creer }
+  return { saisie, erreurs, erreur, annonce, occupe, choixCapacite, emettreCode, creer }
 }
