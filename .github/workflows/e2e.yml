@@ -726,6 +726,17 @@ jobs:
           en_e2e php "$PWD/mesure/e2e/connexion-et-activation.php" "$PWD/back" "$PWD/sortie/jeu.json" "$PWD/sortie/connexion-et-activation-prepare.json"
           en_e2e node "$PWD/outils/parcours-connexion-et-activation.mjs" "$PWD/sortie/connexion-et-activation-prepare.json" "$PWD/sortie"
 
+      # #956 (lms_backend#1913, recette T56, decision du user du 01/01/2027) : « Rester connecte ». Le supradmin, un
+      # contexte de navigateur par cas : sans la case, un nouvel onglet retombe sur /login et rien n est garde sur
+      # l appareil ; avec la case, un nouvel onglet est connecte (localStorage, marque) ; « Deconnexion » dans cet
+      # onglet, puis un troisieme onglet retombe sur /login, rien de garde nulle part. Deux connexions.
+      - name: Rester connecte (#956, chromium, sous e2e)
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p outils && cp mesure/e2e/*.mjs outils/
+          . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node "$PWD/outils/parcours-rester-connecte.mjs" "$PWD/sortie"
+
       # #865 T53 (recette du 22/12, decision du user du 01/01/2027) : sur /ouvrir-une-ecole, le selecteur d indicatif du
       # telephone, theme du SYSTEME clair et sombre, 1920 et 390 : « +225 » par defaut, tous les pays et leur recherche
       # (« burk » → Burkina Faso, +226), Entree et Echap au clavier ; puis le corps de chaque POST, INTERCEPTE (422
@@ -917,6 +928,7 @@ jobs:
             cat sortie/coefficient-de-classe.md 2>/dev/null || echo "(pas de parcours du coefficient dans cette classe)"
             cat sortie/ouverture-chapitre.md 2>/dev/null || echo "(pas de parcours de l ouverture d un chapitre)"
             cat sortie/connexion-et-activation.md 2>/dev/null || echo "(pas de parcours de la connexion et de l activation)"
+            cat sortie/rester-connecte.md 2>/dev/null || echo "(pas de parcours Rester connecte)"
             cat sortie/indicatif-pays.md 2>/dev/null || echo "(pas de parcours de l indicatif du telephone)"
             cat sortie/fiche-de-classe.md 2>/dev/null || echo "(pas de parcours de la fiche de classe)"
             cat sortie/classes-toutes-periodes.md 2>/dev/null || echo "(pas de parcours des classes de toutes les periodes)"
@@ -1050,6 +1062,8 @@ jobs:
             sortie/connexion-et-activation.json
             sortie/connexion-et-activation.md
             sortie/connexion-et-activation-prepare.json
+            sortie/rester-connecte.json
+            sortie/rester-connecte.md
             sortie/indicatif-pays.json
             sortie/indicatif-pays.md
             sortie/fiche-de-classe.json

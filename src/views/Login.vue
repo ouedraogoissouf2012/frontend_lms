@@ -58,6 +58,24 @@
           </div>
         </div>
 
+        <!--
+          #956 (lms_backend#1913, T56, décision du 01/01/2027) : décochée par défaut, la session reste dans l'onglet ;
+          cochée, elle est gardée sur cet appareil, entre les onglets et après fermeture. La déconnexion l'efface partout.
+        -->
+        <div class="mb-6">
+          <div class="flex items-center gap-2">
+            <input
+              id="rester-connecte"
+              v-model="resterConnecte"
+              type="checkbox"
+              aria-describedby="rester-connecte-aide"
+              class="h-4 w-4 rounded border-gray-300 text-primary-600 focus:ring-2 focus:ring-primary-500"
+            />
+            <label for="rester-connecte" class="text-gray-700">Rester connecté</label>
+          </div>
+          <p id="rester-connecte-aide" class="mt-1 text-sm text-gray-500">Seulement sur un appareil qui n'est qu'à vous.</p>
+        </div>
+
         <!-- Bouton de connexion -->
         <button
           type="submit"
@@ -102,6 +120,7 @@ export default {
       username: '',
       password: '',
       showPassword: false,
+      resterConnecte: false,
       loading: false,
       error: null,
     }
@@ -112,7 +131,7 @@ export default {
       this.error = null
 
       try {
-        const response = await auth.login(this.username, this.password)
+        const response = await auth.login(this.username, this.password, { resterConnecte: this.resterConnecte })
 
         if (response.success) {
           const user = response.data.user
