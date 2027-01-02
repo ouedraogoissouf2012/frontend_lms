@@ -234,10 +234,14 @@ jobs:
       # serveur E2E (l'outil refuse une API qui n'est pas locale : jamais en production), puis l'écran est contrôlé
       # (fil d'Ariane, date, jargon, refus confirmé) et capturé en clair et sombre, au téléphone et en grand écran.
       # #865 E01 : chaque carte dit le type d'établissement (A en porte un ; B, sans type, « Non renseigné »).
+      # lms_backend#1976 : le serveur exige le type ; B, demande ANTÉRIEURE sans type, est posée en base (champs lus dans
+      # demandes.mjs, source unique), puis le parcours dépose A par l'API.
       - name: Demandes d'ouverture (#779, chromium, sous e2e)
         if: ${{ !cancelled() }}
         run: |
           . "$RUNNER_TEMP/en_e2e.sh"
+          en_e2e node --input-type=module -e 'const { DEMANDES } = await import(process.argv[1]); process.stdout.write(JSON.stringify(DEMANDES.B))' "$PWD/mesure/e2e/demandes.mjs" > "$PWD/sortie/demande-anterieure.json"
+          en_e2e php "$PWD/mesure/e2e/demande-anterieure.php" "$PWD/back" "$PWD/sortie/demande-anterieure.json"
           en_e2e node "$PWD/outils/parcours-demandes.mjs" http://127.0.0.1:8000/api "$PWD/sortie"
 
       # #783, #784, #817 : créer une formation, puis une période, par l'écran. Mesure où se dit la réussite (écart au

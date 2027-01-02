@@ -103,14 +103,19 @@ $libre = static function (Carbon $debut) use ($ecole, $formateur, $enAttente): b
         ->whereBetween('date_seance', [$debut->copy()->subHours(3), $debut->copy()->addHours(3)])
         ->exists();
 };
-$creneauLibre = static function (int $jour) use ($libre): Carbon {
-    foreach (range(6, 20) as $heure) {
-        $debut = now()->addDays($jour)->startOfDay()->setTime($heure, 0);
-        if ($libre($debut)) {
-            return $debut;
+// Le premier créneau libre à partir du jour +$apresJour, sur CINQ jours (6 h à 20 h). Les pas précédents créent des
+// séances pour le formateur à « maintenant + 24 h » : selon l'heure du run (17:49Z, run 53328230337), elles pouvaient
+// occuper toute la plage du seul jour +1, et le jeu échouait. Rend [le début, le jour retenu].
+$creneauLibre = static function (int $apresJour) use ($libre): array {
+    foreach (range($apresJour, $apresJour + 4) as $jour) {
+        foreach (range(6, 20) as $heure) {
+            $debut = now()->addDays($jour)->startOfDay()->setTime($heure, 0);
+            if ($libre($debut)) {
+                return [$debut, $jour];
+            }
         }
     }
-    fwrite(STDERR, "[carte-coordinateur] aucun créneau libre au jour +{$jour}\n");
+    fwrite(STDERR, "[carte-coordinateur] aucun créneau libre du jour +{$apresJour} au jour +".($apresJour + 4)."\n");
     exit(1);
 };
 
@@ -126,8 +131,11 @@ $tp = static function (string $titre, User $responsable, Carbon $debut) use ($mo
 
     return $copie;
 };
-$attente = $tp('TP carte responsable en attente E2E', $enAttente, $creneauLibre(1));
-$controle = $tp('TP carte responsable active E2E', $formateur, $creneauLibre(2));
+// A et B restent deux jours DISTINCTS : B est cherché à partir du lendemain de A.
+[$debutA, $jourA] = $creneauLibre(1);
+$attente = $tp('TP carte responsable en attente E2E', $enAttente, $debutA);
+[$debutB] = $creneauLibre($jourA + 1);
+$controle = $tp('TP carte responsable active E2E', $formateur, $debutB);
 
 $sortie = [
     'classe' => $classe->id,

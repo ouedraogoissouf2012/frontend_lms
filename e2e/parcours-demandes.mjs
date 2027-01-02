@@ -110,7 +110,8 @@ async function lignesTraitees(page, demande) {
 
 async function parcourir(page) {
   await deposer(DEMANDES.A)
-  await deposer(DEMANDES.B)
+  // B, sans type, est une demande ANTÉRIEURE : le serveur exige le type (lms_backend#1976), elle est donc posée en base
+  // par e2e/demande-anterieure.php, avant ce parcours (pas « Demandes d'ouverture » de e2e.yml).
 
   const { connecte, alerte } = await connecter(page, BASE, process.env.E2E_SUPRADMIN_EMAIL, process.env.E2E_MOT_DE_PASSE)
   if (!connecte) throw new Error(`connexion du supradmin impossible : ${alerte || 'aucun message'}`)
