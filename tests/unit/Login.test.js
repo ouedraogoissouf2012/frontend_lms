@@ -175,8 +175,10 @@ describe('Login.vue — l’échec de connexion est annoncé (role="alert")', ()
     const { w } = mountLogin()
     expect(w.find('[role="alert"]').exists()).toBe(false)
   })
+})
 
-  // front#956 (lms_backend#1913, T56, décision du user du 01/01/2027).
+// front#956 (lms_backend#1913, T56, décision du user du 01/01/2027).
+describe('Login.vue — « Rester connecté » (#956)', () => {
   it('#956 — une case « Rester connecté », étiquetée, DÉCOCHÉE par défaut', () => {
     const { w } = mountLogin()
     const caseAcocher = w.find('input#rester-connecte[type="checkbox"]')

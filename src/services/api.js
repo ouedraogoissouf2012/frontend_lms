@@ -112,7 +112,7 @@ export function revokeSession(token) {
 // l'API publique consommée par 32 fichiers (88 appels) sans la réécrire. Chaque
 // méthode appelle useAuthStore() À LA VOLÉE (Pinia actif à l'exécution).
 export const auth = {
-  login: (username, password) => useAuthStore().login(username, password),
+  login: (username, password, options) => useAuthStore().login(username, password, options),
   logout: () => useAuthStore().logout(),
   me: () => useAuthStore().me(),
   getUser: () => useAuthStore().currentUser,

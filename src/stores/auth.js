@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import api, { revokeSession } from '../services/api'
 import { endpoints } from '../services/endpoints'
 import { clearAllCache } from '../services/cache'
+import { effacerLaSession, stockageActif, stockagePourConnexion } from '../services/stockageDeSession'
 import {
   normalizeRole,
   isAdmin as roleIsAdmin,
@@ -23,7 +24,9 @@ import {
  * attenuation XSS (un XSS lit le token comme en localStorage). La vraie
  * protection est un cookie HttpOnly + Secure + SameSite emis par le backend
  * (DETTE tracee : migration front+back). Choix actuel : sessionStorage, efface a
- * la fermeture d'onglet, non partage entre onglets.
+ * la fermeture d'onglet, non partage entre onglets ; localStorage seulement si
+ * l'utilisateur coche « Rester connecté » (#956), la règle vivant dans
+ * services/stockageDeSession.js.
  *
  * Anti-cycle ESM : ce module importe UNIQUEMENT l'instance axios `default` de api.js
  * au top-level (utilisée seulement dans les actions, à l'exécution). api.js importe
@@ -37,10 +40,10 @@ const KEYS = Object.freeze({
   institution: 'institution',
 })
 
-/** Lecture tolérante d'une valeur JSON en sessionStorage (JSON corrompu → null). */
-function readJSON(key) {
+/** Lecture tolérante d'une valeur JSON du stockage de la session (JSON corrompu → null). */
+function readJSON(stockage, key) {
   try {
-    const raw = sessionStorage.getItem(key)
+    const raw = stockage.getItem(key)
     return raw ? JSON.parse(raw) : null
   } catch {
     return null
@@ -48,11 +51,12 @@ function readJSON(key) {
 }
 
 export const useAuthStore = defineStore('auth', () => {
-  // --- State (hydraté depuis sessionStorage à la création du store) ---
-  const user = ref(readJSON(KEYS.user))
-  const token = ref(sessionStorage.getItem(KEYS.token) || null)
-  const meta = ref(readJSON(KEYS.meta))
-  const institution = ref(sessionStorage.getItem(KEYS.institution) || null)
+  // --- State (hydraté, à la création du store, depuis le stockage de la session : l'onglet, ou l'appareil (#956)) ---
+  const hydratation = stockageActif()
+  const user = ref(readJSON(hydratation, KEYS.user))
+  const token = ref(hydratation.getItem(KEYS.token) || null)
+  const meta = ref(readJSON(hydratation, KEYS.meta))
+  const institution = ref(hydratation.getItem(KEYS.institution) || null)
   const institutionName = ref(meta.value?.institution_name ?? null)
 
   // --- Getters dérivés ---
@@ -73,34 +77,41 @@ export const useAuthStore = defineStore('auth', () => {
 
   // --- Actions ---
 
-  /** Peuple l'état d'auth depuis la réponse de login et persiste en sessionStorage. */
-  function setSession(data, metaPayload) {
+  /**
+   * Peuple l'état d'auth depuis la réponse de login et le persiste : dans l'onglet (défaut), ou sur l'appareil si
+   * `resterConnecte` (#956). L'autre stockage est vidé : une seule session existe.
+   */
+  function setSession(data, metaPayload, { resterConnecte = false } = {}) {
     // #230 — purge le cache localStorage du précédent utilisateur avant d'ouvrir
     // la nouvelle session (poste partagé : évite l'accumulation + les clés au
     // format pré-#230). Le scope par user de la clé empêche déjà la lecture
     // croisée ; cette purge complète l'hygiène.
     clearAllCache()
 
+    const stockage = stockagePourConnexion(resterConnecte)
     user.value = data?.user ?? null
     token.value = data?.token ?? null
-    sessionStorage.setItem(KEYS.token, token.value ?? '')
-    sessionStorage.setItem(KEYS.user, JSON.stringify(user.value))
+    stockage.setItem(KEYS.token, token.value ?? '')
+    stockage.setItem(KEYS.user, JSON.stringify(user.value))
     if (metaPayload) {
       meta.value = metaPayload
       institutionName.value = metaPayload.institution_name ?? null
-      sessionStorage.setItem(KEYS.meta, JSON.stringify(metaPayload))
+      stockage.setItem(KEYS.meta, JSON.stringify(metaPayload))
       if (metaPayload.institution) {
         institution.value = metaPayload.institution
-        sessionStorage.setItem(KEYS.institution, metaPayload.institution)
+        stockage.setItem(KEYS.institution, metaPayload.institution)
       }
     }
   }
 
-  /** Authentifie l'utilisateur (POST /auth/login) et ouvre la session si succès. */
-  async function login(username, password) {
+  /**
+   * Authentifie l'utilisateur (POST /auth/login) et ouvre la session si succès.
+   * @param {{ resterConnecte?: boolean }} [options] #956 : garder la session sur cet appareil (case de Login.vue)
+   */
+  async function login(username, password, { resterConnecte = false } = {}) {
     const response = await api.post(endpoints.auth.login, { username, password })
     if (response.success && response.data) {
-      setSession(response.data, response.meta)
+      setSession(response.data, response.meta, { resterConnecte })
     }
     return response
   }
@@ -108,11 +119,11 @@ export const useAuthStore = defineStore('auth', () => {
   /** Change l'institution courante (dev local) et persiste le slug. */
   function setInstitution(slug) {
     institution.value = slug
-    sessionStorage.setItem(KEYS.institution, slug)
+    stockageActif().setItem(KEYS.institution, slug)
   }
 
   /**
-   * Purge complète de la session : état + sessionStorage + cache tenant-scopé,
+   * Purge complète de la session : état + stockages (onglet ET appareil, #956) + cache tenant-scopé,
    * ET révocation du token côté serveur (best-effort).
    *
    * La purge locale est SYNCHRONE et immédiate : l'UI se déconnecte sans attendre
@@ -134,10 +145,7 @@ export const useAuthStore = defineStore('auth', () => {
     meta.value = null
     institution.value = null
     institutionName.value = null
-    sessionStorage.removeItem(KEYS.token)
-    sessionStorage.removeItem(KEYS.user)
-    sessionStorage.removeItem(KEYS.meta)
-    sessionStorage.removeItem(KEYS.institution)
+    effacerLaSession()
     clearAllCache()
 
     if (revoke && staleToken) {
@@ -159,7 +167,7 @@ export const useAuthStore = defineStore('auth', () => {
   function mettreAJourProfil({ name, phone }) {
     if (!user.value) return
     user.value = { ...user.value, name, phone }
-    sessionStorage.setItem(KEYS.user, JSON.stringify(user.value))
+    stockageActif().setItem(KEYS.user, JSON.stringify(user.value))
   }
 
   /** Liste des institutions actives (route publique) — ne mute pas l'état. */

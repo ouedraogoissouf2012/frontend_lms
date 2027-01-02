@@ -15,13 +15,14 @@ import './assets/styles/icon-fonts.css'
 import { themeKey } from '@/constants/storageKeys'
 import { reveal } from '@/directives/reveal'
 import { installCspReporter } from '@/utils/cspReporter'
+import { stockageActif } from '@/services/stockageDeSession'
 
 // Initialiser le thème AVANT de monter l'application.
 // Avant le montage, Pinia n'est pas hydraté : on lit le slug d'institution
-// directement depuis sessionStorage (même source que le store auth) pour
+// directement dans le stockage de la session (même règle que le store auth, #956) pour
 // résoudre la clé thème SCOPÉE, alignée sur useTheme.js (#24, corrige l'ancienne
 // clé non scopée). Pas d'import du store auth (évite tout cycle).
-const THEME_KEY = themeKey(sessionStorage.getItem('institution'))
+const THEME_KEY = themeKey(stockageActif().getItem('institution'))
 const DEFAULT_THEME = 'light'
 
 // Récupérer le thème sauvegardé
